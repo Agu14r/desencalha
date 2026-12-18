@@ -36,6 +36,18 @@ api/   API em Node.js + Fastify
 web/   Front em React + Vite (PWA)
 ```
 
+## Rodando localmente
+
+Pré-requisito: [Docker](https://www.docker.com/) instalado.
+
+```bash
+cp .env.example .env
+docker compose up -d
+```
+
+- Banco PostgreSQL em `localhost:5432`
+- Caixa de e-mails do Mailpit em [http://localhost:8025](http://localhost:8025)
+
 ## Status
 
 Em desenvolvimento: Sprint 1 (fundação do projeto).
