@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { CalculoDeFrete } from "@/componentes/calculo-de-frete";
 import { mudarQuantidade, removerDoCarrinho } from "@/lib/acoes";
 import { obterCarrinho } from "@/lib/carrinho-atual";
 import { formatarPreco } from "@/lib/formatos";
@@ -89,6 +90,11 @@ export default async function PaginaDoCarrinho() {
       <p className="carrinho-total">
         Total dos produtos <strong>{formatarPreco(totalCentavos)}</strong>
       </p>
+      {/* A key apaga o frete calculado quando os itens do carrinho mudam. */}
+      <CalculoDeFrete
+        key={linhas.map((l) => l.variacaoId).join()}
+        totalCentavos={totalCentavos}
+      />
     </>
   );
 }

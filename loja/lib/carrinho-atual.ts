@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { cache } from "react";
 import { abrirBanco } from "./banco";
 import { lerCarrinho, limitePorItem, quantidadeDe } from "./carrinho";
+import { juntarFretes } from "./frete";
 
 export const COOKIE_DO_CARRINHO = "carrinho";
 
@@ -9,16 +10,9 @@ export async function lerItensDoCookie() {
   return lerCarrinho((await cookies()).get(COOKIE_DO_CARRINHO)?.value);
 }
 
-/**
- * O carrinho com nomes e preços do banco. O cookie guarda só ids e quantidades,
- * então ninguém consegue mudar um preço por ele.
- */
-export const obterCarrinho = cache(async () => {
-  const itens = await lerItensDoCookie();
-  if (itens.length === 0) return { linhas: [], unidades: 0, totalCentavos: 0 };
-
-  const variacoes = await abrirBanco().variacao.findMany({
-    where: { id: { in: itens.map((i) => i.variacaoId) }, estoque: { gt: 0 } },
+const buscarVariacoes = (ids: number[]) =>
+  abrirBanco().variacao.findMany({
+    where: { id: { in: ids }, estoque: { gt: 0 } },
     select: {
       id: true,
       tamanho: true,
@@ -28,6 +22,8 @@ export const obterCarrinho = cache(async () => {
           nome: true,
           slug: true,
           precoCentavos: true,
+          freteCentavos: true,
+          prazoEntregaDias: true,
           fotos: {
             select: { endereco: true },
             orderBy: { ordem: "asc" },
@@ -39,6 +35,17 @@ export const obterCarrinho = cache(async () => {
     },
     orderBy: { id: "asc" },
   });
+
+/**
+ * O carrinho com nomes e preços do banco. O cookie guarda só ids e quantidades,
+ * então ninguém consegue mudar um preço por ele.
+ */
+export const obterCarrinho = cache(async () => {
+  const itens = await lerItensDoCookie();
+  const variacoes =
+    itens.length === 0
+      ? []
+      : await buscarVariacoes(itens.map((i) => i.variacaoId));
 
   const linhas = variacoes.map(({ id, tamanho, estoque, produto }) => {
     const limite = limitePorItem(estoque);
@@ -60,6 +67,12 @@ export const obterCarrinho = cache(async () => {
     totalCentavos: linhas.reduce(
       (soma, l) => soma + l.quantidade * l.precoCentavos,
       0,
+    ),
+    frete: juntarFretes(
+      variacoes.map(({ produto }) => ({
+        valorCentavos: produto.freteCentavos,
+        prazoDias: produto.prazoEntregaDias,
+      })),
     ),
   };
 });
