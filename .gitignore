@@ -32,3 +32,6 @@ relatorios/
 
 # Cliente do Prisma, criado por "prisma generate"
 banco/src/gerado/
+
+# Fotos desenhadas por "npm run banco:criar"
+loja/public/fotos/

@@ -27,7 +27,7 @@ Pré-requisitos: [Docker](https://www.docker.com/) e [Node.js](https://nodejs.or
 npm install
 cp .env.example .env
 npm run banco:subir   # inicia o PostgreSQL
-npm run banco:criar   # cria as tabelas
+npm run banco:criar   # cria as tabelas e os dados inventados
 npm run dev           # abre a loja em http://localhost:3000
 ```
 
