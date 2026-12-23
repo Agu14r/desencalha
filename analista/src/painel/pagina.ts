@@ -1,37 +1,19 @@
 import { readFileSync } from "node:fs";
 import { contar, emPorcentagem, emReais, porExtenso } from "../formatos.ts";
-import type { Etapa } from "../robo/tipos.ts";
 import {
   concluirSemanas,
   contarOCaminho,
   emCadaCem,
   oQueMudou,
 } from "./conclusoes.ts";
-import type {
-  AcaoDoPainel,
-  Comparacao,
-  ErroDoPainel,
-  Painel,
-  ProdutoDoPainel,
-  TotaisDoPeriodo,
-} from "./dados.ts";
+import type { AcaoDoPainel, Painel, TotaisDoPeriodo } from "./dados.ts";
 import { Html, html } from "./html.ts";
 import { ROBO } from "./robo.ts";
+import { SITUACAO, vitrine } from "./vitrine.ts";
 
 const ler = (nome: string) =>
   new Html(readFileSync(new URL(`navegador/${nome}`, import.meta.url), "utf8"));
 
-const GRAVIDADE = {
-  grave: "Impede a compra",
-  medio: "Atrapalha a compra",
-  leve: "Não atrapalha a compra",
-};
-const SITUACAO = {
-  parado: "Parado",
-  vendendo: "Vendendo",
-  esgotado: "Esgotado",
-  "de-olho": "De olho",
-};
 const QUANDO = {
   agora: [
     "Agora",
@@ -68,24 +50,24 @@ export function escreverPagina(p: Painel): string {
         </style>
       </head>
       <body>
-        <header class="lado">
-          <a class="marca" href="#visao-geral">${ROBO}Desencalha</a>
-          <nav aria-label="Áreas do painel">
-            <a href="#visao-geral">Início</a>
-            <a href="#produtos">Produtos</a>
-            <a href="#erros"
-              >Erros
-              ${p.erros > 0 && html`<span class="conta">${p.erros}</span>`}</a
-            >
-            <a href="#plano">Plano</a>
-          </nav>
-          <a class="voltar" href="${p.loja}">Voltar para a loja</a>
+        <header class="topo">
+          <div class="largura">
+            <a class="marca" href="#vitrine">Desencalha</a>
+            <nav aria-label="Áreas do painel">
+              <a href="#vitrine">Vitrine</a>
+              <a href="#plano">Plano</a>
+              <a href="#numeros">Números</a>
+              <a href="${p.loja}">Voltar para a loja</a>
+            </nav>
+          </div>
         </header>
-        <main>${visaoGeral(p)} ${produtos(p)} ${erros(p)} ${plano(p)}</main>
-        <footer>
+        <main>${vitrine(p)} ${plano(p)} ${numeros(p)}</main>
+        <footer class="largura">
           <p>
-            As causas são as mais prováveis pelos números, não certezas. O
-            sistema sugere, e quem decide é você.
+            O robô testou ${contar(p.paginasTestadas, "página", "páginas")} em
+            ${quandoFoi.format(new Date(p.feitaEm))}, no computador e no
+            celular. As causas são as mais prováveis pelos números, não
+            certezas. O sistema sugere, e quem decide é você.
           </p>
           <p>
             Loja falsa, com números inventados.
@@ -99,172 +81,16 @@ export function escreverPagina(p: Painel): string {
     </html> `.texto;
 }
 
-/** A última notícia de cada bloco vem no título; o resto só mostra de onde saiu. */
-function visaoGeral(p: Painel) {
-  return html`<section class="area" id="visao-geral">
+function numeros(p: Painel) {
+  return html`<section class="area largura" id="numeros">
     <header class="abertura">
-      <h1>${resumir(p)}</h1>
-      <p class="suave">
-        O robô testou ${contar(p.paginasTestadas, "página", "páginas")} em
-        ${quandoFoi.format(new Date(p.feitaEm))}, no computador e no celular.
-      </p>
+      <h1>Como a loja está vendendo</h1>
+      <p class="suave">Os números são dos últimos 30 dias, na loja toda.</p>
     </header>
-    ${p.plano.length > 0 && comecePorAqui(p)}
-    ${p.parados > 0 && dinheiroParado(p)}
     <div class="duas">
       ${caminho(p.periodo.atual, p.periodo.anterior)} ${semanas(p)}
     </div>
-    ${desdeAUltima(p)}
-  </section>`;
-}
-
-function resumir({ graves, parados, valorParadoCentavos }: Painel) {
-  const erros =
-    graves > 0 &&
-    `${contar(graves, "erro impede", "erros impedem")} seus clientes de comprar`;
-  const dinheiro =
-    parados > 0 &&
-    `${emReais(valorParadoCentavos)} estão parados em ${contar(parados, "produto", "produtos")}`;
-  return (
-    [erros, dinheiro].filter(Boolean).join(", e ") ||
-    "Nada impede a compra, e nenhum produto está parado"
-  );
-}
-
-const soNoCelular = (e: ErroDoPainel) =>
-  e.telas.length === 1 && e.telas[0] === "celular";
-
-/** De que trata uma ação: a imagem que a explica e onde vê-la na loja. */
-function assuntoDe(a: AcaoDoPainel, p: Painel) {
-  const erro = p.listaDeErros.find((e) => a.origem === `#erro-${e.id}`);
-  if (erro) {
-    return {
-      imagem: erro.foto,
-      alt: `Foto do erro: ${erro.descricao}`,
-      tipo: soNoCelular(erro) ? "erro celular" : "erro",
-      naLoja: `${p.loja}${erro.pagina}#desencalha-erro=${erro.id}`,
-      detalhe: "Ver o erro",
-    };
-  }
-  const produto = p.produtos.find((x) => a.origem === `#${x.slug}`);
-  return {
-    imagem: produto?.foto && p.loja + produto.foto,
-    alt: "",
-    tipo: "produto",
-    naLoja: `${p.loja}/produto/${produto?.slug}`,
-    detalhe: "Ver a comparação",
-  };
-}
-
-const QUANTAS_NA_FILA = 4;
-
-/** Uma tarefa por vez, com as próximas ao lado. O navegador troca a da vez. */
-function comecePorAqui(p: Painel) {
-  return html`<section class="foco" aria-labelledby="comece">
-    <div class="foco-topo">
-      <h2 id="comece">Comece por aqui</h2>
-      <p data-andamento hidden></p>
-    </div>
-    <div class="foco-corpo">
-      <div class="tarefas">
-        ${p.plano.map((a, i) => tarefa(a, p, i > 0))}
-        <div class="tudo-feito" hidden>
-          <h3>Você fez tudo que estava no plano</h3>
-          <p>
-            Teste a loja de novo pelo robô para confirmar que os erros sumiram.
-          </p>
-        </div>
-      </div>
-      <div class="fila">
-        <h3>Depois</h3>
-        <ol>
-          ${p.plano.map(
-            (a, i) =>
-              html`<li
-                data-fila="${a.prioridade}"
-                ${(i === 0 || i > QUANTAS_NA_FILA) && new Html("hidden")}
-              >
-                <button type="button">
-                  <b>${a.fazer}</b><span>${a.lugar}</span>
-                </button>
-              </li>`,
-          )}
-        </ol>
-        <a class="seguir" href="#plano">Ver o plano completo</a>
-      </div>
-    </div>
-    <p class="desfazer" role="status"></p>
-  </section>`;
-}
-
-function tarefa(a: AcaoDoPainel, p: Painel, escondida: boolean) {
-  const { imagem, alt, tipo, naLoja, detalhe } = assuntoDe(a, p);
-  return html`<article
-    data-tarefa="${a.prioridade}"
-    ${escondida && new Html("hidden")}
-  >
-    <div class="retrato ${tipo}">
-      ${imagem && html`<img src="${imagem}" alt="${alt}" loading="lazy" />`}
-    </div>
-    <div>
-      <p class="onde">
-        ${a.lugar}
-        ${a.quando === "agora" && html`<span class="selo grave">${GRAVIDADE.grave}</span>`}
-      </p>
-      <h3 tabindex="-1">${a.fazer}</h3>
-      <p>${a.porque}</p>
-      <div class="botoes">
-        <a class="botao cheio" href="${naLoja}">Mostrar na loja</a>
-        <a class="botao" href="${a.origem}">${detalhe}</a>
-        <button class="botao" type="button" data-feito="${a.prioridade}" hidden>
-          Já fiz
-        </button>
-      </div>
-    </div>
-  </article>`;
-}
-
-const doMaiorParaOMenor = (p: Painel) =>
-  p.produtos
-    .filter((x) => x.diagnostico)
-    .toSorted((a, b) => b.valorEmEstoqueCentavos - a.valorEmEstoqueCentavos);
-
-function retratoDe(x: ProdutoDoPainel, loja: string) {
-  return html`<span class="retrato produto"
-    >${x.foto && html`<img src="${loja}${x.foto}" alt="" loading="lazy" />`}</span
-  >`;
-}
-
-function dinheiroParado(p: Painel) {
-  const parados = doMaiorParaOMenor(p);
-  const maior = parados[0]!.valorEmEstoqueCentavos || 1;
-  return html`<section aria-labelledby="parado">
-    <h2 id="parado">Onde o seu dinheiro está parado</h2>
-    <p class="suave">
-      O que você pagou pelo estoque de cada produto que não vende há 30 dias ou
-      mais.
-    </p>
-    <ol class="ranking">
-      ${parados.map(
-        (x) =>
-          html`<li>
-            <a href="#${x.slug}">
-              ${retratoDe(x, p.loja)}
-              <span class="nome"
-                ><b>${x.nome}</b>${contar(x.diasSemVender, "dia", "dias")} sem
-                vender</span
-              >
-              <span class="valor"
-                ><i
-                  style="--parte:${((x.valorEmEstoqueCentavos / maior) * 100).toFixed(1)}%"
-                ></i
-                ><b>${emReais(x.valorEmEstoqueCentavos)}</b></span
-              >
-              <span class="motivo">${x.diagnostico!.causa}</span>
-            </a>
-          </li>`,
-      )}
-    </ol>
+    ${desdeAUltima(p)} ${todosOsProdutos(p)}
   </section>`;
 }
 
@@ -430,307 +256,62 @@ function historico(p: Painel) {
   </div>`;
 }
 
-function produtos(p: Painel) {
-  const parados = doMaiorParaOMenor(p);
-  return html`<section class="area" id="produtos">
-    <header class="abertura">
-      <h1>
-        ${
-          parados.length === 0
-            ? "Nenhum produto com estoque está parado"
-            : `Por que ${contar(parados.length, "produto não vende", "produtos não vendem")}`
-        }
-      </h1>
-      <p class="suave">
-        Cada um é comparado com produtos da mesma categoria e de preço próximo
-        que vendem bem.
-      </p>
-    </header>
-    <div class="parados">${parados.map((x) => parado(x, p))}</div>
-    <section aria-labelledby="todos">
-      <h2 id="todos">Todos os produtos</h2>
-      <div class="filtros" hidden>
-        ${(["todos", "parado", "vendendo", "esgotado", "de-olho"] as const).map(
-          (s) => {
-            const quantos =
-              s === "todos"
-                ? p.produtos.length
-                : p.produtos.filter((x) => x.situacao === s).length;
-            return (
-              quantos > 0 &&
-              html`<button
-                type="button"
-                data-filtro="${s}"
-                aria-pressed="${s === "todos" ? "true" : "false"}"
-              >
-                ${s === "todos" ? "Todos" : SITUACAO[s]} ${quantos}
-              </button>`
-            );
-          },
-        )}
-      </div>
-      <div
-        class="rolar"
-        tabindex="0"
-        role="region"
-        aria-label="Tabela de produtos"
-      >
-        <table class="todos">
-          <thead>
-            <tr>
-              ${[
-                "Produto",
-                "Situação",
-                "Visitas",
-                "Vão para o carrinho",
-                "Vendas",
-                "Dias sem vender",
-                "Dinheiro no estoque",
-              ].map((nome) => html`<th scope="col">${nome}</th>`)}
-            </tr>
-          </thead>
-          <tbody>
-            ${p.produtos.map(
-              (x) =>
-                html`<tr
-                  data-situacao="${x.situacao}"
-                  ${!x.diagnostico && new Html(`id="${encodeURIComponent(x.slug)}"`)}
-                >
-                  <th scope="row">
-                    ${x.diagnostico ? html`<a href="#${x.slug}">${x.nome}</a>` : x.nome}
-                  </th>
-                  <td>
-                    <span class="situacao ${x.situacao}"
-                      >${SITUACAO[x.situacao]}</span
-                    >
-                  </td>
-                  <td data-valor="${x.visitas}">${x.visitas}</td>
-                  <td data-valor="${x.taxaDeCarrinho}">
-                    ${emPorcentagem(x.taxaDeCarrinho)}
-                  </td>
-                  <td data-valor="${x.vendas}">${x.vendas}</td>
-                  <td data-valor="${x.diasSemVender}">${x.diasSemVender}</td>
-                  <td data-valor="${x.valorEmEstoqueCentavos}">
-                    ${emReais(x.valorEmEstoqueCentavos)}
-                  </td>
-                </tr>`,
-            )}
-          </tbody>
-        </table>
-      </div>
-      <p class="suave">
-        Visitas, carrinho e vendas são dos últimos 30 dias. “De olho” é o
-        produto que ainda não vendeu, mas chegou ou voltou ao estoque há pouco
-        tempo.
-      </p>
-    </section>
+function todosOsProdutos(p: Painel) {
+  return html`<section aria-labelledby="todos">
+    <h2 id="todos">Todos os produtos</h2>
+    <div
+      class="rolar"
+      tabindex="0"
+      role="region"
+      aria-label="Tabela de produtos"
+    >
+      <table class="todos">
+        <thead>
+          <tr>
+            ${[
+              "Produto",
+              "Situação",
+              "Visitas",
+              "Vão para o carrinho",
+              "Vendas",
+              "Dias sem vender",
+              "Dinheiro no estoque",
+            ].map((nome) => html`<th scope="col">${nome}</th>`)}
+          </tr>
+        </thead>
+        <tbody>
+          ${p.produtos.map(
+            (x) =>
+              html`<tr>
+                <th scope="row"><a href="#${x.slug}">${x.nome}</a></th>
+                <td>
+                  <span class="situacao ${x.situacao}"
+                    >${SITUACAO[x.situacao]}</span
+                  >
+                </td>
+                <td data-valor="${x.visitas}">${x.visitas}</td>
+                <td data-valor="${x.taxaDeCarrinho}">
+                  ${emPorcentagem(x.taxaDeCarrinho)}
+                </td>
+                <td data-valor="${x.vendas}">${x.vendas}</td>
+                <td data-valor="${x.diasSemVender}">${x.diasSemVender}</td>
+                <td data-valor="${x.valorEmEstoqueCentavos}">
+                  ${emReais(x.valorEmEstoqueCentavos)}
+                </td>
+              </tr>`,
+          )}
+        </tbody>
+      </table>
+    </div>
+    <p class="suave">
+      “De olho” é o produto que ainda não vendeu, mas chegou ou voltou ao
+      estoque há pouco tempo.
+    </p>
   </section>`;
-}
-
-function parado(x: ProdutoDoPainel, p: Painel) {
-  const d = x.diagnostico!;
-  const passos = p.plano.filter((a) => a.origem === `#${x.slug}`);
-  const diferentes = d.comparacao.filter((c) => c.destaque);
-  return html`<article id="${x.slug}">
-    <header>
-      ${retratoDe(x, p.loja)}
-      <div>
-        <h2>${x.nome}</h2>
-        <p>
-          <b>${emReais(x.valorEmEstoqueCentavos)}</b> parados há
-          ${contar(x.diasSemVender, "dia", "dias")}
-        </p>
-      </div>
-    </header>
-    <div class="porque">
-      <h3>${d.causa}</h3>
-      <p>${d.explicacao}</p>
-      ${
-        d.outrasPistas.length > 0 &&
-        html`<p>
-          Também pode pesar: ${d.outrasPistas.join(", ").toLowerCase()}.
-        </p>`
-      }
-      ${d.confianca && html`<p class="suave">Confiança ${d.confianca} nesta causa.</p>`}
-      ${d.etapa && etapas(x, d.etapa)}
-      ${
-        d.etapa &&
-        diferentes.length > 0 &&
-        html`<h4>O que está diferente dos parecidos que vendem</h4>
-          <dl class="diferencas">${diferentes.map(diferenca)}</dl>`
-      }
-      ${
-        d.comparacao.length > 0 &&
-        html`<details>
-          <summary>
-            Ver a comparação completa com
-            ${contar(d.parecidos, "produto parecido", "produtos parecidos")}
-          </summary>
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Últimos 30 dias</th>
-                <th scope="col">Este</th>
-                <th scope="col">Parecidos</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${d.comparacao.map(
-                (c) =>
-                  html`<tr>
-                    <th scope="row">${c.nome}</th>
-                    <td>${c.textoDele}</td>
-                    <td>${c.textoDeles}</td>
-                  </tr>`,
-              )}
-            </tbody>
-          </table>
-        </details>`
-      }
-    </div>
-    <div class="fazer">
-      <h3>O que fazer</h3>
-      <ol>
-        ${passos.map(
-          (a) =>
-            html`<li>
-              <b>${a.fazer}</b>
-              <p>${a.porque}</p>
-            </li>`,
-        )}
-      </ol>
-      <a class="botao" href="${p.loja}/produto/${x.slug}">Ver na loja</a>
-    </div>
-  </article>`;
-}
-
-/** Visita, carrinho e compra em fila, com a marca de onde a venda se perde. */
-function etapas(x: ProdutoDoPainel, onde: Etapa) {
-  const fila = [
-    ["visita", "Visita", contar(x.visitas, "visita", "visitas")],
-    [
-      "carrinho",
-      "Carrinho",
-      `${emPorcentagem(x.taxaDeCarrinho)} vão para o carrinho`,
-    ],
-    [
-      "compra",
-      "Compra",
-      x.vendas === 0 ? "nenhuma venda" : contar(x.vendas, "venda", "vendas"),
-    ],
-  ] as const;
-  const problema = fila.findIndex(([etapa]) => etapa === onde);
-  return html`<ol class="etapas">
-    ${fila.map(
-      ([, nome, numero], i) =>
-        html`<li
-          class="${i === problema ? "problema" : i > problema ? "depois" : ""}"
-        >
-          <b>${nome}</b><span>${numero}</span>
-          <small
-            >${i === problema ? "A venda se perde aqui" : i < problema ? "Normal" : "Poucos chegam"}</small
-          >
-        </li>`,
-    )}
-  </ol>`;
-}
-
-function diferenca(c: Comparacao) {
-  const maior = Math.max(c.dele, c.deles) || 1;
-  const barra = (classe: string, quem: string, n: number, texto: string) =>
-    html`<dd class="${classe}">
-      <span>${quem}</span
-      ><i style="--parte:${((n / maior) * 100).toFixed(1)}%"></i><b>${texto}</b>
-    </dd>`;
-  return html`<div>
-    <dt>${c.nome}</dt>
-    ${barra("dele", "Este", c.dele, c.textoDele)}
-    ${barra("deles", "Parecidos", c.deles, c.textoDeles)}
-  </div>`;
-}
-
-function erros(p: Painel) {
-  return html`<section class="area" id="erros">
-    <header class="abertura">
-      <h1>
-        ${
-          p.erros === 0
-            ? "O robô não encontrou nenhum erro"
-            : `O robô encontrou ${contar(p.erros, "erro", "erros")} na loja`
-        }
-      </h1>
-      <p class="suave">
-        Cada um foi testado 3 vezes antes de entrar aqui. O robô sabe que ele
-        existe hoje, mas não desde quando.
-      </p>
-    </header>
-    ${(["grave", "medio", "leve"] as const).map((g) => {
-      const lista = p.listaDeErros.filter((e) => e.gravidade === g);
-      return (
-        lista.length > 0 &&
-        html`<section>
-          <h2>${GRAVIDADE[g]} <span class="quantos">${lista.length}</span></h2>
-          <div class="provas ${g}">${lista.map((e) => prova(e, p))}</div>
-        </section>`
-      );
-    })}
-    ${
-      p.inconclusos.length > 0 &&
-      html`<section>
-        <h2>Testes que não terminaram</h2>
-        <p>Nestes casos, o robô não sabe dizer se há erro.</p>
-        <ul class="simples">
-          ${p.inconclusos.map((t) => html`<li>${t}</li>`)}
-        </ul>
-      </section>`
-    }
-  </section>`;
-}
-
-function prova(e: ErroDoPainel, p: Painel) {
-  const acao = p.plano.find((a) => a.origem === `#erro-${e.id}`);
-  return html`<article id="erro-${e.id}">
-    ${
-      e.video
-        ? html`<div class="filme">
-            <video
-              controls
-              muted
-              preload="none"
-              src="${e.video}"
-              poster="${e.foto}"
-              aria-label="Vídeo do erro: ${e.descricao}"
-            ></video>
-          </div>`
-        : html`<a href="${e.foto}"
-            ><img
-              src="${e.foto}"
-              alt="Foto do erro: ${e.descricao}"
-              loading="lazy"
-          /></a>`
-    }
-    <div>
-      <p class="onde">${e.lugar}</p>
-      <h3>${e.titulo}</h3>
-      <p>
-        ${e.descricao}.
-        ${
-          e.telas.length > 1
-            ? "Acontece no computador e no celular."
-            : `Visto no ${e.telas[0]}.`
-        }
-      </p>
-      ${e.instavel && html`<p><b>Erro instável:</b> às vezes acontece, às vezes não.</p>`}
-      ${acao && html`<p><b>O que fazer:</b> ${acao.fazer.charAt(0).toLowerCase() + acao.fazer.slice(1)}.</p>`}
-      <a class="botao" href="${p.loja}${e.pagina}#desencalha-erro=${e.id}"
-        >Mostrar na loja</a
-      >
-    </div>
-  </article>`;
 }
 
 function plano(p: Painel) {
-  return html`<section class="area" id="plano">
+  return html`<section class="area largura" id="plano">
     <header class="abertura">
       <h1>
         ${
@@ -767,7 +348,9 @@ function plano(p: Painel) {
 }
 
 function passo(a: AcaoDoPainel, p: Painel) {
-  const { imagem, tipo } = assuntoDe(a, p);
+  const erro = p.listaDeErros.find((e) => a.origem === `#erro-${e.id}`);
+  const produto = p.produtos.find((x) => a.origem === `#${x.slug}`);
+  const imagem = erro ? erro.foto : produto?.foto && p.loja + produto.foto;
   return html`<li>
     <input
       type="checkbox"
@@ -775,7 +358,7 @@ function passo(a: AcaoDoPainel, p: Painel) {
       data-passo="${a.prioridade}"
       data-chave="${a.lugar}: ${a.fazer}"
     />
-    <span class="retrato ${tipo}"
+    <span class="retrato ${erro ? "erro" : ""}"
       >${imagem && html`<img src="${imagem}" alt="" loading="lazy" />`}</span
     >
     <div>

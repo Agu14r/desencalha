@@ -102,7 +102,7 @@
   const ESTILOS = `
 :host { all: initial; }
 * { box-sizing: border-box; min-width: 0; }
-.tudo { position: fixed; z-index: 2147483000; right: max(1rem, env(safe-area-inset-right)); bottom: 0; color: #0f2a3d; font: 16px/1.45 Overpass, "Segoe UI", sans-serif; text-align: left; }
+.tudo { position: fixed; z-index: 2147483000; right: max(1rem, env(safe-area-inset-right)); bottom: 0; color: #0f2a3d; font: 16px/1.45 Figtree, "Segoe UI", sans-serif; text-align: left; }
 button, a { color: inherit; font: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 3px solid #c92d1c; outline-offset: 2px; }
@@ -119,19 +119,19 @@ ol { list-style: none; }
 @keyframes piscar { 0%, 94%, 100% { transform: none; } 97% { transform: scaleY(0.1); } }
 @keyframes olhar { 0%, 100% { transform: translateX(-4px); } 50% { transform: translateX(4px); } }
 @keyframes acender { 50% { fill: #fff; } }
-.numero { position: absolute; top: 14px; left: 2px; min-width: 28px; height: 28px; padding: 3px 6px 0; border-radius: 14px; background: #0f2a3d; color: #fff; font-weight: 700; line-height: 24px; text-align: center; }
-.janela { display: flex; flex-direction: column; width: min(384px, calc(100vw - 2rem)); height: min(620px, calc(100dvh - 2rem)); margin-bottom: 1rem; overflow: hidden; background: #fff; border-radius: 14px; box-shadow: 0 18px 50px #0f2a3d59; }
-.topo { position: relative; flex: none; display: grid; grid-template-columns: 76px 1fr 44px; align-items: end; gap: 12px; padding: 14px 10px 0 16px; background: linear-gradient(#d9eef2 78%, #4fb0c6 78%); }
+.numero { position: absolute; top: 14px; left: 2px; min-width: 28px; height: 28px; padding: 0 6px; border-radius: 14px; background: #0f2a3d; color: #fff; font-weight: 700; line-height: 28px; text-align: center; }
+.janela { display: flex; flex-direction: column; width: min(384px, calc(100vw - 2rem)); height: min(620px, calc(100dvh - 2rem)); margin-bottom: 1rem; overflow: hidden; background: #fff; border-radius: 24px; box-shadow: 0 18px 50px #0f2a3d59; }
+.topo { position: relative; flex: none; display: grid; grid-template-columns: 76px 1fr 44px; align-items: end; gap: 12px; padding: 14px 10px 0 16px; background: linear-gradient(#bfe3ec 78%, #4fb0c6 78%); }
 .topo .robo { margin-bottom: -4px; }
 .topo .onda { fill: none; }
 .fala { align-self: center; padding-bottom: 26px; font-size: 1.12rem; font-weight: 700; line-height: 1.25; }
 .fechar { align-self: start; width: 44px; height: 44px; border: 0; background: none; font-size: 1.6rem; line-height: 1; }
 .abas { flex: none; display: flex; padding: 0 16px; background: #0f2a3d; color: #fff; }
-.abas button { flex: 1; min-height: 46px; padding: 4px 0 0; border: 0; border-bottom: 4px solid transparent; background: none; font-weight: 600; }
+.abas button { flex: 1; min-height: 46px; padding: 0; border: 0; border-bottom: 4px solid transparent; background: none; font-weight: 600; }
 .abas [aria-selected="true"] { border-color: #f6dfa6; }
 .meio { flex: 1; overflow-y: auto; padding: 18px 16px; overscroll-behavior: contain; }
 .pe { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; padding: 12px 16px 14px; border-top: 1px solid #d5dfe3; }
-.botao { display: grid; place-items: center; min-height: 46px; padding: 6px 10px 3px; border: 2px solid #0f2a3d; border-radius: 8px; background: #fff; font-weight: 700; line-height: 1.15; text-align: center; text-decoration: none; }
+.botao { display: grid; place-items: center; min-height: 46px; padding: 6px 16px; border: 2px solid #0f2a3d; border-radius: 46px; background: #fff; font-weight: 700; line-height: 1.15; text-align: center; text-decoration: none; }
 .botao.cheio { background: #0f2a3d; color: #fff; }
 .botao:not(:disabled):hover { background: #d9eef2; }
 .botao.cheio:hover { border-color: #1c7690; background: #1c7690; }
@@ -142,8 +142,8 @@ h3 { margin: 20px 0 2px; font-size: 1.05rem; font-weight: 800; }
 .cabeca { display: flex; align-items: center; justify-content: space-between; min-height: 30px; margin-bottom: 8px; }
 .cabeca h3 { margin: 0; font-size: 1.2rem; }
 .simples { min-height: 30px; padding: 0; border: 0; background: none; color: #4c6371; text-decoration: underline; text-underline-offset: 3px; }
-.retrato { display: block; width: 100%; height: 150px; margin-bottom: 12px; border: 1px solid #d5dfe3; border-radius: 8px; background: #eff6f8; object-fit: cover; object-position: bottom; }
-.retrato.produto { border: 0; background: #f4f1ec; object-fit: contain; }
+.retrato { display: block; width: 100%; height: 150px; margin-bottom: 12px; border: 1px solid #d5dfe3; border-radius: 14px; background: #e6f1f4; object-fit: cover; object-position: bottom; }
+.retrato.produto { border: 0; object-fit: cover; object-position: center; }
 .onde { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; color: #4c6371; }
 .tarefa { scroll-margin-top: 18px; }
 .tarefa .titulo { margin: 4px 0; }
@@ -152,20 +152,20 @@ h3 { margin: 20px 0 2px; font-size: 1.05rem; font-weight: 800; }
 .passos li + li { border-top: 1px solid #d5dfe3; }
 .passos button { display: grid; width: 100%; padding: 10px 0 8px; border: 0; background: none; line-height: 1.3; text-align: left; }
 .passos button:hover b { text-decoration: underline; text-underline-offset: 3px; }
-.parado { display: grid; margin-top: 14px; padding: 12px 14px 10px; border-radius: 8px; background: #f6dfa6; line-height: 1.35; text-decoration: none; }
+.parado { display: grid; margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: #f6dfa6; line-height: 1.35; text-decoration: none; }
 .parado b { font-size: 1.35rem; font-weight: 800; }
 .parado u { font-weight: 700; text-underline-offset: 3px; }
 .aqui { margin: -18px -16px 18px; padding: 14px 16px; background: #d9eef2; }
 .aqui h3 { margin-top: 0; }
-.foto { display: block; width: 100%; height: 218px; margin-bottom: 12px; border: 1px solid #d5dfe3; background: #d9eef2; object-fit: contain; }
+.foto { display: block; width: 100%; height: 218px; margin-bottom: 12px; border: 1px solid #d5dfe3; border-radius: 14px; background: #e6f1f4; object-fit: contain; }
 .filme { position: relative; }
-.ver { position: absolute; top: 10px; left: 10px; min-height: 44px; padding: 3px 14px 0; border: 0; background: #0f2a3d; color: #fff; font-weight: 700; }
-.gravidade { display: inline-block; padding: 3px 9px 1px; border-radius: 14px; background: #d5dfe3; font-size: 0.9rem; font-weight: 700; }
+.ver { position: absolute; top: 10px; left: 10px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 44px; background: #0f2a3d; color: #fff; font-weight: 700; }
+.gravidade { display: inline-block; padding: 2px 10px; border-radius: 14px; background: #d5dfe3; font-size: 0.9rem; font-weight: 700; }
 .gravidade.grave { background: #c92d1c; color: #fff; }
 .gravidade.medio { background: #f6dfa6; }
 .titulo { margin: 8px 0 2px; font-size: 1.2rem; font-weight: 800; line-height: 1.25; }
 .passar { display: grid; grid-template-columns: 46px 1fr 46px; align-items: center; margin-bottom: 12px; text-align: center; }
-.passar button { width: 46px; height: 46px; padding: 3px 0 0; border: 2px solid #0f2a3d; border-radius: 8px; background: #fff; font-size: 1.3rem; line-height: 1; }
+.passar button { width: 46px; height: 46px; padding: 0; border: 2px solid #0f2a3d; border-radius: 50%; background: #fff; font-size: 1.3rem; line-height: 1; }
 .linhas div { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 12px; padding: 12px 0 10px; border-bottom: 1px solid #d5dfe3; }
 .linhas dd:nth-of-type(1) { font-size: 1.7rem; font-weight: 800; line-height: 1; }
 .linhas dd:nth-of-type(2) { grid-column: 1 / -1; color: #4c6371; }
@@ -260,7 +260,7 @@ h3 { margin: 20px 0 2px; font-size: 1.05rem; font-weight: 800; }
         "a",
         {
           class: "parado",
-          href: paginaCompleta("#produtos"),
+          href: paginaCompleta("#parados"),
           target: "_blank",
         },
         d.parados === 0
@@ -669,8 +669,8 @@ h3 { margin: 20px 0 2px; font-size: 1.05rem; font-weight: 800; }
   const tudo = cria("div", { class: "tudo" });
   sombra.append(estilo, tudo);
   // Dentro do shadow DOM, @font-face não funciona. A fonte entra pela página.
-  const fonte = new FontFace("Overpass", `url(${painel}fonte.woff2)`, {
-    weight: "100 900",
+  const fonte = new FontFace("Figtree", `url(${painel}fonte.woff2)`, {
+    weight: "300 900",
   });
   document.fonts.add(fonte);
 

@@ -119,6 +119,17 @@ Depois de ver o MVP funcionando, a forma de usar mudou: de um comando que gera u
 
 **Pronto quando:** cada bloco do painel diz a conclusão no título, e o primeiro passo aparece sem rolar a página.
 
+## Sprint 9: painel em vitrine
+
+**Objetivo:** quem vende acha o problema pelo produto, como em uma loja. O visual foi escolhido entre três versões da mesma tela.
+
+- [x] 9.1 Separar os produtos em prateleiras, do mais urgente ao que vai bem
+- [x] 9.2 Abrir o detalhe ao lado, com o que acontece, o que fazer e "Já resolvi"
+- [x] 9.3 Juntar os gráficos e a tabela na área de números
+- [x] 9.4 Trocar a letra e as cores do painel e do pop-up
+
+**Pronto quando:** todo produto e todo erro aparecem uma vez na vitrine, e dá para resolver os urgentes sem trocar de página.
+
 ## Ideias para depois
 
 Ideias guardadas, sem compromisso:

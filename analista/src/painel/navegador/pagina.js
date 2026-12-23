@@ -1,9 +1,45 @@
 // @ts-check
-// O painel funciona sem isto, com tudo em uma página só. Aqui entram as abas, os
-// filtros, a ordem da tabela e as marcas do plano.
+// O painel funciona sem isto, com tudo em uma página só. Aqui entram as áreas, a
+// escolha do produto, os filtros, a ordem da tabela e as marcas do plano.
 {
   const areas = [...document.querySelectorAll(".area")];
-  const abas = [...document.querySelectorAll(".lado nav a")];
+  const abas = [...document.querySelectorAll(".topo nav a")];
+  const lateral = document.querySelector(".detalhes");
+  /** @type {NodeListOf<HTMLElement>} */
+  const detalhesNaPagina = document.querySelectorAll("[data-detalhe]");
+  const detalhes = [...detalhesNaPagina];
+  /** @type {NodeListOf<HTMLElement>} */
+  const cartoesNaPagina = document.querySelectorAll(
+    ".prateleira [data-escolher]",
+  );
+  const cartoes = [...cartoesNaPagina];
+
+  const escolher = (/** @type {Element | null | undefined} */ detalhe) => {
+    if (!detalhe) return;
+    for (const outro of detalhes) {
+      outro.classList.toggle("aberto", outro === detalhe);
+    }
+    for (const cartao of cartoes) {
+      if (cartao.dataset.escolher === detalhe.id) {
+        cartao.setAttribute("aria-current", "true");
+      } else {
+        cartao.removeAttribute("aria-current");
+      }
+    }
+    lateral?.scrollTo(0, 0);
+  };
+
+  // Com uma coluna só, o detalhe fica antes das prateleiras, fora da tela.
+  const temUmaColuna = () =>
+    !!lateral && getComputedStyle(lateral).position === "static";
+  const mostrar = (/** @type {HTMLElement} */ alvo) => {
+    if (temUmaColuna()) {
+      alvo.scrollIntoView();
+      return;
+    }
+    scrollTo(0, 0);
+    if (!alvo.matches("[data-detalhe]")) lateral?.scrollTo(0, alvo.offsetTop);
+  };
 
   /** Abre a área que contém o alvo do endereço, como "#erro-3". */
   const abrir = () => {
@@ -20,13 +56,38 @@
         aba.removeAttribute("aria-current");
       }
     }
-    if (alvo && alvo !== area) alvo.scrollIntoView();
+    const detalhe = alvo?.closest("[data-detalhe]");
+    escolher(detalhe);
+    if (alvo && detalhe) requestAnimationFrame(() => mostrar(alvo));
+    else if (alvo && alvo !== area) alvo.scrollIntoView();
     // O navegador rola sozinho até a área. Isto desfaz, logo depois.
     else requestAnimationFrame(() => scrollTo(0, 0));
   };
   document.body.classList.add("com-abas");
+  escolher(detalhes[0]);
   addEventListener("hashchange", abrir);
   abrir();
+
+  /** Troca o detalhe sem tirar a página do lugar. */
+  const irPara = (/** @type {string} */ id) => {
+    history.pushState(null, "", `#${id}`);
+    const detalhe = detalhes.find((d) => d.id === id);
+    escolher(detalhe);
+    /** @type {HTMLElement | null | undefined} */
+    const titulo = detalhe?.querySelector("h2");
+    titulo?.focus({ preventScroll: true });
+    if (temUmaColuna()) lateral?.scrollIntoView();
+  };
+  document.querySelector(".loja")?.addEventListener("click", (evento) => {
+    /** @type {HTMLElement | null} */
+    const link = /** @type {Element} */ (evento.target).closest(
+      "[data-escolher]",
+    );
+    const { ctrlKey, metaKey, shiftKey } = /** @type {MouseEvent} */ (evento);
+    if (!link?.dataset.escolher || ctrlKey || metaKey || shiftKey) return;
+    evento.preventDefault();
+    irPara(link.dataset.escolher);
+  });
 
   // A barra do vídeo cobre a prova. Ela só aparece depois do clique.
   for (const video of document.querySelectorAll("video")) {
@@ -37,6 +98,7 @@
     botao.addEventListener("click", () => {
       botao.remove();
       video.controls = true;
+      video.dataset.tocando = "";
       video.focus();
       void video.play();
     });
@@ -54,21 +116,29 @@
 
   /** @type {NodeListOf<HTMLButtonElement>} */
   const filtros = document.querySelectorAll("[data-filtro]");
-  /** @type {NodeListOf<HTMLTableRowElement>} */
-  const linhas = document.querySelectorAll(".todos tbody tr");
   for (const filtro of filtros) {
     filtro.parentElement?.removeAttribute("hidden");
     filtro.addEventListener("click", () => {
       for (const outro of filtros) {
         outro.setAttribute("aria-pressed", String(outro === filtro));
       }
-      const { filtro: qual } = filtro.dataset;
-      for (const linha of linhas) {
-        linha.hidden = qual !== "todos" && linha.dataset.situacao !== qual;
+      const { filtro: qual = "todos" } = filtro.dataset;
+      /** @type {NodeListOf<HTMLElement>} */
+      const prateleiras = document.querySelectorAll(".prateleira");
+      for (const prateleira of prateleiras) {
+        /** @type {HTMLElement[]} */
+        const itens = [...prateleira.querySelectorAll("li")];
+        for (const item of itens) {
+          const grupos = item.dataset.grupos?.split(" ") ?? [];
+          item.hidden = qual !== "todos" && !grupos.includes(qual);
+        }
+        prateleira.hidden = itens.every((item) => item.hidden);
       }
     });
   }
 
+  /** @type {NodeListOf<HTMLTableRowElement>} */
+  const linhas = document.querySelectorAll(".todos tbody tr");
   const colunas = [...document.querySelectorAll(".todos thead th")];
   colunas.forEach((coluna, i) => {
     const botao = document.createElement("button");
@@ -97,7 +167,8 @@
   const GUARDADOS = "desencalha-feitos";
   const progresso = document.querySelector("progress");
   /** @type {NodeListOf<HTMLInputElement>} */
-  const passos = document.querySelectorAll("[data-chave]");
+  const passosNaPagina = document.querySelectorAll("[data-chave]");
+  const passos = [...passosNaPagina];
   /** @type {Set<string | undefined>} */
   let feitos = new Set();
   try {
@@ -105,105 +176,99 @@
   } catch {
     // Sem poder guardar, as marcas valem só enquanto a página está aberta.
   }
-  const contar = () => {
-    mostrarTarefa();
-    if (!progresso) return;
-    progresso.hidden = passos.length === 0;
-    progresso.value = [...passos].filter((passo) => passo.checked).length;
+
+  /** Os passos do plano que resolvem este produto. */
+  const passosDe = (/** @type {HTMLElement} */ detalhe) => {
+    const quais = detalhe.dataset.passos?.split(" ") ?? [];
+    return passos.filter((passo) => quais.includes(passo.dataset.passo ?? ""));
+  };
+  const estaResolvido = (/** @type {HTMLElement} */ detalhe) => {
+    const seus = passosDe(detalhe);
+    return seus.length > 0 && seus.every((passo) => passo.checked);
   };
 
-  // "Comece por aqui" mostra uma tarefa por vez, a primeira que falta ou a que a
-  // pessoa escolheu na fila.
-  const foco = document.querySelector(".foco");
-  /** @type {string | undefined} */
-  let escolhida;
-  const QUANTAS_NA_FILA = 4;
-  const mostrarTarefa = () => {
-    if (!foco) return;
-    const faltam = [...passos]
-      .filter((passo) => !passo.checked)
-      .map((passo) => passo.dataset.passo);
-    const atual = faltam.includes(escolhida) ? escolhida : faltam[0];
-    /** @type {NodeListOf<HTMLElement>} */
-    const tarefas = foco.querySelectorAll("[data-tarefa]");
-    for (const tarefa of tarefas) {
-      tarefa.hidden = tarefa.dataset.tarefa !== atual;
+  /** Repete nas prateleiras e na barra o que está marcado no plano. */
+  const atualizar = () => {
+    if (progresso) {
+      progresso.hidden = passos.length === 0;
+      progresso.value = passos.filter((passo) => passo.checked).length;
     }
-    const fila = faltam
-      .filter((passo) => passo !== atual)
-      .slice(0, QUANTAS_NA_FILA);
-    /** @type {NodeListOf<HTMLElement>} */
-    const itens = foco.querySelectorAll("[data-fila]");
-    for (const item of itens) item.hidden = !fila.includes(item.dataset.fila);
-    foco.querySelector(".fila h3")?.toggleAttribute("hidden", !fila.length);
-    foco.querySelector(".tudo-feito")?.toggleAttribute("hidden", !!atual);
-    const andamento = foco.querySelector("[data-andamento]");
+    let resolvidos = 0;
+    let total = 0;
+    for (const cartao of cartoes) {
+      const detalhe = detalhes.find((d) => d.id === cartao.dataset.escolher);
+      const item = cartao.closest("li");
+      const selo = cartao.querySelector(".selo");
+      if (!detalhe || !item || !selo) continue;
+      const pronto = estaResolvido(detalhe);
+      item.classList.toggle("resolvido", pronto);
+      selo.classList.toggle("feito", pronto);
+      /** @type {HTMLElement} */ (selo).dataset.texto ??=
+        selo.textContent ?? "";
+      selo.textContent = pronto
+        ? "Resolvido"
+        : (/** @type {HTMLElement} */ (selo).dataset.texto ?? "");
+      if (item.dataset.grupos?.split(" ").includes("precisa")) {
+        total++;
+        if (pronto) resolvidos++;
+      }
+      const botao = detalhe.querySelector("[data-resolver]");
+      if (botao) {
+        botao.removeAttribute("hidden");
+        botao.textContent = pronto ? "Desfazer" : "Já resolvi";
+      }
+    }
+    const andamento = document.querySelector(".andamento");
     if (andamento) {
-      const feitas = passos.length - faltam.length;
-      andamento.textContent = `${feitas} de ${passos.length} feitos`;
-      andamento.toggleAttribute("hidden", feitas === 0);
+      andamento.textContent =
+        resolvidos === 0
+          ? ""
+          : resolvidos === total
+            ? "Tudo resolvido! Teste a loja de novo para confirmar."
+            : `${resolvidos} de ${total} resolvidos`;
     }
   };
-  /** Leva o leitor de tela e o teclado para a tarefa que apareceu. */
-  const focarTarefa = () => {
-    /** @type {HTMLElement | null | undefined} */
-    const titulo = foco?.querySelector("[data-tarefa]:not([hidden]) h3");
-    titulo?.focus({ preventScroll: true });
-  };
+
   const marcar = (
-    /** @type {string | undefined} */ qual,
+    /** @type {HTMLInputElement} */ passo,
     /** @type {boolean} */ feito,
   ) => {
-    const passo = [...passos].find((p) => p.dataset.passo === qual);
-    if (!passo) return;
     passo.checked = feito;
-    passo.dispatchEvent(new Event("change"));
-  };
-  foco?.addEventListener("click", (evento) => {
-    const alvo = /** @type {Element} */ (evento.target);
-    /** @type {HTMLElement | null} */
-    const item = alvo.closest("[data-fila]");
-    /** @type {HTMLElement | null} */
-    const feito = alvo.closest("[data-feito]");
-    const aviso = foco.querySelector(".desfazer");
-    if (!item && !feito) return;
-    aviso?.replaceChildren();
-    if (item) {
-      escolhida = item.dataset.fila;
-      mostrarTarefa();
-    } else if (feito) {
-      const qual = feito.dataset.feito;
-      marcar(qual, true);
-      const desfazer = document.createElement("button");
-      desfazer.type = "button";
-      desfazer.textContent = "Desfazer";
-      desfazer.addEventListener("click", () => {
-        escolhida = qual;
-        marcar(qual, false);
-        aviso?.replaceChildren();
-        focarTarefa();
-      });
-      aviso?.replaceChildren("Passo marcado como feito. ", desfazer);
+    if (feito) feitos.add(passo.dataset.chave);
+    else feitos.delete(passo.dataset.chave);
+    try {
+      localStorage.setItem(GUARDADOS, JSON.stringify([...feitos]));
+    } catch {
+      // Igual acima.
     }
-    focarTarefa();
-  });
-  /** @type {NodeListOf<HTMLElement>} */
-  const botoesDeFeito = document.querySelectorAll("[data-feito]");
-  for (const botao of botoesDeFeito) botao.hidden = false;
-
+  };
   for (const passo of passos) {
-    const { chave } = passo.dataset;
-    passo.checked = feitos.has(chave);
+    passo.checked = feitos.has(passo.dataset.chave);
     passo.addEventListener("change", () => {
-      if (passo.checked) feitos.add(chave);
-      else feitos.delete(chave);
-      try {
-        localStorage.setItem(GUARDADOS, JSON.stringify([...feitos]));
-      } catch {
-        // Igual acima.
-      }
-      contar();
+      marcar(passo, passo.checked);
+      atualizar();
     });
   }
-  contar();
+  for (const detalhe of detalhes) {
+    detalhe.querySelector("[data-resolver]")?.addEventListener("click", () => {
+      const feito = !estaResolvido(detalhe);
+      for (const passo of passosDe(detalhe)) marcar(passo, feito);
+      atualizar();
+      if (!feito) return;
+      // Segue para o próximo que ainda precisa de alguma coisa.
+      const falta = (/** @type {HTMLElement} */ d) =>
+        passosDe(d).length > 0 && !estaResolvido(d);
+      const daqui = detalhes.indexOf(detalhe);
+      const proximo = detalhes.slice(daqui).find(falta) ?? detalhes.find(falta);
+      if (proximo) irPara(proximo.id);
+    });
+  }
+  atualizar();
+  // Quem volta ao painel continua de onde parou.
+  if (!location.hash) {
+    escolher(
+      detalhes.find((d) => passosDe(d).length > 0 && !estaResolvido(d)) ??
+        detalhes[0],
+    );
+  }
 }

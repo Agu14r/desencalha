@@ -21,9 +21,9 @@ Donos de lojas virtuais pequenas têm produtos que não vendem e não sabem por 
 
 Tudo começa no pop-up, que só quem vende vê. Os detalhes ficam no painel:
 
-[![Painel com a primeira tarefa em destaque e a lista do dinheiro parado](docs/imagens/painel.png)](https://agu14r.github.io/desencalha/painel/)
+[![Painel com os produtos em prateleiras e o detalhe do erro ao lado](docs/imagens/painel.png)](https://agu14r.github.io/desencalha/painel/)
 
-O painel mostra uma tarefa por vez, com a foto do problema, e cada gráfico começa pela conclusão.
+O painel é uma vitrine: cada produto fica na prateleira do que ele tem de mais urgente, e o detalhe abre ao lado, com o que acontece e o que fazer.
 
 ## Como sei que ele acerta
 

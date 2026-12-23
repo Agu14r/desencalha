@@ -12,6 +12,12 @@ import { analisar } from "../src/analisar.ts";
 import { criarServidor } from "../src/painel/servidor.ts";
 import { abrirLoja } from "./loja.ts";
 
+/** Os produtos que abrem o painel: com erro grave ou parados no estoque. */
+const precisam = new Set([
+  ...defeitos.filter((d) => d.gravidade === "grave").map((d) => d.produto),
+  ...parados.map((p) => p.slug),
+]);
+
 const banco = conectar();
 let pasta: string;
 /** As análises destes testes, para não sobrarem no histórico de quem usa. */
@@ -74,7 +80,7 @@ async function analisarPeloPopUp(porta: number, portaDoPainel: number) {
     await pagina.goto((await link.getAttribute("href"))!);
     await pagina
       .getByRole("heading", {
-        name: `parados em ${parados.length} produtos`,
+        name: `Oi! Estes ${precisam.size} produtos precisam de você`,
       })
       .waitFor();
   } finally {
