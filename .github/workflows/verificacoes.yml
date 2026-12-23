@@ -39,3 +39,24 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run ${{ matrix.comando }}
+
+  sistema:
+    name: Sistema completo
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: cp .env.example .env
+      # A loja precisa das fotos que o banco:criar desenha. O navegador não depende
+      # de nada, então instala ao mesmo tempo.
+      - name: Preparar banco, loja e navegador
+        run: |
+          npx playwright install --with-deps chromium & navegador=$!
+          npm run banco:subir && npm run banco:criar && npm run build
+          wait $navegador
+      - run: npm run testes:sistema
