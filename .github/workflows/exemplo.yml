@@ -1,0 +1,60 @@
+name: Publicar exemplo
+
+# Analisa a loja com todos os defeitos ligados e publica o relatório na internet.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: exemplo
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: 1
+
+jobs:
+  analisar:
+    name: Analisar
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: cp .env.example .env
+      - name: Preparar banco, loja e navegador
+        run: |
+          npx playwright install --with-deps chromium & navegador=$!
+          npm run banco:subir && npm run banco:criar && npm run build
+          wait $navegador
+      - name: Abrir a loja e analisar
+        run: |
+          DEFEITOS=todos npm run start --workspace loja &
+          curl --silent --fail --output /dev/null --retry 30 --retry-delay 1 --retry-all-errors http://localhost:3000
+          npm run analisar
+          mv relatorios/*-analise-* publicar
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: publicar
+
+  publicar:
+    name: Publicar
+    needs: analisar
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v5

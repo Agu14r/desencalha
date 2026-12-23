@@ -73,8 +73,8 @@ Cada sprint termina com algo que funciona e pode ser mostrado. Cada tarefa vira 
 - [x] 5.3 Criar a página do relatório, com os vídeos
 - [x] 5.4 Juntar tudo no comando `npm run analisar`
 - [x] 5.5 Testar o sistema completo contra o gabarito
-- [ ] 5.6 Publicar um relatório de exemplo na internet
-- [ ] 5.7 Finalizar o README, com imagens, vídeo e decisões do projeto
+- [x] 5.6 Publicar um relatório de exemplo na internet
+- [x] 5.7 Finalizar o README, com imagens, vídeo e decisões do projeto
 
 **Pronto quando:** alguém que nunca viu o projeto consegue rodar a análise seguindo só o README.
 
