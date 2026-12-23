@@ -1,5 +1,6 @@
 // Apaga tudo o que há no banco e grava os dados inventados de novo.
 import { mkdir, rm, writeFile } from "node:fs/promises";
+import { metricasDoProduto } from "./dados/metricas.ts";
 import { categorias } from "./dados/produtos.ts";
 import { desenharFoto } from "./fotos.ts";
 import { conectar } from "./index.ts";
@@ -46,6 +47,7 @@ try {
                 ordem,
               })),
             },
+            metricas: { createMany: { data: metricasDoProduto(produto.slug) } },
           },
         });
 
@@ -60,7 +62,7 @@ try {
   });
 
   console.log(
-    `Banco pronto: ${await banco.produto.count()} produtos e ${await banco.foto.count()} fotos.`,
+    `Banco pronto: ${await banco.produto.count()} produtos, ${await banco.foto.count()} fotos e ${await banco.metricaDiaria.count()} dias de números.`,
   );
 } finally {
   await banco.$disconnect();
