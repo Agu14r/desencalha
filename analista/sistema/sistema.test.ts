@@ -74,7 +74,7 @@ async function analisarPeloPopUp(porta: number, portaDoPainel: number) {
     await pagina.goto((await link.getAttribute("href"))!);
     await pagina
       .getByRole("heading", {
-        name: `encalhados em ${parados.length} produtos`,
+        name: `parados em ${parados.length} produtos`,
       })
       .waitFor();
   } finally {

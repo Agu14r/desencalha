@@ -11,6 +11,8 @@ export interface ProdutoDaLoja {
   freteCentavos: number;
   prazoEntregaDias: number;
   fotos: number;
+  /** O endereço da foto principal na loja, como "/fotos/vestido-azul-1.svg". */
+  foto: string | null;
   letrasNaDescricao: number;
   temTabelaDeMedidas: boolean;
   /** O estoque de cada tamanho. Com um número só, o produto não tem tamanho. */

@@ -3,7 +3,7 @@
 // filtros, a ordem da tabela e as marcas do plano.
 {
   const areas = [...document.querySelectorAll(".area")];
-  const abas = [...document.querySelectorAll(".topo nav a")];
+  const abas = [...document.querySelectorAll(".lado nav a")];
 
   /** Abre a área que contém o alvo do endereço, como "#erro-3". */
   const abrir = () => {
@@ -41,6 +41,15 @@
       void video.play();
     });
     video.after(botao);
+  }
+
+  // As fotos dos produtos vêm da loja. Com ela fechada, fica só o fundo.
+  /** @type {NodeListOf<HTMLImageElement>} */
+  const fotos = document.querySelectorAll(".retrato img");
+  for (const foto of fotos) {
+    const esconder = () => foto.remove();
+    if (foto.complete && foto.naturalWidth === 0 && foto.currentSrc) esconder();
+    else foto.addEventListener("error", esconder);
   }
 
   /** @type {NodeListOf<HTMLButtonElement>} */
@@ -97,10 +106,91 @@
     // Sem poder guardar, as marcas valem só enquanto a página está aberta.
   }
   const contar = () => {
+    mostrarTarefa();
     if (!progresso) return;
     progresso.hidden = passos.length === 0;
     progresso.value = [...passos].filter((passo) => passo.checked).length;
   };
+
+  // "Comece por aqui" mostra uma tarefa por vez, a primeira que falta ou a que a
+  // pessoa escolheu na fila.
+  const foco = document.querySelector(".foco");
+  /** @type {string | undefined} */
+  let escolhida;
+  const QUANTAS_NA_FILA = 4;
+  const mostrarTarefa = () => {
+    if (!foco) return;
+    const faltam = [...passos]
+      .filter((passo) => !passo.checked)
+      .map((passo) => passo.dataset.passo);
+    const atual = faltam.includes(escolhida) ? escolhida : faltam[0];
+    /** @type {NodeListOf<HTMLElement>} */
+    const tarefas = foco.querySelectorAll("[data-tarefa]");
+    for (const tarefa of tarefas) {
+      tarefa.hidden = tarefa.dataset.tarefa !== atual;
+    }
+    const fila = faltam
+      .filter((passo) => passo !== atual)
+      .slice(0, QUANTAS_NA_FILA);
+    /** @type {NodeListOf<HTMLElement>} */
+    const itens = foco.querySelectorAll("[data-fila]");
+    for (const item of itens) item.hidden = !fila.includes(item.dataset.fila);
+    foco.querySelector(".fila h3")?.toggleAttribute("hidden", !fila.length);
+    foco.querySelector(".tudo-feito")?.toggleAttribute("hidden", !!atual);
+    const andamento = foco.querySelector("[data-andamento]");
+    if (andamento) {
+      const feitas = passos.length - faltam.length;
+      andamento.textContent = `${feitas} de ${passos.length} feitos`;
+      andamento.toggleAttribute("hidden", feitas === 0);
+    }
+  };
+  /** Leva o leitor de tela e o teclado para a tarefa que apareceu. */
+  const focarTarefa = () => {
+    /** @type {HTMLElement | null | undefined} */
+    const titulo = foco?.querySelector("[data-tarefa]:not([hidden]) h3");
+    titulo?.focus({ preventScroll: true });
+  };
+  const marcar = (
+    /** @type {string | undefined} */ qual,
+    /** @type {boolean} */ feito,
+  ) => {
+    const passo = [...passos].find((p) => p.dataset.passo === qual);
+    if (!passo) return;
+    passo.checked = feito;
+    passo.dispatchEvent(new Event("change"));
+  };
+  foco?.addEventListener("click", (evento) => {
+    const alvo = /** @type {Element} */ (evento.target);
+    /** @type {HTMLElement | null} */
+    const item = alvo.closest("[data-fila]");
+    /** @type {HTMLElement | null} */
+    const feito = alvo.closest("[data-feito]");
+    const aviso = foco.querySelector(".desfazer");
+    if (!item && !feito) return;
+    aviso?.replaceChildren();
+    if (item) {
+      escolhida = item.dataset.fila;
+      mostrarTarefa();
+    } else if (feito) {
+      const qual = feito.dataset.feito;
+      marcar(qual, true);
+      const desfazer = document.createElement("button");
+      desfazer.type = "button";
+      desfazer.textContent = "Desfazer";
+      desfazer.addEventListener("click", () => {
+        escolhida = qual;
+        marcar(qual, false);
+        aviso?.replaceChildren();
+        focarTarefa();
+      });
+      aviso?.replaceChildren("Passo marcado como feito. ", desfazer);
+    }
+    focarTarefa();
+  });
+  /** @type {NodeListOf<HTMLElement>} */
+  const botoesDeFeito = document.querySelectorAll("[data-feito]");
+  for (const botao of botoesDeFeito) botao.hidden = false;
+
   for (const passo of passos) {
     const { chave } = passo.dataset;
     passo.checked = feitos.has(chave);

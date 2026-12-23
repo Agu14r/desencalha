@@ -6,6 +6,8 @@ if (existsSync("../.env")) process.loadEnvFile("../.env");
 
 const nextConfig: NextConfig = {
   transpilePackages: ["@desencalha/banco"],
+  // O botão do Next.js cobria a legenda das fotos que o robô tira.
+  devIndicators: false,
 };
 
 export default nextConfig;

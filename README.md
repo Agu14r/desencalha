@@ -21,9 +21,9 @@ Donos de lojas virtuais pequenas têm produtos que não vendem e não sabem por 
 
 Tudo começa no pop-up, que só quem vende vê. Os detalhes ficam no painel:
 
-[![Painel com o mapa da maré: produtos parados na areia e produtos que vendem na água](docs/imagens/painel.png)](https://agu14r.github.io/desencalha/painel/)
+[![Painel com a primeira tarefa em destaque e a lista do dinheiro parado](docs/imagens/painel.png)](https://agu14r.github.io/desencalha/painel/)
 
-No mapa da maré, cada barco é um produto. Os parados estão na areia, e os que vendem, na água.
+O painel mostra uma tarefa por vez, com a foto do problema, e cada gráfico começa pela conclusão.
 
 ## Como sei que ele acerta
 

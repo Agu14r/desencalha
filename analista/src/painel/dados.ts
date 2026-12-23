@@ -8,7 +8,7 @@ import {
   NOME_DO_ERRO,
 } from "../plano/textos.ts";
 import { capaDoVideo } from "../robo/execucao.ts";
-import type { Gravidade } from "../robo/tipos.ts";
+import type { Etapa, Gravidade } from "../robo/tipos.ts";
 import { contarDiasParado, taxaDeCarrinho } from "../vendas/analise.ts";
 import type { Diagnostico } from "../vendas/diagnostico.ts";
 import type { NumerosDoDia } from "../vendas/carregar.ts";
@@ -31,6 +31,8 @@ export interface ProdutoDoPainel {
   slug: string;
   nome: string;
   categoria: string;
+  /** O endereço da foto principal na loja. */
+  foto: string | null;
   situacao: SituacaoDoProduto;
   visitas: number;
   taxaDeCarrinho: number;
@@ -41,6 +43,8 @@ export interface ProdutoDoPainel {
   /** Só nos parados. */
   diagnostico: {
     causa: string;
+    /** Onde a venda se perde, ou `null` quando faltam dados. */
+    etapa: Etapa | null;
     explicacao: string;
     confianca: string | null;
     outrasPistas: string[];
@@ -237,6 +241,7 @@ function montarProduto(
     slug: p.slug,
     nome: p.nome,
     categoria: p.categoria,
+    foto: p.foto,
     situacao: d
       ? "parado"
       : estoque === 0
@@ -253,6 +258,7 @@ function montarProduto(
     diagnostico: d
       ? {
           causa: NOME_DA_CAUSA[d.causa],
+          etapa: d.resultado.etapa,
           explicacao: explicarDiagnostico(d),
           confianca: d.confianca && CONFIANCA[d.confianca],
           outrasPistas: d.pistas
