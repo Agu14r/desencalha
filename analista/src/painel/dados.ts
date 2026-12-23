@@ -35,11 +35,15 @@ export interface ProdutoDoPainel {
   foto: string | null;
   situacao: SituacaoDoProduto;
   visitas: number;
+  carrinhos: number;
   taxaDeCarrinho: number;
   vendas: number;
   estoque: number;
   valorEmEstoqueCentavos: number;
   diasSemVender: number;
+  /** Os 30 dias anteriores, ou `null` se ele ainda não estava na loja. */
+  antes: TotaisDoPeriodo | null;
+  semanas: Semana[];
   /** Só nos parados. */
   diagnostico: {
     causa: string;
@@ -95,6 +99,11 @@ export interface TotaisDoPeriodo {
   vendas: number;
 }
 
+/** Uma semana, a partir do dia em que ela começa. */
+export interface Semana extends TotaisDoPeriodo {
+  inicio: string;
+}
+
 export interface Painel extends Resumo {
   loja: string;
   /** O dia seguinte ao último com números. */
@@ -105,7 +114,7 @@ export interface Painel extends Resumo {
   listaDeErros: ErroDoPainel[];
   plano: AcaoDoPainel[];
   periodo: { atual: TotaisDoPeriodo; anterior: TotaisDoPeriodo };
-  vendasPorSemana: { inicio: string; vendas: number }[];
+  vendasPorSemana: Semana[];
   /** As análises de antes, da mais antiga para a mais nova. */
   historico: Resumo[];
   /** Os erros da análise anterior que não existem mais. */
@@ -132,6 +141,7 @@ export function montarPainel(
   anteriores: AnaliseAnterior[],
 ): Painel {
   const { hoje, robo, diagnosticos, plano, nomes, produtos, dias } = dados;
+  const diasDe = (slug: string) => dados.diasDoProduto.get(slug) ?? [];
   // A mesma ordem do plano, para os dois se lerem juntos.
   const erros = plano.flatMap(({ origem }) => origem.erro ?? []);
   const diagnosticoDe = new Map(diagnosticos.map((d) => [d.produto.slug, d]));
@@ -154,7 +164,7 @@ export function montarPainel(
     paginasTestadas: robo.paginasTestadas,
     inconclusos: robo.inconclusos,
     produtos: produtos.map((p) =>
-      montarProduto(p, hoje, diagnosticoDe.get(p.slug)),
+      montarProduto(p, hoje, diagnosticoDe.get(p.slug), diasDe(p.slug)),
     ),
     listaDeErros: erros.map((erro, i) => ({
       id: i + 1,
@@ -219,13 +229,13 @@ const somarDiasDe = (dias: NumerosDoDia[]): TotaisDoPeriodo => ({
 });
 
 /** As últimas 8 semanas completas, contadas de trás para frente. */
-export function juntarEmSemanas(dias: NumerosDoDia[]) {
-  const semanas = [];
+export function juntarEmSemanas(dias: NumerosDoDia[]): Semana[] {
+  const semanas: Semana[] = [];
   for (let fim = dias.length; fim >= 7 && semanas.length < 8; fim -= 7) {
     const semana = dias.slice(fim - 7, fim);
     semanas.unshift({
       inicio: semana[0]!.dia.toISOString(),
-      vendas: somarDiasDe(semana).vendas,
+      ...somarDiasDe(semana),
     });
   }
   return semanas;
@@ -235,6 +245,7 @@ function montarProduto(
   p: ProdutoDaLoja,
   hoje: Date,
   d: Diagnostico | undefined,
+  dias: NumerosDoDia[],
 ): ProdutoDoPainel {
   const estoque = p.estoque.reduce((a, b) => a + b, 0);
   return {
@@ -250,11 +261,14 @@ function montarProduto(
           ? "vendendo"
           : "de-olho",
     visitas: p.visitas,
+    carrinhos: p.carrinhos,
     taxaDeCarrinho: taxaDeCarrinho(p),
     vendas: p.vendas,
     estoque,
     valorEmEstoqueCentavos: estoque * p.custoCentavos,
     diasSemVender: contarDiasParado(p, hoje),
+    antes: dias.length >= 60 ? somarDiasDe(dias.slice(-60, -30)) : null,
+    semanas: juntarEmSemanas(dias),
     diagnostico: d
       ? {
           causa: NOME_DA_CAUSA[d.causa],

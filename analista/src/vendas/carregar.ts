@@ -16,6 +16,8 @@ export interface DadosDaLoja {
   produtos: ProdutoDaLoja[];
   /** Os números da loja inteira em cada dia, do mais antigo para o mais novo. */
   dias: NumerosDoDia[];
+  /** Os últimos 60 dias de cada produto, pelo slug. */
+  diasDoProduto: Map<string, NumerosDoDia[]>;
 }
 
 export async function carregarDados(banco: PrismaClient): Promise<DadosDaLoja> {
@@ -29,38 +31,68 @@ export async function carregarDados(banco: PrismaClient): Promise<DadosDaLoja> {
   }
   const hoje = somarDias(ultimo.dia, 1);
 
-  const [produtos, totais, ultimasVendas, dias] = await Promise.all([
-    banco.produto.findMany({
-      include: {
-        categoria: { select: { slug: true } },
-        variacoes: { select: { estoque: true } },
-        fotos: { select: { endereco: true }, orderBy: { ordem: "asc" } },
-      },
-      orderBy: { id: "asc" },
-    }),
-    banco.metricaDiaria.groupBy({
-      by: ["produtoId"],
-      where: { dia: { gte: somarDias(hoje, -REGRAS.vendas.diasDeHistorico) } },
-      _sum: { visitas: true, carrinhos: true, vendas: true },
-    }),
-    banco.metricaDiaria.groupBy({
-      by: ["produtoId"],
-      where: { vendas: { gt: 0 } },
-      _max: { dia: true },
-    }),
-    banco.metricaDiaria.groupBy({
-      by: ["dia"],
-      _sum: { visitas: true, carrinhos: true, vendas: true },
-      orderBy: { dia: "asc" },
-    }),
-  ]);
+  const [produtos, totais, ultimasVendas, dias, porProduto] = await Promise.all(
+    [
+      banco.produto.findMany({
+        include: {
+          categoria: { select: { slug: true } },
+          variacoes: { select: { estoque: true } },
+          fotos: { select: { endereco: true }, orderBy: { ordem: "asc" } },
+        },
+        orderBy: { id: "asc" },
+      }),
+      banco.metricaDiaria.groupBy({
+        by: ["produtoId"],
+        where: {
+          dia: { gte: somarDias(hoje, -REGRAS.vendas.diasDeHistorico) },
+        },
+        _sum: { visitas: true, carrinhos: true, vendas: true },
+      }),
+      banco.metricaDiaria.groupBy({
+        by: ["produtoId"],
+        where: { vendas: { gt: 0 } },
+        _max: { dia: true },
+      }),
+      banco.metricaDiaria.groupBy({
+        by: ["dia"],
+        _sum: { visitas: true, carrinhos: true, vendas: true },
+        orderBy: { dia: "asc" },
+      }),
+      banco.metricaDiaria.findMany({
+        where: {
+          dia: { gte: somarDias(hoje, -2 * REGRAS.vendas.diasDeHistorico) },
+        },
+      }),
+    ],
+  );
   const totalDe = new Map(totais.map((t) => [t.produtoId, t._sum]));
   const ultimaVendaDe = new Map(
     ultimasVendas.map((v) => [v.produtoId, v._max.dia]),
   );
 
+  const numerosDe = new Map(
+    porProduto.map((n) => [`${n.produtoId} ${n.dia.getTime()}`, n]),
+  );
+  const ultimosDias = dias.slice(-2 * REGRAS.vendas.diasDeHistorico);
+
   return {
     hoje,
+    // Um dia sem números conta como zero, mas só depois que o produto entrou.
+    diasDoProduto: new Map(
+      produtos.map((p) => [
+        p.slug,
+        ultimosDias.flatMap(({ dia }) => {
+          const n = numerosDe.get(`${p.id} ${dia.getTime()}`);
+          if (!n && dia < p.entrouEm) return [];
+          return {
+            dia,
+            visitas: n?.visitas ?? 0,
+            carrinhos: n?.carrinhos ?? 0,
+            vendas: n?.vendas ?? 0,
+          };
+        }),
+      ]),
+    ),
     dias: dias.map(({ dia, _sum }) => ({
       dia,
       visitas: _sum.visitas ?? 0,

@@ -89,6 +89,8 @@ Desde a segunda versão, o relatório é o painel do R13.
 
 O robô aparece em um pop-up no canto da loja. Nele dá para testar a loja e acompanhar o andamento, ver o resumo, passar pelos erros um a um, ver os números e abrir o painel. Em um produto parado, o pop-up diz o que há de errado com ele.
 
+Cada foto de produto tem um botão discreto do robô. Ele abre uma ficha pequena, com a conclusão e os números de 30 dias, que pode crescer e mostrar as semanas, o que fazer e a comparação com os parecidos.
+
 **Pronto quando:** um clique faz a análise completa, e o pop-up leva até a página de cada erro.
 
 ### R12. Aparecer só para quem vende

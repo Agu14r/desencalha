@@ -14,11 +14,14 @@ const produto = (
   foto: null,
   situacao,
   visitas: 100,
+  carrinhos: 10,
   taxaDeCarrinho: 0.1,
   vendas: situacao === "vendendo" ? 5 : 0,
   estoque: 10,
   valorEmEstoqueCentavos: 10000,
   diasSemVender: 40,
+  antes: null,
+  semanas: [],
   diagnostico:
     situacao === "parado"
       ? {

@@ -64,6 +64,7 @@ async function analisarPeloPopUp(porta: number, portaDoPainel: number) {
     // Cliente não vê o robô.
     await pagina.goto(loja.endereco, { waitUntil: "networkidle" });
     expect(await robo.count()).toBe(0);
+    expect(await pagina.locator("desencalha-produto").count()).toBe(0);
 
     await pagina.goto(`${painel}/abrir`);
     await robo.getByRole("button", { name: "Testar a loja" }).click();
@@ -71,9 +72,26 @@ async function analisarPeloPopUp(porta: number, portaDoPainel: number) {
       .getByText(`Terminei! Achei ${defeitos.length} erros.`)
       .waitFor({ timeout: 4 * 60 * 1000 });
 
+    // O botão na foto abre a ficha do produto, que cresce e leva ao erro.
+    await pagina.goto(`${loja.endereco}/categoria/vestidos`);
+    await pagina
+      .getByRole("button", { name: /Ver os números de Vestido longo verde/ })
+      .click();
+    const ficha = pagina.getByRole("dialog", {
+      name: "Números de Vestido longo verde",
+    });
+    await ficha.getByRole("button", { name: "Expandir" }).click();
+    await ficha.getByText("Vendas por semana").waitFor();
+    await ficha.getByRole("button", { name: "Ver o vídeo do erro" }).click();
+    await robo
+      .getByText("Tamanho que não seleciona: Vestido longo verde")
+      .waitFor();
+
     // Leva até o erro e abre o painel completo.
     await robo.getByRole("tab", { name: /Erros/ }).click();
-    await robo.getByText(`Erro 1 de ${defeitos.length}`).waitFor();
+    while (!(await robo.getByText(`Erro 1 de ${defeitos.length}`).count())) {
+      await robo.getByRole("button", { name: "Erro anterior" }).click();
+    }
     await robo.getByRole("link", { name: "Ir até o erro" }).click();
     await pagina.waitForURL("**/produto/camiseta-listrada");
     const link = robo.getByRole("link", { name: "Abrir o painel" });
@@ -128,6 +146,15 @@ describe.concurrent("sistema completo", () => {
     ) => lista.map((e) => `${e.gravidade} ${e.produto} ${e.pagina}`).sort();
     expect(resumir(robo.erros)).toEqual(resumir(defeitos));
     expect(diagnosticosDe(resultado)).toEqual(gabaritoDosParados);
+
+    // As semanas de cada produto somam as da loja.
+    for (const [i, { inicio, vendas }] of painel.vendasPorSemana.entries()) {
+      const semanas = painel.produtos.flatMap(({ semanas }) =>
+        semanas.filter((s) => s.inicio === inicio),
+      );
+      expect(semanas.length, `semana ${i + 1}`).toBeGreaterThan(0);
+      expect(semanas.reduce((soma, s) => soma + s.vendas, 0)).toBe(vendas);
+    }
 
     // Todo erro e todo produto parado têm uma ação.
     const origens = new Set(
