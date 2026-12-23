@@ -1,8 +1,10 @@
-# Desencalha
+# Navigg
+
+![Navigg, com os dois g em forma de olhos](docs/imagens/navigg.svg)
 
 [![Verificações](https://github.com/Agu14r/desencalha/actions/workflows/verificacoes.yml/badge.svg?branch=main)](https://github.com/Agu14r/desencalha/actions/workflows/verificacoes.yml)
 
-Um robô que mora na sua loja virtual. Ele descobre por que os produtos não vendem, encontra erros técnicos e diz o que fazer primeiro.
+O Navigg é um robô que mora na sua loja virtual. Ele descobre por que os produtos não vendem, encontra erros técnicos e diz o que fazer primeiro.
 
 **[Converse com o robô no exemplo](https://agu14r.github.io/desencalha/)** ou **[veja o painel](https://agu14r.github.io/desencalha/painel/)**
 
@@ -107,4 +109,4 @@ Feito com TypeScript, Next.js, Playwright, PostgreSQL, Prisma e Vitest.
 
 ## Status
 
-Segunda versão concluída, com o robô dentro da loja. As ideias para depois estão no [plano de sprints](docs/05-plano-de-sprints.md#ideias-para-depois). O nome é provisório.
+Segunda versão concluída, com o robô dentro da loja. As ideias para depois estão no [plano de sprints](docs/05-plano-de-sprints.md#ideias-para-depois). O projeto nasceu com o nome Desencalha, que continua nos endereços e no código.

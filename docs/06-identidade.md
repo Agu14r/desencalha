@@ -2,7 +2,11 @@
 
 ## A ideia
 
-Desencalhar é tirar um barco da areia. Essa ideia aparece no nome, nas cores e no robô, que é uma boia: vigia a loja e avisa onde está raso.
+Navigg vem de navegar: ele navega pela loja antes do cliente. Essa ideia aparece no nome, nas cores e no robô, que é uma boia: vigia a loja e avisa onde está raso. O produto e o robô têm o mesmo nome, "o Navigg".
+
+![Navigg, com os dois g em forma de olhos](imagens/navigg.svg)
+
+No nome escrito, os dois "g" são os olhos do robô, e o pingo do "i" é a luz da cabeça dele. No painel, os olhos acompanham o mouse. O nome tem sempre só a primeira letra maiúscula, e o amarelo só aparece no pingo.
 
 Ela para aí. No painel, produto é produto, com foto e valor, e não um barco. Quem vende abre o painel para resolver um problema, e uma metáfora a mais é uma coisa a mais para decifrar.
 

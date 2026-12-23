@@ -8,7 +8,7 @@ import {
 } from "./conclusoes.ts";
 import type { AcaoDoPainel, Painel, TotaisDoPeriodo } from "./dados.ts";
 import { Html, html } from "./html.ts";
-import { ROBO } from "./robo.ts";
+import { NOME, ROBO } from "./robo.ts";
 import { SITUACAO, vitrine } from "./vitrine.ts";
 
 const ler = (nome: string) =>
@@ -44,7 +44,7 @@ export function escreverPagina(p: Painel): string {
           rel="icon"
           href="data:image/svg+xml,${encodeURIComponent(ROBO.texto.replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"'))}"
         />
-        <title>Painel da loja | Desencalha</title>
+        <title>Painel da loja | Navigg</title>
         <style>
           ${ler("pagina.css")}
         </style>
@@ -52,7 +52,7 @@ export function escreverPagina(p: Painel): string {
       <body>
         <header class="topo">
           <div class="largura">
-            <a class="marca" href="#vitrine">Desencalha</a>
+            <a class="marca" href="#vitrine">${NOME}</a>
             <nav aria-label="Áreas do painel">
               <a href="#vitrine">Vitrine</a>
               <a href="#plano">Plano</a>

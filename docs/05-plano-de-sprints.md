@@ -166,6 +166,15 @@ Depois de ver o MVP funcionando, a forma de usar mudou: de um comando que gera u
 
 **Pronto quando:** todo produto da página abre a própria ficha no computador e no celular, e o cliente não vê nenhum botão.
 
+## Sprint 13: nome novo
+
+**Objetivo:** o produto tem um nome curto, com cara de marca, que combina com o robô.
+
+- [x] 13.1 Escolher o nome, consultando os endereços e as marcas do INPI
+- [x] 13.2 Desenhar o nome e aplicar no painel, no robô e nos documentos
+
+**Pronto quando:** quem usa o painel e o robô só vê o nome Navigg.
+
 ## Ideias para depois
 
 Ideias guardadas, sem compromisso:

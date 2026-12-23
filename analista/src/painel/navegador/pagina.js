@@ -272,3 +272,25 @@
     );
   }
 }
+
+// Os olhos do nome acompanham o mouse, como os do robô.
+{
+  const semMovimento = matchMedia("(prefers-reduced-motion: reduce)");
+  const nome = document.querySelector(".nome");
+  const pupilas = nome?.querySelector(".pupilas");
+  addEventListener(
+    "pointermove",
+    ({ clientX, clientY }) => {
+      if (!nome || semMovimento.matches) return;
+      const { left, top, width, height } = nome.getBoundingClientRect();
+      const x = clientX - (left + width * 0.8);
+      const y = clientY - (top + height / 2);
+      const longe = Math.max(Math.hypot(x, y), 40);
+      pupilas?.setAttribute(
+        "transform",
+        `translate(${(x / longe) * 8 - 4} ${(y / longe) * 8 - 3})`,
+      );
+    },
+    { passive: true },
+  );
+}
