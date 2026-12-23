@@ -1,15 +1,36 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import type { ReactNode } from "react";
+import { listarCategorias } from "@/lib/consultas";
+import "./estilos.css";
 
 export const metadata: Metadata = {
-  title: "Loja de teste",
-  description: "Loja falsa usada para testar o Desencalha",
+  title: { default: "Loja Aurora", template: "%s | Loja Aurora" },
+  description: "Roupas e acessórios para o dia a dia.",
 };
 
-export default function Layout({ children }: { children: ReactNode }) {
+export default async function Layout({ children }: { children: ReactNode }) {
+  const categorias = await listarCategorias();
   return (
     <html lang="pt-BR">
-      <body>{children}</body>
+      <body>
+        <header className="cabecalho">
+          <Link href="/" className="marca">
+            Aurora
+          </Link>
+          <nav aria-label="Categorias">
+            {categorias.map(({ nome, slug }) => (
+              <Link key={slug} href={`/categoria/${slug}`}>
+                {nome}
+              </Link>
+            ))}
+          </nav>
+        </header>
+        <main>{children}</main>
+        <footer className="rodape">
+          Loja de demonstração. Nada aqui está à venda de verdade.
+        </footer>
+      </body>
     </html>
   );
 }

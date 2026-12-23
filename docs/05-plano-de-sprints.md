@@ -20,7 +20,7 @@ Cada sprint termina com algo que funciona e pode ser mostrado. Cada tarefa vira 
 
 **Objetivo:** uma loja que funciona e que pode ser quebrada de propósito.
 
-- [ ] 2.1 Página inicial e páginas de categoria
+- [x] 2.1 Página inicial e páginas de categoria
 - [ ] 2.2 Página do produto, com fotos, tamanhos e tabela de medidas
 - [ ] 2.3 Busca
 - [ ] 2.4 Carrinho
