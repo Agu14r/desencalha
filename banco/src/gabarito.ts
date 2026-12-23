@@ -92,3 +92,75 @@ export const pegadinhas = [
   { slug: "camiseta-canelada", motivo: "entrou na loja há 8 dias" },
   { slug: "tenis-cano-alto", motivo: "voltou ao estoque há 10 dias" },
 ];
+
+export type Gravidade = "grave" | "medio" | "leve";
+
+export interface DefeitoPlantado {
+  /** O nome que liga o defeito na linha DEFEITOS do .env. */
+  nome: string;
+  gravidade: Gravidade;
+  /** Vazio quando o defeito é da loja toda. */
+  produto: string | null;
+  /** Um endereço em que o defeito pode ser visto. */
+  pagina: string;
+  oQueAcontece: string;
+}
+
+export const defeitos: DefeitoPlantado[] = [
+  {
+    nome: "tamanho-nao-seleciona",
+    gravidade: "grave",
+    produto: "vestido-longo-verde",
+    pagina: "/produto/vestido-longo-verde",
+    oQueAcontece: "o tamanho M tem estoque, mas não seleciona",
+  },
+  {
+    nome: "frete-com-erro",
+    gravidade: "grave",
+    produto: "mochila-urbana",
+    pagina: "/carrinho",
+    oQueAcontece: "o frete não é calculado com a mochila no carrinho",
+  },
+  {
+    nome: "botao-escondido-no-celular",
+    gravidade: "grave",
+    produto: "camiseta-listrada",
+    pagina: "/produto/camiseta-listrada",
+    oQueAcontece: "o botão de comprar não aparece no celular",
+  },
+  {
+    nome: "foto-quebrada",
+    gravidade: "medio",
+    produto: "tenis-de-lona",
+    pagina: "/produto/tenis-de-lona",
+    oQueAcontece: "a foto principal não carrega",
+  },
+  {
+    nome: "link-quebrado",
+    gravidade: "medio",
+    produto: null,
+    pagina: "/",
+    oQueAcontece: 'o link "Trocas e devoluções" do rodapé não abre',
+  },
+  {
+    nome: "busca-incompleta",
+    gravidade: "medio",
+    produto: "bolsa-transversal-preta",
+    pagina: "/busca?q=Bolsa+transversal+preta",
+    oQueAcontece: "a busca não acha o produto pelo próprio nome",
+  },
+  {
+    nome: "pagina-lenta",
+    gravidade: "medio",
+    produto: "tenis-branco-casual",
+    pagina: "/produto/tenis-branco-casual",
+    oQueAcontece: "a página demora mais de 4 segundos para aparecer",
+  },
+  {
+    nome: "erro-de-codigo",
+    gravidade: "leve",
+    produto: "camiseta-branca-lisa",
+    pagina: "/produto/camiseta-branca-lisa",
+    oQueAcontece: "um erro de código acontece sem efeito visível",
+  },
+];

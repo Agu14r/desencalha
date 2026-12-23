@@ -34,6 +34,30 @@ export default defineConfig([
       ],
     },
   },
+  {
+    // O analista só conhece a loja pelo site, como em uma loja de verdade.
+    files: ["analista/**"],
+    ignores: ["**/*.test.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: [
+                "**/loja/**",
+                "**/gabarito",
+                "**/gabarito.ts",
+                "**/banco/src/dados/**",
+              ],
+              message:
+                "O analista não pode ler a loja, o gabarito nem os dados inventados.",
+            },
+          ],
+        },
+      ],
+    },
+  },
   // Fica por último: desliga as regras de estilo, que são do Prettier.
   prettier,
 ]);

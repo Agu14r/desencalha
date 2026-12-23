@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ProdutoDoCartao } from "@/lib/consultas";
+import { fotoPrincipal } from "@/lib/defeitos";
 import { formatarPreco } from "@/lib/formatos";
 
 export function GradeDeProdutos({ produtos }: { produtos: ProdutoDoCartao[] }) {
@@ -14,7 +15,12 @@ export function GradeDeProdutos({ produtos }: { produtos: ProdutoDoCartao[] }) {
             <Link href={`/produto/${produto.slug}`} className="cartao">
               <span className="cartao-foto">
                 {foto && (
-                  <Image src={foto.endereco} alt="" width={400} height={500} />
+                  <Image
+                    src={fotoPrincipal(produto.slug, foto.endereco)}
+                    alt=""
+                    width={400}
+                    height={500}
+                  />
                 )}
                 {esgotado && <span className="selo">Esgotado</span>}
               </span>

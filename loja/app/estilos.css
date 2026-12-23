@@ -496,6 +496,10 @@ main {
   font-weight: 400;
 }
 
+.rodape p {
+  margin: 0 0 0.25rem;
+}
+
 .rodape {
   padding: 1.5rem 1.25rem;
   border-top: 1px solid var(--linha);
@@ -510,7 +514,8 @@ main {
   .cabecalho nav a,
   .produto-categoria,
   .carrinho-item > a,
-  .botao-texto {
+  .botao-texto,
+  .rodape a {
     display: inline-flex;
     align-items: center;
     min-width: 2.75rem;
@@ -523,6 +528,10 @@ main {
 }
 
 @media (max-width: 720px) {
+  .so-em-tela-grande {
+    display: none;
+  }
+
   main {
     padding-top: 1.5rem;
   }

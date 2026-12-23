@@ -6,6 +6,8 @@ export interface Tamanho {
   id: number;
   nome: string;
   disponivel: boolean;
+  /** Defeito de propósito: o tamanho não responde ao clique. */
+  travado: boolean;
 }
 
 export function EscolhaDeTamanho({ tamanhos }: { tamanhos: Tamanho[] }) {
@@ -24,7 +26,9 @@ export function EscolhaDeTamanho({ tamanhos }: { tamanhos: Tamanho[] }) {
               value={tamanho.id}
               checked={tamanho.id === escolhido}
               disabled={!tamanho.disponivel}
-              onChange={() => setEscolhido(tamanho.id)}
+              onChange={() => {
+                if (!tamanho.travado) setEscolhido(tamanho.id);
+              }}
             />
             <span>{tamanho.nome}</span>
           </label>

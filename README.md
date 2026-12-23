@@ -33,6 +33,12 @@ npm run dev           # abre a loja em http://localhost:3000
 
 - Banco PostgreSQL em `localhost:5433`
 
+### Quebrando a loja de propósito
+
+A linha `DEFEITOS` do `.env` liga defeitos para o robô encontrar. Aceita `todos` ou nomes separados por vírgula, como `foto-quebrada,pagina-lenta`. Depois de mudar, reinicie a loja.
+
+Os nomes estão em [loja/lib/defeitos.ts](loja/lib/defeitos.ts).
+
 ## Documentação
 
 - [Visão do produto](docs/01-visao.md)
@@ -43,4 +49,4 @@ npm run dev           # abre a loja em http://localhost:3000
 
 ## Status
 
-Sprint 1 (fundação) concluída. Próxima: Sprint 2 (loja falsa).
+Sprints 1 (fundação) e 2 (loja falsa) concluídas. Próxima: Sprint 3 (robô testador).

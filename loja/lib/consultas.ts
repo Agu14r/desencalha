@@ -1,6 +1,12 @@
 import { connection } from "next/server";
 import { abrirBanco } from "./banco";
 import { combina } from "./busca";
+import {
+  demorarSeLento,
+  fotoPrincipal,
+  tamanhoTravado,
+  temDefeito,
+} from "./defeitos";
 import { contarPaginas, PRODUTOS_POR_PAGINA } from "./paginacao";
 
 // O custo do produto nunca entra nas consultas: um cliente não pode vê-lo.
@@ -45,8 +51,10 @@ export async function buscarProdutos(busca: string) {
   });
   // Com 20 produtos, filtrar aqui é mais simples do que ensinar o PostgreSQL a
   // ignorar acentos. Uma loja grande precisaria de um índice de busca.
-  return produtos.filter(({ nome, categoria }) =>
-    combina(`${nome} ${categoria.nome}`, busca),
+  return produtos.filter(
+    ({ nome, slug, categoria }) =>
+      combina(`${nome} ${categoria.nome}`, busca) &&
+      !temDefeito("busca-incompleta", slug),
   );
 }
 
@@ -82,6 +90,7 @@ export type ProdutoDoCartao = Awaited<
 /** Devolve `null` se o produto não existir. */
 export async function buscarProduto(slug: string) {
   await connection();
+  await demorarSeLento(slug);
   const produto = await abrirBanco().produto.findUnique({
     where: { slug },
     select: {
@@ -102,12 +111,15 @@ export async function buscarProduto(slug: string) {
   const { fotos, variacoes, ...dados } = produto;
   return {
     ...dados,
-    fotos: fotos.map((foto) => foto.endereco),
+    fotos: fotos.map(({ endereco }, i) =>
+      i === 0 ? fotoPrincipal(slug, endereco) : endereco,
+    ),
     // O cliente vê se há estoque, mas não quantas peças.
     tamanhos: variacoes.map(({ id, tamanho, estoque }) => ({
       id,
       nome: tamanho,
       disponivel: estoque > 0,
+      travado: tamanhoTravado(slug, tamanho),
     })),
   };
 }

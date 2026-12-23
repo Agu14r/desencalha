@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { TAMANHO_MAXIMO_DA_BUSCA } from "@/lib/busca";
 import { obterCarrinho } from "@/lib/carrinho-atual";
 import { listarCategorias } from "@/lib/consultas";
+import { enderecoDasTrocas } from "@/lib/defeitos";
 import "./estilos.css";
 
 export const metadata: Metadata = {
@@ -48,7 +49,10 @@ export default async function Layout({ children }: { children: ReactNode }) {
         </header>
         <main>{children}</main>
         <footer className="rodape">
-          Loja de demonstração. Nada aqui está à venda de verdade.
+          <p>Loja de demonstração. Nada aqui está à venda de verdade.</p>
+          <Link href={enderecoDasTrocas()} prefetch={false}>
+            Trocas e devoluções
+          </Link>
         </footer>
       </body>
     </html>
