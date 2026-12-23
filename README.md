@@ -21,15 +21,17 @@ O MVP usa uma loja falsa, com dados inventados.
 
 ## Rodando localmente
 
-Pré-requisito: [Docker](https://www.docker.com/) instalado.
+Pré-requisitos: [Docker](https://www.docker.com/) e [Node.js](https://nodejs.org/) 22.18 ou mais novo.
 
 ```bash
+npm install
 cp .env.example .env
-docker compose up -d
+npm run banco:subir   # inicia o PostgreSQL
+npm run banco:criar   # cria as tabelas
+npm run dev           # abre a loja em http://localhost:3000
 ```
 
-- Banco PostgreSQL em `localhost:5432`
-- Caixa de e-mails do Mailpit em [http://localhost:8025](http://localhost:8025)
+- Banco PostgreSQL em `localhost:5433`
 
 ## Documentação
 

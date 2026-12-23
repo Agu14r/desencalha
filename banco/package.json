@@ -4,6 +4,16 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "tipos": "tsc"
-  }
+    "tipos": "prisma generate && tsc",
+    "gerar": "prisma generate",
+    "criar": "prisma migrate deploy"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1"
+  },
+  "devDependencies": {
+    "prisma": "~7.10.1"
+  },
+  "exports": "./src/index.ts"
 }
