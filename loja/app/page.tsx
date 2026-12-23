@@ -1,18 +1,41 @@
+import { Capa } from "@/componentes/capa";
+import { Categorias } from "@/componentes/categorias";
 import { GradeDeProdutos } from "@/componentes/grade-de-produtos";
-import { listarNovidades } from "@/lib/consultas";
+import { IconeCamiseta, IconeCerto, IconeEntrega } from "@/componentes/icones";
+import { listarMaisVendidos, listarNovidades } from "@/lib/consultas";
 
 export default async function PaginaInicial() {
   const novidades = await listarNovidades();
+  const maisVendidos = await listarMaisVendidos(novidades.map((p) => p.slug));
   return (
     <>
-      <section className="abertura">
-        <h1>Roupa boa de usar todo dia</h1>
-        <p>Vestidos, camisetas, tênis e bolsas que combinam entre si.</p>
-      </section>
-      <section>
+      <Capa />
+      <Categorias menos={[...novidades, ...maisVendidos].map((p) => p.slug)} />
+      <section className="secao">
         <h2>Novidades</h2>
         <GradeDeProdutos produtos={novidades} />
       </section>
+      <section className="secao">
+        <h2>Mais vendidos</h2>
+        <GradeDeProdutos produtos={maisVendidos} />
+      </section>
+      <ul className="garantias">
+        <li>
+          <IconeEntrega />
+          <strong>Frete antes de pagar</strong>
+          Calcule com o seu CEP, direto no carrinho.
+        </li>
+        <li>
+          <IconeCamiseta />
+          <strong>Combina com</strong>
+          Cada produto mostra outros que vão bem com ele.
+        </li>
+        <li>
+          <IconeCerto />
+          <strong>Só de demonstração</strong>
+          Compre à vontade: nada é cobrado nem entregue.
+        </li>
+      </ul>
     </>
   );
 }

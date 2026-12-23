@@ -27,6 +27,8 @@ O painel é uma vitrine: cada produto fica na prateleira do que ele tem de mais 
 
 ## Como sei que ele acerta
 
+[![Página inicial da Loja Aurora, a loja de teste](docs/imagens/loja.png)](https://agu14r.github.io/desencalha/)
+
 A loja é falsa e foi feita para isso: tem 8 defeitos que ligam e desligam e 5 produtos parados com causas conhecidas. As respostas certas ficam em um [gabarito](banco/src/gabarito.ts) que o analista é proibido de ler.
 
 A cada mudança no código, um [teste do sistema completo](analista/sistema/sistema.test.ts) confere que:

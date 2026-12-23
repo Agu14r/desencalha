@@ -7,6 +7,7 @@ import {
   tamanhoTravado,
   temDefeito,
 } from "./defeitos";
+import type { Ordem } from "./ordem";
 import { contarPaginas, PRODUTOS_POR_PAGINA } from "./paginacao";
 
 // O custo do produto nunca entra nas consultas: um cliente não pode vê-lo.
@@ -14,7 +15,7 @@ const CAMPOS_DO_CARTAO = {
   nome: true,
   slug: true,
   precoCentavos: true,
-  fotos: { select: { endereco: true }, orderBy: { ordem: "asc" }, take: 1 },
+  fotos: { select: { endereco: true }, orderBy: { ordem: "asc" }, take: 2 },
   variacoes: { select: { estoque: true } },
 } as const;
 
@@ -32,14 +33,85 @@ export async function listarCategorias() {
   });
 }
 
+/** As categorias, cada uma com a foto de um produto que ainda não apareceu. */
+export async function listarVitrines(menos: string[]) {
+  await connection();
+  const categorias = await abrirBanco().categoria.findMany({
+    select: {
+      nome: true,
+      slug: true,
+      produtos: {
+        where: { slug: { notIn: menos } },
+        select: { fotos: CAMPOS_DO_CARTAO.fotos },
+        orderBy: { id: "desc" },
+        take: 1,
+      },
+    },
+    orderBy: { id: "asc" },
+  });
+  return categorias.map(({ nome, slug, produtos }) => ({
+    nome,
+    slug,
+    foto: produtos[0]?.fotos[0]?.endereco,
+  }));
+}
+
+const COM_ESTOQUE = { variacoes: { some: { estoque: { gt: 0 } } } };
+
+const NA_ORDEM = {
+  novidades: MAIS_NOVOS_PRIMEIRO,
+  "menor-preco": [{ precoCentavos: "asc" as const }, { id: "asc" as const }],
+  "maior-preco": [{ precoCentavos: "desc" as const }, { id: "asc" as const }],
+};
+
 export async function listarNovidades() {
   await connection();
   return abrirBanco().produto.findMany({
-    where: { variacoes: { some: { estoque: { gt: 0 } } } },
+    where: COM_ESTOQUE,
     select: CAMPOS_DO_CARTAO,
     orderBy: MAIS_NOVOS_PRIMEIRO,
     take: 4,
   });
+}
+
+/** Os campeões de venda de todos os dias com números, sem os já mostrados. */
+export async function listarMaisVendidos(menos: string[]) {
+  await connection();
+  const banco = abrirBanco();
+  const vendas = await banco.metricaDiaria.groupBy({
+    by: ["produtoId"],
+    where: { produto: { ...COM_ESTOQUE, slug: { notIn: menos } } },
+    _sum: { vendas: true },
+    orderBy: { _sum: { vendas: "desc" } },
+    take: 4,
+  });
+  const ids = vendas.map((v) => v.produtoId);
+  const produtos = await banco.produto.findMany({
+    where: { id: { in: ids } },
+    select: { ...CAMPOS_DO_CARTAO, id: true },
+  });
+  return produtos.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+}
+
+/** Quatro produtos das outras categorias, o mais variados possível. */
+export async function listarCombinacoes(categoria: string) {
+  await connection();
+  const categorias = await abrirBanco().categoria.findMany({
+    where: { slug: { not: categoria } },
+    select: {
+      produtos: {
+        where: COM_ESTOQUE,
+        select: CAMPOS_DO_CARTAO,
+        orderBy: { id: "asc" },
+        take: 2,
+      },
+    },
+    orderBy: { id: "asc" },
+  });
+  // Primeiro um de cada categoria, depois o segundo de cada uma.
+  return [0, 1]
+    .flatMap((i) => categorias.flatMap((c) => c.produtos.slice(i, i + 1)))
+    .slice(0, 4);
 }
 
 /** Procura no nome do produto e no da categoria. */
@@ -59,7 +131,11 @@ export async function buscarProdutos(busca: string) {
 }
 
 /** Devolve `null` se a categoria ou a página não existir. */
-export async function buscarCategoria(slug: string, pagina: number) {
+export async function buscarCategoria(
+  slug: string,
+  pagina: number,
+  ordem: Ordem,
+) {
   await connection();
   const categoria = await abrirBanco().categoria.findUnique({
     where: { slug },
@@ -69,7 +145,7 @@ export async function buscarCategoria(slug: string, pagina: number) {
       _count: { select: { produtos: true } },
       produtos: {
         select: CAMPOS_DO_CARTAO,
-        orderBy: MAIS_NOVOS_PRIMEIRO,
+        orderBy: NA_ORDEM[ordem],
         skip: (pagina - 1) * PRODUTOS_POR_PAGINA,
         take: PRODUTOS_POR_PAGINA,
       },

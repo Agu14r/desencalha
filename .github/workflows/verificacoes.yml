@@ -52,7 +52,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: cp .env.example .env
-      # A loja precisa das fotos que o banco:criar desenha. O navegador não depende
+      # A loja precisa das fotos que o banco:criar copia. O navegador não depende
       # de nada, então instala ao mesmo tempo.
       - name: Preparar banco, loja e navegador
         run: |

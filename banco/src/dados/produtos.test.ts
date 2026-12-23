@@ -1,3 +1,4 @@
+import { readdirSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import { DATA_DE_REFERENCIA, diasAntes } from "./data-de-referencia.ts";
 import { categorias } from "./produtos.ts";
@@ -14,6 +15,15 @@ test("nenhum endereço se repete", () => {
 
 test("diasAntes conta a partir da data de referência", () => {
   expect(diasAntes(30).toISOString()).toBe("2026-11-01T00:00:00.000Z");
+});
+
+test("cada foto anunciada existe, e não sobra nenhuma", () => {
+  const anunciadas = produtos.flatMap(({ slug, quantidadeFotos }) =>
+    Array.from({ length: quantidadeFotos }, (_, i) => `${slug}-${i + 1}.webp`),
+  );
+  const pasta = new URL("../../fotos/", import.meta.url);
+  const existentes = readdirSync(pasta).filter((f) => f.endsWith(".webp"));
+  expect(existentes.sort()).toEqual(anunciadas.sort());
 });
 
 describe.each(produtos)("$nome", (produto) => {

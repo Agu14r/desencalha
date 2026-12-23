@@ -10,7 +10,12 @@ import {
   ARQUIVO_DA_FONTE,
   PASTA_DOS_RELATORIOS,
 } from "./analisar.ts";
-import { arrumarPagina, comPergunta, lerEnderecos } from "./painel/copia.ts";
+import {
+  arrumarPagina,
+  comPergunta,
+  lerEnderecos,
+  lerEnderecosDoCss,
+} from "./painel/copia.ts";
 
 const [saida, base = ""] = process.argv.slice(2);
 if (!saida) throw new Error("Diga em que pasta montar o exemplo.");
@@ -27,12 +32,22 @@ async function guardar(caminho: string, conteudo: string | Buffer) {
 
 const fila = ["/"];
 const conhecidos = new Set(fila);
+function seguir(enderecos: string[]) {
+  for (const novo of enderecos) {
+    if (conhecidos.has(novo)) continue;
+    conhecidos.add(novo);
+    fila.push(novo);
+  }
+}
 for (const caminho of fila) {
   const resposta = await fetch(new URL(comPergunta(caminho), loja));
   const ehPagina = resposta.headers.get("content-type")?.includes("text/html");
   if (!ehPagina) {
-    if (resposta.ok) {
-      await guardar(caminho, Buffer.from(await resposta.arrayBuffer()));
+    if (!resposta.ok) continue;
+    const arquivo = Buffer.from(await resposta.arrayBuffer());
+    await guardar(caminho, arquivo);
+    if (caminho.endsWith(".css")) {
+      seguir(lerEnderecosDoCss(arquivo.toString(), caminho));
     }
     continue;
   }
@@ -40,11 +55,7 @@ for (const caminho of fila) {
   if (!resposta.ok) continue;
   const html = await resposta.text();
   await guardar(join(caminho, "index.html"), arrumarPagina(html, base));
-  for (const novo of lerEnderecos(html)) {
-    if (conhecidos.has(novo)) continue;
-    conhecidos.add(novo);
-    fila.push(novo);
-  }
+  seguir(lerEnderecos(html));
 }
 
 await cp(join(PASTA_DOS_RELATORIOS, ultima), join(saida, "painel"), {

@@ -1,21 +1,29 @@
 "use client";
 
-import Link from "next/link";
-import { startTransition, useActionState, type FormEvent } from "react";
+import {
+  startTransition,
+  useActionState,
+  useState,
+  type FormEvent,
+} from "react";
 import { adicionarAoCarrinho } from "@/lib/acoes";
 import { EscolhaDeTamanho, type Tamanho } from "./escolha-de-tamanho";
+import { ItemAdicionado, type ProdutoAdicionado } from "./item-adicionado";
 
 interface Props {
+  produto: ProdutoAdicionado;
   tamanhos: Tamanho[];
   /** Defeito de propósito: esconde o botão em telas pequenas. */
   escondido: boolean;
 }
 
-export function FormularioDeCompra({ tamanhos, escondido }: Props) {
+export function FormularioDeCompra({ produto, tamanhos, escondido }: Props) {
   const [aviso, adicionar, enviando] = useActionState(
     adicionarAoCarrinho,
     null,
   );
+  const [enviado, setEnviado] = useState<string>();
+  const [fechado, setFechado] = useState(false);
   const unico = tamanhos.length === 1 ? tamanhos[0] : undefined;
   const esgotado = tamanhos.every((t) => !t.disponivel);
 
@@ -24,6 +32,9 @@ export function FormularioDeCompra({ tamanhos, escondido }: Props) {
   function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
     const dados = new FormData(evento.currentTarget);
+    const escolhido = String(dados.get("variacao"));
+    setEnviado(tamanhos.find((t) => String(t.id) === escolhido)?.nome);
+    setFechado(false);
     startTransition(() => adicionar(dados));
   }
 
@@ -46,13 +57,15 @@ export function FormularioDeCompra({ tamanhos, escondido }: Props) {
         </button>
       )}
       <div aria-live="polite">
-        {aviso && !enviando && (
-          <p className="aviso">
-            {aviso.texto}{" "}
-            {aviso.tipo === "certo" && (
-              <Link href="/carrinho">Ver carrinho</Link>
-            )}
-          </p>
+        {aviso?.tipo === "erro" && !enviando && (
+          <p className="aviso tremer">{aviso.texto}</p>
+        )}
+        {aviso?.tipo === "certo" && !enviando && !fechado && (
+          <ItemAdicionado
+            produto={produto}
+            tamanho={unico ? undefined : enviado}
+            aoFechar={() => setFechado(true)}
+          />
         )}
       </div>
     </form>

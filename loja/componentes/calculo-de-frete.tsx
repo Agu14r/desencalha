@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { formatarPreco } from "@/lib/formatos";
-import { lerCep, type Frete } from "@/lib/frete";
+import { escreverCep, lerCep, type Frete } from "@/lib/frete";
 
 type Situacao =
   | { tipo: "inicio" | "calculando" }
@@ -35,6 +35,9 @@ export function CalculoDeFrete({ totalCentavos }: { totalCentavos: number }) {
 
   return (
     <section className="frete" aria-label="Frete">
+      <p className="carrinho-total">
+        Total dos produtos <strong>{formatarPreco(totalCentavos)}</strong>
+      </p>
       <form onSubmit={calcular}>
         <label htmlFor="cep">CEP de entrega</label>
         <div className="frete-campo">
@@ -45,6 +48,9 @@ export function CalculoDeFrete({ totalCentavos }: { totalCentavos: number }) {
             autoComplete="off"
             placeholder="00000-000"
             maxLength={9}
+            onChange={({ target }) => {
+              target.value = escreverCep(target.value);
+            }}
           />
           <button type="submit" disabled={situacao.tipo === "calculando"}>
             {situacao.tipo === "calculando" ? "Calculando..." : "Calcular"}

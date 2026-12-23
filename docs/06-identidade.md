@@ -42,3 +42,20 @@ O robô fala em uma frase curta, sempre com o mais urgente primeiro. Os olhos mo
 - **O tamanho segue a importância.** Se tudo tem o mesmo peso, nada chama atenção.
 - **Uma cor sozinha não basta.** Todo estado também tem um texto.
 - **Movimento só quando informa,** e nenhum para quem pediu menos animação no computador.
+
+## A loja de teste
+
+A Loja Aurora é outra marca, e precisa parecer uma: o robô trabalha na loja dos outros. Aurora é o amanhecer. O sol nasce no mar da capa, está inteiro no pedido recebido, pela metade no carrinho vazio e quase posto na página que não existe.
+
+![A página inicial da loja](imagens/loja.png)
+
+| Nome    | Cor       | Onde                                       |
+| ------- | --------- | ------------------------------------------ |
+| Tinta   | `#241a33` | textos e rodapé                            |
+| Brasa   | `#ff7a3d` | o sol, os botões de compra e o que é atual |
+| Pêssego | `#ffeadd` | avisos                                     |
+| Céu     | `#dcebf8` | resumo do carrinho                         |
+
+Os títulos usam Bricolage Grotesque e os textos, Instrument Sans. As duas vêm junto com o projeto.
+
+O movimento responde a quem compra: a foto do cartão cresce até virar a da página, o número da sacola pula quando algo entra e o campo sem tamanho treme.

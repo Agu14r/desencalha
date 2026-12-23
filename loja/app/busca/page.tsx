@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Categorias } from "@/componentes/categorias";
 import { GradeDeProdutos } from "@/componentes/grade-de-produtos";
 import { lerBusca } from "@/lib/busca";
 import { buscarProdutos } from "@/lib/consultas";
@@ -16,6 +17,7 @@ export default async function PaginaDeBusca({
         <p className="contagem">
           Digite o nome de um produto no campo de busca.
         </p>
+        <Categorias />
       </>
     );
   }
@@ -31,7 +33,11 @@ export default async function PaginaDeBusca({
             ? "1 produto"
             : `${produtos.length} produtos`}
       </p>
-      <GradeDeProdutos produtos={produtos} />
+      {produtos.length === 0 ? (
+        <Categorias />
+      ) : (
+        <GradeDeProdutos produtos={produtos} />
+      )}
     </>
   );
 }

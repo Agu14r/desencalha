@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BotaoDeFinalizar } from "@/componentes/botao-de-finalizar";
+import { PassosDaCompra } from "@/componentes/passos-da-compra";
 import { finalizarPedido } from "@/lib/acoes";
 import { obterCarrinho } from "@/lib/carrinho-atual";
 import { formatarPreco } from "@/lib/formatos";
@@ -14,6 +16,7 @@ export default async function PaginaDePagamento() {
 
   return (
     <div className="pagamento">
+      <PassosDaCompra atual={2} />
       <h1>Pagamento</h1>
       <p className="aviso">
         Isto é uma simulação. Nada será cobrado nem entregue, e a loja não pede
@@ -23,6 +26,9 @@ export default async function PaginaDePagamento() {
         {linhas.map((linha) => (
           <div key={linha.variacaoId}>
             <dt>
+              {linha.foto && (
+                <Image src={linha.foto} alt="" width={48} height={60} />
+              )}
               {linha.quantidade} × {linha.nome}
               {linha.tamanho && `, tamanho ${linha.tamanho}`}
             </dt>
