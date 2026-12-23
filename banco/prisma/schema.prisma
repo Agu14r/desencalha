@@ -1,0 +1,99 @@
+// Tabelas da loja. As do analista chegam nas sprints 3 e 4.
+// Dinheiro é sempre em centavos, com número inteiro: R$ 50,00 = 5000.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/gerado"
+  importFileExtension = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Categoria {
+  id       Int       @id @default(autoincrement())
+  nome     String    @unique
+  /// Nome usado no endereço da página, como "vestidos".
+  slug     String    @unique
+  produtos Produto[]
+
+  @@map("categorias")
+}
+
+model Produto {
+  id                Int       @id @default(autoincrement())
+  nome              String
+  /// Nome usado no endereço da página, como "vestido-azul".
+  slug              String    @unique
+  descricao         String
+  precoCentavos     Int       @map("preco_centavos")
+  custoCentavos     Int       @map("custo_centavos")
+  /// Vazio quando o produto não tem tabela de medidas.
+  tabelaMedidas     String?   @map("tabela_medidas")
+  freteCentavos     Int       @map("frete_centavos")
+  prazoEntregaDias  Int       @map("prazo_entrega_dias")
+  entrouEm          DateTime  @map("entrou_em") @db.Date
+  /// Vazio quando o produto nunca ficou esgotado.
+  voltouAoEstoqueEm DateTime? @map("voltou_ao_estoque_em") @db.Date
+
+  categoriaId Int              @map("categoria_id")
+  categoria   Categoria        @relation(fields: [categoriaId], references: [id], onDelete: Restrict)
+  variacoes   Variacao[]
+  fotos       Foto[]
+  metricas    MetricaDiaria[]
+
+  @@index([categoriaId])
+  @@map("produtos")
+}
+
+/// Um tamanho do produto. Produto sem tamanho tem uma só variação, "Único".
+model Variacao {
+  id      Int    @id @default(autoincrement())
+  tamanho String @default("Único")
+  estoque Int
+
+  produtoId Int     @map("produto_id")
+  produto   Produto @relation(fields: [produtoId], references: [id], onDelete: Cascade)
+
+  @@unique([produtoId, tamanho])
+  @@map("variacoes")
+}
+
+model Foto {
+  id       Int    @id @default(autoincrement())
+  endereco String
+  /// A foto principal é a de ordem 1.
+  ordem    Int
+
+  produtoId Int     @map("produto_id")
+  produto   Produto @relation(fields: [produtoId], references: [id], onDelete: Cascade)
+
+  @@unique([produtoId, ordem])
+  @@map("fotos")
+}
+
+/// Os números de um produto em um dia. São inventados: a loja não registra visitas.
+model MetricaDiaria {
+  dia       DateTime @db.Date
+  visitas   Int
+  /// Quantas vezes o produto foi colocado no carrinho.
+  carrinhos Int
+  /// Unidades vendidas.
+  vendas    Int
+
+  produtoId Int     @map("produto_id")
+  produto   Produto @relation(fields: [produtoId], references: [id], onDelete: Cascade)
+
+  @@id([produtoId, dia])
+  @@map("metricas_diarias")
+}
+
+/// Serve para provar que o robô nunca conclui uma compra. Não guarda dados de cliente.
+model Pedido {
+  id            Int      @id @default(autoincrement())
+  criadoEm      DateTime @default(now()) @map("criado_em") @db.Timestamptz(3)
+  totalCentavos Int      @map("total_centavos")
+
+  @@map("pedidos")
+}

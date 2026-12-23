@@ -29,3 +29,6 @@ next-env.d.ts
 
 # Relatórios e vídeos gerados
 relatorios/
+
+# Cliente do Prisma, criado por "prisma generate"
+banco/src/gerado/

@@ -9,7 +9,7 @@ Cada sprint termina com algo que funciona e pode ser mostrado. Cada tarefa vira 
 - [x] 1.1 Configurar o projeto com TypeScript e as pastas `loja/`, `analista/` e `banco/`
 - [x] 1.2 Configurar ESLint, Prettier e Vitest
 - [x] 1.3 Rodar as verificações no GitHub Actions a cada PR
-- [ ] 1.4 Criar as tabelas da loja com Prisma
+- [x] 1.4 Criar as tabelas da loja com Prisma
 - [ ] 1.5 Criar os 20 produtos, com categorias, tamanhos e fotos
 - [ ] 1.6 Criar os números de visitas, carrinhos e vendas, com data de referência fixa
 - [ ] 1.7 Escrever no gabarito a causa certa de cada produto parado

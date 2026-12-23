@@ -4,3 +4,4 @@ coverage/
 relatorios/
 package-lock.json
 loja/AGENTS.md
+banco/src/gerado/
