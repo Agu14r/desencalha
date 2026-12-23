@@ -150,7 +150,8 @@ Depois de ver o MVP funcionando, a forma de usar mudou: de um comando que gera u
 - [x] 11.2 Refazer a janela do teste, com o que ele faz agora, quanto falta e a situação de cada produto
 - [x] 11.3 Olhar e comprar na mesma visita, e testar enquanto ainda acha páginas
 - [x] 11.4 Repetir o que falhou sem esperar o resto terminar
-- [x] 11.5 Criar o `npm run abrir`, com a loja compilada
+- [x] 11.5 Fazer o robô reagir ao mouse, aos cliques e ao que ele encontra
+- [x] 11.6 Criar o `npm run abrir`, com a loja compilada
 
 **Pronto quando:** o teste completo leva menos de 40 segundos na loja compilada e continua batendo com o gabarito.
 

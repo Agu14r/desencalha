@@ -33,7 +33,9 @@ Os produtos ficam em prateleiras, e a ordem delas é a ordem da urgência: o que
 
 O robô fala em uma frase curta, sempre com o mais urgente primeiro. Os olhos mostram o que ele está fazendo: piscam quando está parado e correm de um lado para o outro durante o teste.
 
-Quando o teste começa, ele acende a lanterna, dá uma volta pela página e retorna ao canto. O passeio dura menos de 4 segundos e não atrasa nada, porque o teste já está rodando. Depois, a janela mostra o aparelho e o produto do momento, quanto falta e uma vitrine em que cada produto ganha um ✓ ou um alerta. Quem pediu menos animação no computador vai direto para a janela.
+Ele presta atenção: segue o mouse com os olhos, dá um pulinho quando alguém passa por cima e gira quando é clicado.
+
+Quando o teste começa, a janela se recolhe para dentro dele, e ele sai com a lanterna para visitar até seis lugares da página: títulos, fotos e botões de verdade. O movimento é o de uma mola, com peso: acelera, freia e se inclina nas curvas. Um clique nele durante o passeio o faz voltar na hora. São cerca de 4 segundos que não atrasam nada, porque o teste já está rodando. Depois, a janela mostra o aparelho e o produto do momento, quanto falta e uma vitrine em que cada produto ganha um ✓ ou um alerta. Se algo falha, ele leva um susto e avisa em qual produto foi. Quem pediu menos animação no computador vai direto para a janela.
 
 ![O pop-up com a primeira tarefa e com um erro](imagens/pop-up.png)
 
