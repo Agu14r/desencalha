@@ -15,6 +15,25 @@ export default defineConfig([
   ...nextVitals,
   ...nextTs,
   { settings: { next: { rootDir: "loja/" } } },
+  {
+    // Só os testes podem ver as respostas certas.
+    files: ["analista/**", "loja/**"],
+    ignores: ["**/*.test.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["**/gabarito", "**/gabarito.ts", "**/banco/src/dados/**"],
+              message:
+                "Só os testes podem ler o gabarito e os dados inventados.",
+            },
+          ],
+        },
+      ],
+    },
+  },
   // Fica por último: desliga as regras de estilo, que são do Prettier.
   prettier,
 ]);
