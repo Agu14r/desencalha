@@ -1,0 +1,65 @@
+import { connection } from "next/server";
+import { abrirBanco } from "./banco";
+import { contarPaginas, PRODUTOS_POR_PAGINA } from "./paginacao";
+
+// O custo do produto nunca entra nas consultas: um cliente não pode vê-lo.
+const CAMPOS_DO_CARTAO = {
+  nome: true,
+  slug: true,
+  precoCentavos: true,
+  fotos: { select: { endereco: true }, orderBy: { ordem: "asc" }, take: 1 },
+  variacoes: { select: { estoque: true } },
+} as const;
+
+// O id desempata produtos que entraram no mesmo dia.
+const MAIS_NOVOS_PRIMEIRO = [
+  { entrouEm: "desc" as const },
+  { id: "asc" as const },
+];
+
+export async function listarCategorias() {
+  await connection();
+  return abrirBanco().categoria.findMany({
+    select: { nome: true, slug: true },
+    orderBy: { id: "asc" },
+  });
+}
+
+export async function listarNovidades() {
+  await connection();
+  return abrirBanco().produto.findMany({
+    where: { variacoes: { some: { estoque: { gt: 0 } } } },
+    select: CAMPOS_DO_CARTAO,
+    orderBy: MAIS_NOVOS_PRIMEIRO,
+    take: 4,
+  });
+}
+
+/** Devolve `null` se a categoria ou a página não existir. */
+export async function buscarCategoria(slug: string, pagina: number) {
+  await connection();
+  const categoria = await abrirBanco().categoria.findUnique({
+    where: { slug },
+    select: {
+      nome: true,
+      slug: true,
+      _count: { select: { produtos: true } },
+      produtos: {
+        select: CAMPOS_DO_CARTAO,
+        orderBy: MAIS_NOVOS_PRIMEIRO,
+        skip: (pagina - 1) * PRODUTOS_POR_PAGINA,
+        take: PRODUTOS_POR_PAGINA,
+      },
+    },
+  });
+  if (!categoria) return null;
+
+  const { _count, ...dados } = categoria;
+  const paginas = contarPaginas(_count.produtos);
+  if (pagina > paginas) return null;
+  return { ...dados, total: _count.produtos, paginas };
+}
+
+export type ProdutoDoCartao = Awaited<
+  ReturnType<typeof listarNovidades>
+>[number];
