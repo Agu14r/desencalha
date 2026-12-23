@@ -34,6 +34,7 @@ docker compose up -d
 - [Visão do produto](docs/01-visao.md)
 - [Requisitos do MVP](docs/02-requisitos.md)
 - [Regras de negócio](docs/03-regras-de-negocio.md)
+- [Arquitetura e dados](docs/04-arquitetura.md)
 
 ## Status
 
