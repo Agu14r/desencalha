@@ -112,12 +112,10 @@ ol { list-style: none; }
 .robo svg { display: block; width: 100%; overflow: visible; }
 .chamar { position: relative; display: block; width: 84px; margin-left: auto; padding: 0 0 6px; border: 0; background: none; filter: drop-shadow(0 3px 5px #0f2a3d55); }
 .corpo { transform-origin: 48px 84px; animation: boiar 4s ease-in-out infinite; }
-.olhos { transform-origin: 48px 47px; animation: piscar 5s infinite; }
-.testando .olhos { animation: olhar 1.6s ease-in-out infinite; }
+.olhos { translate: var(--olhar-x, 0) var(--olhar-y, 0); transition: translate 0.12s ease-out; transform-origin: 48px 47px; animation: piscar 5s infinite; }
 .testando .luz { animation: acender 0.8s steps(2) infinite; }
 @keyframes boiar { 50% { transform: translateY(3px) rotate(5deg); } }
 @keyframes piscar { 0%, 94%, 100% { transform: none; } 97% { transform: scaleY(0.1); } }
-@keyframes olhar { 0%, 100% { transform: translateX(-4px); } 50% { transform: translateX(4px); } }
 @keyframes acender { 50% { fill: #fff; } }
 .numero { position: absolute; top: 14px; left: 2px; min-width: 28px; height: 28px; padding: 0 6px; border-radius: 14px; background: #0f2a3d; color: #fff; font-weight: 700; line-height: 28px; text-align: center; }
 .janela { display: flex; flex-direction: column; width: min(384px, calc(100vw - 2rem)); height: min(620px, calc(100dvh - 2rem)); margin-bottom: 1rem; overflow: hidden; background: #fff; border-radius: 24px; box-shadow: 0 18px 50px #0f2a3d59; }
@@ -169,11 +167,17 @@ h3 { margin: 20px 0 2px; font-size: 1.05rem; font-weight: 800; }
 .linhas div { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 12px; padding: 12px 0 10px; border-bottom: 1px solid #d5dfe3; }
 .linhas dd:nth-of-type(1) { font-size: 1.7rem; font-weight: 800; line-height: 1; }
 .linhas dd:nth-of-type(2) { grid-column: 1 / -1; color: #4c6371; }
-.fora { visibility: hidden; }
-.voo { position: fixed; z-index: 2147483001; top: 0; left: 0; width: 84px; offset-rotate: 0deg; pointer-events: none; filter: drop-shadow(0 6px 8px #0f2a3d55); }
+.fora, .voando .topo .robo { visibility: hidden; }
+.voo, .mira, .luz-da-lanterna { position: fixed; z-index: 2147483001; top: 0; left: 0; pointer-events: none; will-change: transform; }
+.voo .robo { cursor: pointer; pointer-events: auto; }
 .voo .onda { display: none; }
-.voo .robo { position: relative; }
-.voo i { position: absolute; top: 60%; left: 50%; width: 300px; height: 230px; margin-left: -150px; background: linear-gradient(#ffd24ab3, #ffd24a1a 85%, transparent); clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%); }
+.voo .corpo { animation: none; }
+.luz-da-lanterna { width: 200px; height: 200px; margin-left: -100px; background: linear-gradient(#ffd24ad9, #ffd24a26); clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%); transform-origin: 50% 0; }
+.mira { overflow: hidden; border: 3px solid #ffd24a; border-radius: 14px; opacity: 0; transition: opacity 0.18s; }
+.mira.acesa { opacity: 1; }
+.mira i { position: absolute; inset: 0; background: linear-gradient(transparent 35%, #ffd24a80 50%, transparent 65%); transform: translateY(-60%); }
+.mira.acesa i { animation: varrer 0.45s ease-in-out; }
+@keyframes varrer { to { transform: translateY(60%); } }
 .cena { display: grid; grid-template-columns: 132px 1fr; align-items: center; gap: 14px; height: 116px; }
 .cena .titulo { margin: 0; }
 .aparelho { justify-self: center; width: 126px; height: 88px; overflow: hidden; border: 5px solid #0f2a3d; border-bottom-width: 9px; border-radius: 9px; background: #d9eef2; transition: width 0.35s, height 0.35s, border-radius 0.35s; }
@@ -193,6 +197,8 @@ h3 { margin: 20px 0 2px; font-size: 1.05rem; font-weight: 800; }
 .vitrine .certo::after, .vitrine .erro::after { content: "✓"; position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center; width: 20px; height: 20px; border: 2px solid #fff; border-radius: 50%; background: #1c7690; color: #fff; font-size: 0.7rem; font-weight: 800; line-height: 1; animation: surgir 0.35s ease-out; }
 .vitrine .erro::after { content: "!"; background: #c92d1c; }
 .feliz .corpo { animation: pular 0.6s ease-out 3; }
+.chamar:hover .corpo { animation: pular 0.6s ease-out infinite; }
+.topo .robo { cursor: pointer; }
 @keyframes brilhar { to { background-position: 220px 0; } }
 @keyframes surgir { from { transform: scale(0); } 70% { transform: scale(1.25); } }
 @keyframes pular { 40% { transform: translateY(-14px) rotate(-6deg); } }
@@ -604,6 +610,12 @@ h3 { margin: 20px 0 2px; font-size: 1.05rem; font-weight: 800; }
 
   // O teste
 
+  /** Troca a fala sem refazer a janela. */
+  function dizer(/** @type {string} */ texto) {
+    const fala = tudo.querySelector(".fala");
+    if (fala && fala.textContent !== texto) fala.textContent = texto;
+  }
+
   /** Quanto falta, pela velocidade até aqui. */
   function dizerQuantoFalta(
     /** @type {Andamento} */ a,
@@ -648,6 +660,9 @@ h3 { margin: 20px 0 2px; font-size: 1.05rem; font-weight: 800; }
       ),
     }));
     let trocouEm = 0;
+    /** @type {Set<string>} */
+    const comErro = new Set();
+    let falouEm = 0;
 
     /** @param {Andamento} a */
     function atualizar(a) {
@@ -669,9 +684,22 @@ h3 { margin: 20px 0 2px; font-size: 1.05rem; font-weight: 800; }
         else if (foto.getAttribute("src") !== endereco) foto.src = endereco;
       }
 
-      for (const { slug, item } of vitrine) {
+      for (const { slug, nome, item } of vitrine) {
         item.className = a.produtos[slug] ?? "";
+        if (a.produtos[slug] !== "erro" || comErro.has(slug)) continue;
+        comErro.add(slug);
+        // Ao abrir a janela no meio do teste, os antigos não são novidade.
+        if (!elemento.isConnected) continue;
+        falouEm = Date.now();
+        dizer(`Opa! Algo estranho em ${nome}.`);
+        tudo
+          .querySelector(".topo .corpo")
+          ?.animate(
+            { translate: ["0 0", "0 -12px", "0 0", "-3px 0", "3px 0", "0 0"] },
+            { duration: 650, easing: "ease-out" },
+          );
       }
+      if (elemento.isConnected && Date.now() - falouEm > 3000) dizer(falar());
       const testados = vitrine.filter(({ slug }) =>
         ["certo", "erro"].includes(a.produtos[slug] ?? ""),
       ).length;
@@ -703,75 +731,232 @@ h3 { margin: 20px 0 2px; font-size: 1.05rem; font-weight: 800; }
   /** @type {ReturnType<typeof criarTeste> | null} */
   let teste = null;
 
+  // O passeio
+
+  const semMovimento = matchMedia("(prefers-reduced-motion: reduce)");
+  const espera = (/** @type {number} */ ms) =>
+    new Promise((pronto) => setTimeout(pronto, ms));
+  const limitar = (
+    /** @type {number} */ valor,
+    /** @type {number} */ minimo,
+    /** @type {number} */ maximo,
+  ) => Math.min(Math.max(valor, minimo), maximo);
+
+  /** Vira os olhos do robô para um ponto da tela. */
+  function olharPara(
+    /** @type {HTMLElement} */ caixa,
+    /** @type {number} */ x,
+    /** @type {number} */ y,
+  ) {
+    const { left, top, width, height } = caixa.getBoundingClientRect();
+    if (!width) return;
+    const dx = x - (left + width / 2);
+    const dy = y - (top + height / 2);
+    const longe = Math.max(Math.hypot(dx, dy), 60);
+    caixa.style.setProperty("--olhar-x", `${(dx / longe) * 5}px`);
+    caixa.style.setProperty("--olhar-y", `${(dy / longe) * 3}px`);
+  }
+
+  /** Uma volta no próprio eixo, para quem clica nele. */
+  const girar = (/** @type {Element | null | undefined} */ alvo) =>
+    alvo?.animate([{ rotate: "0deg" }, { rotate: "360deg" }], {
+      duration: 600,
+      easing: "cubic-bezier(0.3, 0, 0.2, 1)",
+    });
+
+  /** A parte de um elemento que aparece na tela, e o centro dela. */
+  function medir(/** @type {Element} */ e) {
+    const r = e.getBoundingClientRect();
+    const esquerda = Math.max(r.left, 0);
+    const topo = Math.max(r.top, 0);
+    const largura = Math.max(Math.min(r.right, innerWidth) - esquerda, 0);
+    const altura = Math.max(Math.min(r.bottom, innerHeight) - topo, 0);
+    return {
+      esquerda,
+      topo,
+      largura,
+      altura,
+      x: esquerda + largura / 2,
+      y: topo + altura / 2,
+    };
+  }
+
   /**
-   * O robô dá uma volta pela página com a lanterna acesa e volta para o canto.
-   * O teste já começou: o passeio só mostra o que ele está fazendo.
+   * O que vale a pena visitar na tela: até 6 fotos, títulos e botões, um de cada
+   * região, indo e voltando como quem lê. Do menu, um só basta.
+   */
+  function escolherParadas() {
+    const visiveis = [
+      ...document.querySelectorAll("h1, h2, img, input, button, a"),
+    ].filter((e) => {
+      const { largura, altura } = medir(e);
+      const cabe = largura * altura < innerWidth * innerHeight * 0.3;
+      return largura >= 40 && altura >= 20 && cabe && e.checkVisibility();
+    });
+    const doMenu = (/** @type {Element} */ e) => e.closest("header") !== null;
+    const alcance = Math.hypot(innerWidth, innerHeight) * 0.3;
+    /** @type {Element[]} */
+    const paradas = [];
+    for (const [parteX, parteY] of /** @type {const} */ ([
+      [0.75, 0.05],
+      [0.55, 0.25],
+      [0.15, 0.35],
+      [0.6, 0.55],
+      [0.12, 0.92],
+      [0.6, 0.92],
+    ])) {
+      const [perto] = visiveis
+        .filter(
+          (e) =>
+            !(doMenu(e) && paradas.some(doMenu)) &&
+            !paradas.some((p) => p.contains(e) || e.contains(p)),
+        )
+        .map((e) => {
+          const { x, y } = medir(e);
+          const dx = x - innerWidth * parteX;
+          const dy = y - innerHeight * parteY;
+          return { e, distancia: Math.hypot(dx, dy) };
+        })
+        .filter(({ distancia }) => distancia < alcance)
+        .sort((a, b) => a.distancia - b.distancia);
+      if (perto) paradas.push(perto.e);
+    }
+    return paradas;
+  }
+
+  /**
+   * O robô sai da janela, visita partes da página com a lanterna e volta. O teste
+   * já começou: o passeio só mostra o que ele está fazendo.
+   *
+   * O movimento é o de uma mola: ele ganha velocidade, freia ao chegar e se
+   * inclina nas curvas. Os lugares são medidos a cada quadro, então rolar a
+   * página no meio do passeio não o deixa perdido.
    */
   async function passear() {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const largura = innerWidth;
-    const altura = innerHeight;
-    const saida = tudo.querySelector(".robo")?.getBoundingClientRect();
-    const casa = `${largura - 58} ${altura - 48}`;
-    const inicio = saida
-      ? `${saida.x + saida.width / 2} ${saida.y + saida.height / 2}`
-      : casa;
-    const ponto = (/** @type {number} */ a, /** @type {number} */ b) =>
-      `${Math.round(largura * a)} ${Math.round(altura * b)}`;
-    // Três passadas, de um lado ao outro, descendo a tela.
-    const caminho = [
-      `M${inicio}`,
-      `C${ponto(0.75, 0.12)} ${ponto(0.4, 0.12)} ${ponto(0.18, 0.16)}`,
-      `C${ponto(0.05, 0.2)} ${ponto(0.05, 0.36)} ${ponto(0.2, 0.38)}`,
-      `C${ponto(0.4, 0.42)} ${ponto(0.6, 0.34)} ${ponto(0.8, 0.38)}`,
-      `C${ponto(0.94, 0.42)} ${ponto(0.94, 0.58)} ${ponto(0.8, 0.62)}`,
-      `C${ponto(0.55, 0.68)} ${ponto(0.35, 0.6)} ${ponto(0.18, 0.68)}`,
-      `C${ponto(0.06, 0.76)} ${ponto(0.4, 0.92)} ${casa}`,
-    ].join(" ");
+    const casinha = () => tudo.querySelector(".topo .robo");
+    const janela = tudo.querySelector(".janela");
+    const saida = casinha()?.getBoundingClientRect();
+    if (semMovimento.matches || !janela || !saida) return;
 
-    const voo = cria("div", { class: "voo testando" }, cria("i"), robo());
-    voo.style.offsetPath = `path("${caminho}")`;
-    sombra.append(voo);
-    tudo.classList.add("fora");
-    tela.aberto = false;
-    desenhar();
+    const luz = cria("i", { class: "luz-da-lanterna" });
+    const boneco = robo();
+    const voo = cria("div", { class: "voo testando" }, boneco);
+    const mira = cria("div", { class: "mira" }, cria("i"));
+    sombra.append(luz, mira, voo);
+    tudo.classList.add("voando");
+    voo.style.width = `${saida.width}px`;
 
-    const animacao = voo.animate(
-      [
-        { offsetDistance: "0%", offsetRotate: "0deg" },
-        { offsetDistance: "18%", offsetRotate: "-14deg" },
-        { offsetDistance: "42%", offsetRotate: "12deg" },
-        { offsetDistance: "70%", offsetRotate: "-12deg" },
-        { offsetDistance: "90%", offsetRotate: "10deg" },
-        { offsetDistance: "100%", offsetRotate: "0deg" },
-      ],
-      { duration: 3800, easing: "cubic-bezier(0.45, 0, 0.3, 1)", fill: "both" },
-    );
-    /** @type {Set<Element>} */
-    const vistos = new Set();
-    const olhar = () => {
-      if (animacao.playState !== "running") return;
-      const { x: esquerda, y: topo, width } = voo.getBoundingClientRect();
-      const alvo = document
-        .elementsFromPoint(esquerda + width / 2, topo + 150)
-        .find((e) => e.matches("img, a, button, input, h1, h2, p"));
-      if (alvo && !vistos.has(alvo)) {
-        vistos.add(alvo);
-        alvo.animate(
-          [
-            { outline: "3px solid #ffd24a", outlineOffset: "2px" },
-            { outline: "3px solid #ffd24a00", outlineOffset: "10px" },
-          ],
-          { duration: 900, easing: "ease-out" },
-        );
-      }
-      requestAnimationFrame(olhar);
+    const centro = (/** @type {DOMRect} */ r) => ({
+      x: r.left + r.width / 2,
+      y: r.top + r.height / 2,
+    });
+    /** A janela se recolhe para dentro do robô, e depois sai dele. */
+    const recorte = (/** @type {string} */ raio) => {
+      const de = janela.getBoundingClientRect();
+      return `circle(${raio} at ${saida.x - de.x + saida.width / 2}px ${saida.y - de.y + saida.height / 2}px)`;
     };
-    requestAnimationFrame(olhar);
-    await animacao.finished.catch(() => {});
-    voo.remove();
-    tudo.classList.remove("fora");
-    abrir(true);
+    const recolher = janela.animate(
+      { clipPath: [recorte("150%"), recorte("0%")] },
+      { duration: 320, easing: "cubic-bezier(0.5, 0, 0.8, 0.4)" },
+    );
+    void recolher.finished
+      .catch(() => {})
+      .then(() => tudo.classList.add("fora"));
+
+    let { x, y } = centro(saida);
+    let vx = 0;
+    let vy = 0;
+    let inclinacao = 0;
+    let brilho = 0;
+    let voltando = false;
+    const paradas = escolherParadas();
+    let chegouEm = 0;
+    let partiuEm = performance.now();
+    boneco.addEventListener("pointerdown", () => {
+      // Um clique nele é um pedido para voltar logo.
+      girar(boneco);
+      voltando = true;
+    });
+
+    await new Promise((fim) => {
+      let antes = performance.now();
+      const quadro = (/** @type {number} */ agora) => {
+        const parada = voltando ? undefined : paradas[0];
+        const r = parada && medir(parada);
+        const casa = casinha()?.getBoundingClientRect() ?? saida;
+        const alvo = r ?? centro(casa);
+        // Ele para um pouco acima do que está olhando. Se não couber, embaixo.
+        const acima = alvo.y - Math.min((r?.altura ?? 0) / 2, 60) - 80;
+        const destinoX = r ? limitar(alvo.x, 50, innerWidth - 50) : alvo.x;
+        const destinoY = r
+          ? acima > 50
+            ? acima
+            : alvo.y + r.altura / 2 + 100
+          : alvo.y;
+
+        // Passos curtos e iguais, para a mola não depender da tela.
+        const passou = Math.min((agora - antes) / 1000, 0.05);
+        antes = agora;
+        const passos = Math.max(1, Math.ceil(passou / 0.008));
+        for (let i = 0; i < passos; i++) {
+          const dt = passou / passos;
+          vx += ((destinoX - x) * 60 - vx * 12.5) * dt;
+          vy += ((destinoY - y) * 60 - vy * 12.5) * dt;
+          x += vx * dt;
+          y += vy * dt;
+        }
+        const suave = 1 - Math.exp(-passou * 10);
+        inclinacao += (limitar(vx / 45, -24, 24) - inclinacao) * suave;
+        const flutuar = r ? Math.sin(agora / 260) * 4 : 0;
+        // Esticado quando corre, redondo quando para.
+        const estica = Math.min(Math.hypot(vx, vy) / 9000, 0.12);
+        voo.style.transform = `translate(${x}px, ${y + flutuar}px) translate(-50%, -50%) rotate(${inclinacao}deg) scale(${1 - estica / 2}, ${1 + estica})`;
+        olharPara(boneco, alvo.x, alvo.y);
+
+        const falta = Math.hypot(destinoX - x, destinoY - y);
+        const perto = r !== undefined && falta < 60;
+        brilho += ((r ? (perto ? 1 : 0.35) : 0) - brilho) * suave;
+        const lado = alvo.y < y ? -0.3 : 0.3;
+        const pe = y + flutuar + saida.height * lado;
+        const alcance = Math.hypot(alvo.x - x, alvo.y - pe) + 50;
+        const giro = Math.atan2(x - alvo.x, alvo.y - pe);
+        luz.style.opacity = String(brilho);
+        luz.style.transform = `translate(${x}px, ${pe}px) rotate(${giro}rad) scaleY(${alcance / 200})`;
+
+        mira.classList.toggle("acesa", perto);
+        if (r) {
+          mira.style.transform = `translate(${r.esquerda - 6}px, ${r.topo - 6}px)`;
+          mira.style.width = `${r.largura + 12}px`;
+          mira.style.height = `${r.altura + 12}px`;
+        }
+
+        if (perto && !chegouEm) chegouEm = agora;
+        const viu = chegouEm > 0 && agora - chegouEm > 260;
+        // Se algo sair do alcance, ele não insiste.
+        if (r && (viu || agora - partiuEm > 1400)) {
+          paradas.shift();
+          chegouEm = 0;
+          partiuEm = agora;
+        }
+        const emCasa = !r && falta < 3 && Math.hypot(vx, vy) < 60;
+        if (emCasa || (!r && agora - partiuEm > 2500)) fim(undefined);
+        else requestAnimationFrame(quadro);
+      };
+      requestAnimationFrame(quadro);
+      // Em uma aba escondida os quadros param, e o robô não pode sumir.
+      void espera(12_000).then(fim);
+    });
+
+    for (const parte of [voo, luz, mira]) parte.remove();
+    tudo.classList.remove("fora", "voando");
+    // A janela pode ter sido refeita durante o passeio.
+    tudo
+      .querySelector(".janela")
+      ?.animate(
+        { clipPath: [recorte("38px"), recorte("150%")] },
+        { duration: 520, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" },
+      );
+    foco(".fechar");
   }
 
   function verMeio() {
@@ -966,6 +1151,20 @@ h3 { margin: 20px 0 2px; font-size: 1.05rem; font-weight: 800; }
   const irParaErro = (/** @type {number} */ erro) =>
     mostrar({ aba: "erros", erro });
 
+  tudo.addEventListener("pointerdown", ({ target }) => {
+    if (target instanceof Element) girar(target.closest(".topo .robo"));
+  });
+  // Ele acompanha o mouse com os olhos.
+  addEventListener(
+    "pointermove",
+    ({ clientX, clientY }) => {
+      const caixa = tudo.querySelector(".robo");
+      if (semMovimento.matches || !(caixa instanceof HTMLElement)) return;
+      olharPara(caixa, clientX, clientY);
+    },
+    { passive: true },
+  );
+
   tudo.addEventListener("keydown", (evento) => {
     if (evento.key === "Escape" && tela.aberto) abrir(false);
   });
@@ -1042,8 +1241,9 @@ h3 { margin: 20px 0 2px; font-size: 1.05rem; font-weight: 800; }
     } catch {
       // O atualizar() mostra o motivo.
     }
-    if (comecou) void passear();
+    // Primeiro a janela muda para a do teste, e o robô sai dela.
     await atualizar();
+    if (comecou && tela.aberto) await passear();
   }
 
   document.documentElement.append(casa);
