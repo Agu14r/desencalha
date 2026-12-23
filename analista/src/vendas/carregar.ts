@@ -34,7 +34,7 @@ export async function carregarDados(banco: PrismaClient): Promise<DadosDaLoja> {
       include: {
         categoria: { select: { slug: true } },
         variacoes: { select: { estoque: true } },
-        _count: { select: { fotos: true } },
+        fotos: { select: { endereco: true }, orderBy: { ordem: "asc" } },
       },
       orderBy: { id: "asc" },
     }),
@@ -76,7 +76,8 @@ export async function carregarDados(banco: PrismaClient): Promise<DadosDaLoja> {
       custoCentavos: p.custoCentavos,
       freteCentavos: p.freteCentavos,
       prazoEntregaDias: p.prazoEntregaDias,
-      fotos: p._count.fotos,
+      fotos: p.fotos.length,
+      foto: p.fotos[0]?.endereco ?? null,
       letrasNaDescricao: p.descricao.length,
       temTabelaDeMedidas: p.tabelaMedidas !== null,
       estoque: p.variacoes.map((v) => v.estoque),

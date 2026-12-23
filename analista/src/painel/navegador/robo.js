@@ -3,7 +3,7 @@
 // aqui, em um pedaço isolado da página (shadow DOM), para um não mexer no visual
 // do outro. Cliente nenhum vê o robô: ele só aparece para quem tem a chave.
 (() => {
-  /** @import {Painel, ErroDoPainel, ProdutoDoPainel} from "../dados.ts" */
+  /** @import {Painel, AcaoDoPainel, ErroDoPainel, ProdutoDoPainel} from "../dados.ts" */
   /** @import {Andamento} from "../../robo/tipos.ts" */
   /** @typedef {{andamento: Andamento | null, falha: string | null, ultima: string | null}} Estado */
   /** @typedef {"resumo" | "erros" | "numeros"} Aba */
@@ -47,8 +47,8 @@
   let carregando = true;
   let acabouDeTestar = false;
 
-  /** @type {{aberto: boolean, aba: Aba, erro: number}} */
-  let tela = { aberto: false, aba: "resumo", erro: 0 };
+  /** @type {{aberto: boolean, aba: Aba, erro: number, passo: number}} */
+  let tela = { aberto: false, aba: "resumo", erro: 0, passo: 0 };
   try {
     tela = {
       ...tela,
@@ -105,7 +105,7 @@
 .tudo { position: fixed; z-index: 2147483000; right: max(1rem, env(safe-area-inset-right)); bottom: 0; color: #0f2a3d; font: 16px/1.45 Overpass, "Segoe UI", sans-serif; text-align: left; }
 button, a { color: inherit; font: inherit; }
 button { cursor: pointer; }
-:focus-visible { outline: 3px solid #d23321; outline-offset: 2px; }
+:focus-visible { outline: 3px solid #c92d1c; outline-offset: 2px; }
 p, h2, h3, ol, dl, dd { margin: 0; padding: 0; }
 ol { list-style: none; }
 .robo { display: block; }
@@ -131,27 +131,41 @@ ol { list-style: none; }
 .abas [aria-selected="true"] { border-color: #f6dfa6; }
 .meio { flex: 1; overflow-y: auto; padding: 18px 16px; overscroll-behavior: contain; }
 .pe { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; padding: 12px 16px 14px; border-top: 1px solid #d5dfe3; }
-.botao { display: grid; place-items: center; min-height: 46px; padding: 6px 10px 3px; border: 2px solid #0f2a3d; background: #fff; font-weight: 700; line-height: 1.15; text-align: center; text-decoration: none; }
+.botao { display: grid; place-items: center; min-height: 46px; padding: 6px 10px 3px; border: 2px solid #0f2a3d; border-radius: 8px; background: #fff; font-weight: 700; line-height: 1.15; text-align: center; text-decoration: none; }
 .botao.cheio { background: #0f2a3d; color: #fff; }
+.botao:not(:disabled):hover { background: #d9eef2; }
+.botao.cheio:hover { border-color: #1c7690; background: #1c7690; }
 .botao:disabled { opacity: 0.55; cursor: default; }
 .botao.largo { width: 100%; margin-top: 12px; }
 .suave { color: #4c6371; }
-.dinheiro { font-size: 2.3rem; font-weight: 800; line-height: 1; letter-spacing: -0.02em; }
 h3 { margin: 20px 0 2px; font-size: 1.05rem; font-weight: 800; }
-.passos li { padding: 10px 0; border-bottom: 1px solid #d5dfe3; }
-.passos a { display: block; font-weight: 700; text-decoration: none; }
-.passos a:hover { color: #d23321; }
-.aqui { margin: -18px -16px 18px; padding: 14px 16px; background: #f6dfa6; }
+.cabeca { display: flex; align-items: center; justify-content: space-between; min-height: 30px; margin-bottom: 8px; }
+.cabeca h3 { margin: 0; font-size: 1.2rem; }
+.simples { min-height: 30px; padding: 0; border: 0; background: none; color: #4c6371; text-decoration: underline; text-underline-offset: 3px; }
+.retrato { display: block; width: 100%; height: 150px; margin-bottom: 12px; border: 1px solid #d5dfe3; border-radius: 8px; background: #eff6f8; object-fit: cover; object-position: bottom; }
+.retrato.produto { border: 0; background: #f4f1ec; object-fit: contain; }
+.onde { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; color: #4c6371; }
+.tarefa { scroll-margin-top: 18px; }
+.tarefa .titulo { margin: 4px 0; }
+.titulo:focus { outline: none; }
+.depois { color: #4c6371; font-size: 1rem; font-weight: 600; }
+.passos li + li { border-top: 1px solid #d5dfe3; }
+.passos button { display: grid; width: 100%; padding: 10px 0 8px; border: 0; background: none; line-height: 1.3; text-align: left; }
+.passos button:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.parado { display: grid; margin-top: 14px; padding: 12px 14px 10px; border-radius: 8px; background: #f6dfa6; line-height: 1.35; text-decoration: none; }
+.parado b { font-size: 1.35rem; font-weight: 800; }
+.parado u { font-weight: 700; text-underline-offset: 3px; }
+.aqui { margin: -18px -16px 18px; padding: 14px 16px; background: #d9eef2; }
 .aqui h3 { margin-top: 0; }
 .foto { display: block; width: 100%; height: 218px; margin-bottom: 12px; border: 1px solid #d5dfe3; background: #d9eef2; object-fit: contain; }
 .filme { position: relative; }
 .ver { position: absolute; top: 10px; left: 10px; min-height: 44px; padding: 3px 14px 0; border: 0; background: #0f2a3d; color: #fff; font-weight: 700; }
-.gravidade { display: inline-block; padding: 3px 8px 1px; background: #d5dfe3; font-size: 0.9rem; font-weight: 700; }
-.gravidade.grave { background: #d23321; color: #fff; }
+.gravidade { display: inline-block; padding: 3px 9px 1px; border-radius: 14px; background: #d5dfe3; font-size: 0.9rem; font-weight: 700; }
+.gravidade.grave { background: #c92d1c; color: #fff; }
 .gravidade.medio { background: #f6dfa6; }
 .titulo { margin: 8px 0 2px; font-size: 1.2rem; font-weight: 800; line-height: 1.25; }
 .passar { display: grid; grid-template-columns: 46px 1fr 46px; align-items: center; margin-bottom: 12px; text-align: center; }
-.passar button { width: 46px; height: 46px; padding: 3px 0 0; border: 2px solid #0f2a3d; background: #fff; font-size: 1.3rem; line-height: 1; }
+.passar button { width: 46px; height: 46px; padding: 3px 0 0; border: 2px solid #0f2a3d; border-radius: 8px; background: #fff; font-size: 1.3rem; line-height: 1; }
 .linhas div { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 12px; padding: 12px 0 10px; border-bottom: 1px solid #d5dfe3; }
 .linhas dd:nth-of-type(1) { font-size: 1.7rem; font-weight: 800; line-height: 1; }
 .linhas dd:nth-of-type(2) { grid-column: 1 / -1; color: #4c6371; }
@@ -222,7 +236,7 @@ h3 { margin: 20px 0 2px; font-size: 1.05rem; font-weight: 800; }
       return `${contar(dados.graves, "erro está impedindo", "erros estão impedindo")} compras.`;
     }
     if (dados.parados > 0) {
-      return `${contar(dados.parados, "produto está encalhado", "produtos estão encalhados")}.`;
+      return `${contar(dados.parados, "produto está parado", "produtos estão parados")}.`;
     }
     return "Tudo navegando bem por aqui.";
   }
@@ -241,35 +255,148 @@ h3 { margin: 20px 0 2px; font-size: 1.05rem; font-weight: 800; }
           { class: "aviso" },
           `${contar(d.resolvidos.length, "erro resolvido", "erros resolvidos")} desde a análise anterior.`,
         ),
-      cria("p", { class: "dinheiro" }, dinheiro(d.valorParadoCentavos)),
+      d.plano.length > 0 && verPasso(d),
       cria(
-        "p",
-        {},
+        "a",
+        {
+          class: "parado",
+          href: paginaCompleta("#produtos"),
+          target: "_blank",
+        },
         d.parados === 0
-          ? "Nenhum produto parado."
-          : `encalhados em ${contar(d.parados, "produto", "produtos")}`,
-      ),
-      d.plano.length > 0 && cria("h3", {}, "Comece por aqui"),
-      cria(
-        "ol",
-        { class: "passos" },
-        ...d.plano
-          .slice(0, 3)
-          .map((a) =>
-            cria(
-              "li",
-              {},
-              cria(
-                "a",
-                { href: paginaCompleta(a.origem), target: "_blank" },
-                a.fazer,
-              ),
-              cria("span", { class: "suave" }, a.lugar),
-            ),
+          ? "Nenhum produto parado"
+          : cria("b", {}, dinheiro(d.valorParadoCentavos)),
+        d.parados > 0 &&
+          cria(
+            "span",
+            {},
+            `parados em ${contar(d.parados, "produto", "produtos")}. `,
+            cria("u", {}, "Ver quais"),
           ),
       ),
     ];
   }
+
+  /** O erro ou o produto de que trata uma ação do plano. */
+  const assuntoDe = (
+    /** @type {Painel} */ d,
+    /** @type {AcaoDoPainel} */ a,
+  ) => ({
+    erro: d.listaDeErros.find((e) => a.origem === `#erro-${e.id}`),
+    produto: d.produtos.find((p) => a.origem === `#${p.slug}`),
+  });
+
+  /**
+   * "Comece por aqui": uma tarefa por vez, com a imagem, o motivo e o que fazer.
+   * @param {Painel} d
+   */
+  function verPasso(d) {
+    const i = Math.min(Math.max(tela.passo, 0), d.plano.length - 1);
+    const a = /** @type {AcaoDoPainel} */ (d.plano[i]);
+    const { erro, produto } = assuntoDe(d, a);
+    const imagem = erro
+      ? pasta + erro.foto
+      : produto?.foto && base + produto.foto;
+    const irPara = (/** @type {number} */ passo) => {
+      tela.passo = passo;
+      acabouDeTestar = false;
+      desenhar();
+      const secao = tudo.querySelector(".tarefa");
+      secao?.scrollIntoView({ block: "start" });
+      foco(".tarefa .titulo");
+    };
+    return cria(
+      "section",
+      { class: "tarefa" },
+      cria(
+        "div",
+        { class: "cabeca" },
+        cria("h3", {}, i === 0 ? "Comece por aqui" : `Passo ${i + 1}`),
+        i > 0 &&
+          cria(
+            "button",
+            { class: "simples", click: () => irPara(0) },
+            "Voltar ao primeiro",
+          ),
+      ),
+      imagem &&
+        cria("img", {
+          class: `retrato ${erro ? "" : "produto"}`,
+          src: imagem,
+          alt: erro ? `Foto do erro: ${erro.descricao}` : "",
+          error: (/** @type {Event} */ evento) =>
+            /** @type {Element} */ (evento.target).remove(),
+        }),
+      cria(
+        "p",
+        { class: "onde" },
+        a.lugar,
+        erro?.gravidade === "grave" &&
+          cria("span", { class: "gravidade grave" }, GRAVIDADE.grave),
+      ),
+      cria("p", { class: "titulo", tabindex: "-1" }, a.fazer),
+      cria("p", {}, a.porque),
+      botaoDoPasso(a, erro, produto),
+      i + 1 < d.plano.length &&
+        cria("h3", { class: "depois" }, i === 0 ? "Depois" : "Em seguida"),
+      cria(
+        "ol",
+        { class: "passos" },
+        ...d.plano
+          .slice(i + 1, i + 3)
+          .map((outra, j) =>
+            cria(
+              "li",
+              {},
+              cria(
+                "button",
+                { click: () => irPara(i + 1 + j) },
+                cria("b", {}, outra.fazer),
+                cria("span", { class: "suave" }, outra.lugar),
+              ),
+            ),
+          ),
+      ),
+    );
+  }
+
+  /**
+   * Leva até o lugar do problema. Quem já está nele vê os detalhes.
+   * @param {AcaoDoPainel} a
+   * @param {ErroDoPainel | undefined} erro
+   * @param {ProdutoDoPainel | undefined} produto
+   */
+  function botaoDoPasso(a, erro, produto) {
+    const classe = "botao cheio largo";
+    if (erro) {
+      return temPagina(erro) && erro.pagina !== caminhoAtual()
+        ? cria(
+            "a",
+            {
+              class: classe,
+              href: `${base}${erro.pagina}#desencalha-erro=${erro.id}`,
+            },
+            "Mostrar na loja",
+          )
+        : cria(
+            "button",
+            { class: classe, click: () => irParaErro(erro.id - 1) },
+            "Ver o erro",
+          );
+    }
+    const pagina = `/produto/${produto?.slug}`;
+    return produto && pagina !== caminhoAtual()
+      ? cria("a", { class: classe, href: base + pagina }, "Mostrar na loja")
+      : cria(
+          "a",
+          { class: classe, href: paginaCompleta(a.origem), target: "_blank" },
+          "Ver a comparação",
+        );
+  }
+
+  /** O exemplo publicado não tem a busca nem um carrinho com produtos. */
+  const temPagina = (/** @type {ErroDoPainel} */ e) =>
+    exemplo === undefined || /^\/(produto\/.*)?$/.test(e.pagina);
 
   /**
    * O que o robô sabe da página que está aberta.
@@ -348,9 +475,6 @@ h3 { margin: 20px 0 2px; font-size: 1.05rem; font-weight: 800; }
     const passar = (/** @type {number} */ quanto) =>
       irParaErro((i + quanto + d.erros) % d.erros);
     const soNoCelular = e.telas.length === 1 && e.telas[0] === "celular";
-    // O exemplo publicado não tem a busca nem um carrinho com produtos.
-    const temPagina =
-      exemplo === undefined || /^\/(produto\/.*)?$/.test(e.pagina);
     const estaAqui = e.pagina === caminhoAtual();
     return [
       cria(
@@ -389,7 +513,7 @@ h3 { margin: 20px 0 2px; font-size: 1.05rem; font-weight: 800; }
           { class: "suave" },
           "Erro instável: às vezes acontece, às vezes não.",
         ),
-      temPagina &&
+      temPagina(e) &&
         !estaAqui &&
         cria(
           "a",
@@ -688,8 +812,8 @@ h3 { margin: 20px 0 2px; font-size: 1.05rem; font-weight: 800; }
     alvo.scrollIntoView({ block: "center", behavior: "smooth" });
     alvo.animate(
       [
-        { outline: "4px solid #d23321", outlineOffset: "4px" },
-        { outline: "4px solid #d23321", outlineOffset: "10px" },
+        { outline: "4px solid #c92d1c", outlineOffset: "4px" },
+        { outline: "4px solid #c92d1c", outlineOffset: "10px" },
       ],
       { duration: 500, iterations: 8, direction: "alternate" },
     );
@@ -732,6 +856,7 @@ h3 { margin: 20px 0 2px; font-size: 1.05rem; font-weight: 800; }
         acabouDeTestar = !estado.falha;
         tela.aba = "resumo";
         tela.erro = 0;
+        tela.passo = 0;
       }
     } catch (erro) {
       problema =

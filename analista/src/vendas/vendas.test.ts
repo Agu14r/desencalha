@@ -27,6 +27,7 @@ const produto = (mudancas: Partial<ProdutoDaLoja> = {}): ProdutoDaLoja => ({
   freteCentavos: 1500,
   prazoEntregaDias: 5,
   fotos: 1,
+  foto: null,
   letrasNaDescricao: 130,
   temTabelaDeMedidas: false,
   estoque: [20, 16, 10],

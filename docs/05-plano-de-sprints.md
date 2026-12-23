@@ -107,6 +107,18 @@ Depois de ver o MVP funcionando, a forma de usar mudou: de um comando que gera u
 
 **Pronto quando:** o teste do sistema usa o pop-up do começo ao fim, e o cliente não vê o robô.
 
+## Sprint 8: painel direto
+
+**Objetivo:** quem vende entende o painel sem precisar interpretar nada. O mapa da maré saiu, porque enfeitava mais do que explicava.
+
+- [x] 8.1 Mostrar uma tarefa por vez em "Comece por aqui", com foto, motivo e botão, no pop-up e no painel
+- [x] 8.2 Trocar o mapa por uma lista do dinheiro parado, com a foto de cada produto
+- [x] 8.3 Abrir cada gráfico com a conclusão escrita
+- [x] 8.4 Mostrar em que etapa cada produto perde a venda e só o que há de diferente nele
+- [x] 8.5 Redesenhar as áreas de erros e plano
+
+**Pronto quando:** cada bloco do painel diz a conclusão no título, e o primeiro passo aparece sem rolar a página.
+
 ## Ideias para depois
 
 Ideias guardadas, sem compromisso:
