@@ -47,8 +47,14 @@
   let carregando = true;
   let acabouDeTestar = false;
 
-  /** @type {{aberto: boolean, aba: Aba, erro: number, passo: number}} */
-  let tela = { aberto: false, aba: "resumo", erro: 0, passo: 0 };
+  /** @type {{aberto: boolean, aba: Aba, erro: number, passo: number, conhecido: boolean}} */
+  let tela = {
+    aberto: false,
+    aba: "resumo",
+    erro: 0,
+    passo: 0,
+    conhecido: false,
+  };
   try {
     tela = {
       ...tela,
@@ -246,19 +252,21 @@ h3 { margin: 20px 0 2px; font-size: 1.05rem; font-weight: 800; }
     if (problema) return "Não consegui falar com o painel.";
     if (carregando) return "Já volto com os números.";
     if (estado.andamento) return "Estou testando a sua loja.";
-    if (!dados) return "Oi! Ainda não conheço a sua loja.";
+    if (!dados) return "Oi! Eu sou o Navigg. Vamos conhecer a sua loja?";
     if (acabouDeTestar) {
       return dados.erros === 0
         ? "Terminei! Não achei nenhum erro."
         : `Terminei! Achei ${contar(dados.erros, "erro", "erros")}.`;
     }
+    // Ele diz o nome uma vez por visita.
+    const oi = tela.aberto && !tela.conhecido ? "Oi! Eu sou o Navigg. " : "";
     if (dados.graves > 0) {
-      return `${contar(dados.graves, "erro está impedindo", "erros estão impedindo")} compras.`;
+      return `${oi}${contar(dados.graves, "erro está impedindo", "erros estão impedindo")} compras.`;
     }
     if (dados.parados > 0) {
-      return `${contar(dados.parados, "produto está parado", "produtos estão parados")}.`;
+      return `${oi}${contar(dados.parados, "produto está parado", "produtos estão parados")}.`;
     }
-    return "Tudo navegando bem por aqui.";
+    return `${oi}Tudo navegando bem por aqui.`;
   }
 
   /** @param {Painel} d */
@@ -1647,7 +1655,7 @@ thead th { color: #4c6371; font-size: 0.85rem; }
     tudo.replaceChildren(
       cria(
         "section",
-        { class: "janela", "aria-label": "Robô do Desencalha" },
+        { class: "janela", "aria-label": "Navigg, o robô da loja" },
         cria(
           "header",
           { class: "topo" },
@@ -1715,13 +1723,14 @@ thead th { color: #4c6371; font-size: 0.85rem; }
     /** @type {HTMLElement | null} */ (tudo.querySelector(seletor))?.focus();
 
   function abrir(/** @type {boolean} */ aberto) {
+    if (!aberto) tela.conhecido = true;
     tela.aberto = aberto;
     desenhar();
     foco(aberto ? ".fechar" : ".chamar");
   }
 
   function mostrar(/** @type {Partial<typeof tela>} */ nova) {
-    tela = { ...tela, ...nova };
+    tela = { ...tela, ...nova, conhecido: true };
     acabouDeTestar = false;
     desenhar();
     const meio = tudo.querySelector(".meio");

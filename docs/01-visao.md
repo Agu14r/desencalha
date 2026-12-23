@@ -1,6 +1,6 @@
 # Visão do produto
 
-> **Desencalha** é um nome provisório.
+> **Navigg** é o produto e também o robô. O nome vem de navegar, que é o que ele faz na loja. Até a Sprint 12, o projeto se chamava Desencalha, e esse nome continua nos endereços e no código.
 
 ## Problema
 

@@ -219,9 +219,12 @@ button {
 }
 
 .marca {
-  font-size: 1.1875rem;
-  font-weight: 700;
   text-decoration: none;
+}
+
+.nome {
+  display: block;
+  height: 2.625rem;
 }
 
 .topo nav {
