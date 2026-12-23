@@ -71,7 +71,7 @@ export function escreverPagina(p: Painel): string {
           </p>
           <p>
             Loja falsa, com números inventados.
-            <a href="https://github.com/Agu14r/desencalha">Conheça o projeto</a>
+            <a href="https://github.com/Agu14r/navigg">Conheça o projeto</a>
           </p>
         </footer>
         <script>

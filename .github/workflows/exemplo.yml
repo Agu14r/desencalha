@@ -40,7 +40,7 @@ jobs:
           DEFEITOS=todos npm run start --workspace loja &
           curl --silent --fail --output /dev/null --retry 30 --retry-delay 1 --retry-all-errors http://localhost:3000
           npm run analisar
-          npm run exemplo -- "$PWD/publicar" /desencalha
+          npm run exemplo -- "$PWD/publicar" "/${GITHUB_REPOSITORY#*/}"
       - uses: actions/upload-pages-artifact@v5
         with:
           path: publicar

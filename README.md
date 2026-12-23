@@ -2,11 +2,11 @@
 
 ![Navigg, com os dois g em forma de olhos](docs/imagens/navigg.svg)
 
-[![Verificações](https://github.com/Agu14r/desencalha/actions/workflows/verificacoes.yml/badge.svg?branch=main)](https://github.com/Agu14r/desencalha/actions/workflows/verificacoes.yml)
+[![Verificações](https://github.com/Agu14r/navigg/actions/workflows/verificacoes.yml/badge.svg?branch=main)](https://github.com/Agu14r/navigg/actions/workflows/verificacoes.yml)
 
 O Navigg é um robô que mora na sua loja virtual. Ele descobre por que os produtos não vendem, encontra erros técnicos e diz o que fazer primeiro.
 
-**[Converse com o robô no exemplo](https://agu14r.github.io/desencalha/)** ou **[veja o painel](https://agu14r.github.io/desencalha/painel/)**
+**[Converse com o robô no exemplo](https://agu14r.github.io/navigg/)** ou **[veja o painel](https://agu14r.github.io/navigg/painel/)**
 
 ![O robô testa a loja, mostra os erros e leva até o lugar de um deles](docs/imagens/robo.gif)
 
@@ -23,13 +23,13 @@ Donos de lojas virtuais pequenas têm produtos que não vendem e não sabem por 
 
 Tudo começa no pop-up, que só quem vende vê. Os detalhes ficam no painel:
 
-[![Painel com os produtos em prateleiras e o detalhe do erro ao lado](docs/imagens/painel.png)](https://agu14r.github.io/desencalha/painel/)
+[![Painel com os produtos em prateleiras e o detalhe do erro ao lado](docs/imagens/painel.png)](https://agu14r.github.io/navigg/painel/)
 
 O painel é uma vitrine: cada produto fica na prateleira do que ele tem de mais urgente, e o detalhe abre ao lado, com o que acontece e o que fazer.
 
 ## Como sei que ele acerta
 
-[![Página inicial da Loja Aurora, a loja de teste](docs/imagens/loja.png)](https://agu14r.github.io/desencalha/)
+[![Página inicial da Loja Aurora, a loja de teste](docs/imagens/loja.png)](https://agu14r.github.io/navigg/)
 
 A loja é falsa e foi feita para isso: tem 8 defeitos que ligam e desligam e 5 produtos parados com causas conhecidas. As respostas certas ficam em um [gabarito](banco/src/gabarito.ts) que o analista é proibido de ler.
 
@@ -48,8 +48,8 @@ Você precisa do [Docker](https://www.docker.com/) aberto e do [Node.js](https:/
 Prepare o projeto, uma vez só:
 
 ```bash
-git clone https://github.com/Agu14r/desencalha.git
-cd desencalha
+git clone https://github.com/Agu14r/navigg.git
+cd navigg
 npm install
 npx playwright install chromium   # o navegador do robô
 cp .env.example .env
@@ -109,4 +109,4 @@ Feito com TypeScript, Next.js, Playwright, PostgreSQL, Prisma e Vitest.
 
 ## Status
 
-Segunda versão concluída, com o robô dentro da loja. As ideias para depois estão no [plano de sprints](docs/05-plano-de-sprints.md#ideias-para-depois). O projeto nasceu com o nome Desencalha, que continua nos endereços e no código.
+Segunda versão concluída, com o robô dentro da loja. As ideias para depois estão no [plano de sprints](docs/05-plano-de-sprints.md#ideias-para-depois). O projeto nasceu com o nome Desencalha, que continua nos nomes internos do código.
