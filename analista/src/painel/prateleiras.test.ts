@@ -54,6 +54,9 @@ const erro = (
   alvo: null,
   foto: "",
   video: null,
+  vezes: 3,
+  tentativas: 3,
+  tecnico: { passos: [], esperado: "", aconteceu: "", dados: [] },
 });
 
 /** O plano segue a ordem em que os erros e os parados são passados. */

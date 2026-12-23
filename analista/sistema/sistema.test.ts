@@ -172,6 +172,20 @@ describe.concurrent("sistema completo", () => {
       }
     }
 
+    // O relatório leva o que a equipe técnica precisa para repetir cada erro.
+    for (const { id, vezes, tentativas, tecnico } of painel.listaDeErros) {
+      expect(pagina).toContain(`id="nav-${id}"`);
+      expect(vezes).toBeLessThanOrEqual(tentativas);
+      expect(tecnico.passos[0]).toMatch(/^Abrir \/.* no (computador|celular)$/);
+      expect(tecnico.esperado).not.toBe("");
+      expect(tecnico.aconteceu).not.toBe("");
+    }
+    const dadosDe = (tipo: string) =>
+      robo.erros.find((e) => e.tipo === tipo)?.tecnico.dados.join("\n");
+    expect(dadosDe("frete-com-erro")).toMatch(/\/api\/frete.*: 500/);
+    expect(dadosDe("link-quebrado")).toMatch(/: 404/);
+    expect(dadosDe("botao-escondido")).toContain("display: none");
+
     const guardada = await banco.analise.findUniqueOrThrow({
       where: { id },
       include: {

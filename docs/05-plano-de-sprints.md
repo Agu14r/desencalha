@@ -175,6 +175,16 @@ Depois de ver o MVP funcionando, a forma de usar mudou: de um comando que gera u
 
 **Pronto quando:** quem usa o painel e o robô só vê o nome Navigg.
 
+## Sprint 14: relatório para o desenvolvimento
+
+**Objetivo:** quem vende encaminha um erro, e quem conserta não precisa perguntar nada.
+
+- [x] 14.1 Guardar os passos, as respostas do servidor e as medidas de cada erro
+- [x] 14.2 Criar a área do relatório, com um código para cada erro
+- [x] 14.3 Copiar um erro ou todos e salvar em PDF
+
+**Pronto quando:** os 8 erros da loja quebrada saem com passos, resultado esperado e prova.
+
 ## Ideias para depois
 
 Ideias guardadas, sem compromisso:

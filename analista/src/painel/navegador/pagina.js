@@ -114,6 +114,57 @@
     else foto.addEventListener("error", esconder);
   }
 
+  // Copiar e salvar o relatório.
+  /** @type {NodeListOf<HTMLButtonElement>} */
+  const copiadores = document.querySelectorAll(
+    "[data-copiar], [data-copiar-tudo]",
+  );
+  const avisoDaCopia = document.createElement("p");
+  avisoDaCopia.className = "so-leitor";
+  avisoDaCopia.setAttribute("role", "status");
+  document.querySelector("#relatorio")?.append(avisoDaCopia);
+  const textos = [...copiadores].flatMap(({ dataset }) => dataset.copiar ?? []);
+  for (const botao of copiadores) {
+    const nome = botao.textContent;
+    const { copiar, copiarTudo } = botao.dataset;
+    /** @type {ReturnType<typeof setTimeout> | undefined} */
+    let volta;
+    botao.hidden = false;
+    botao.addEventListener("click", async () => {
+      const texto =
+        copiar ?? [copiarTudo, ...textos].join("\n\n----------\n\n");
+      let resultado = "Copiado";
+      try {
+        await navigator.clipboard.writeText(texto);
+      } catch {
+        resultado = "Não deu para copiar";
+      }
+      botao.textContent = resultado;
+      avisoDaCopia.textContent = resultado;
+      clearTimeout(volta);
+      volta = setTimeout(() => {
+        botao.textContent = nome;
+        avisoDaCopia.textContent = "";
+      }, 2500);
+    });
+  }
+  /** @type {HTMLButtonElement | null} */
+  const imprimir = document.querySelector("[data-imprimir]");
+  if (imprimir) {
+    imprimir.hidden = false;
+    imprimir.addEventListener("click", () => print());
+  }
+  // O navegador sugere o título da página como nome do PDF.
+  const tituloDaPagina = document.title;
+  addEventListener("beforeprint", () => {
+    if (document.querySelector("#relatorio.aberta")) {
+      document.title = "Navigg, relatório para o desenvolvimento";
+    }
+  });
+  addEventListener("afterprint", () => {
+    document.title = tituloDaPagina;
+  });
+
   /** @type {NodeListOf<HTMLButtonElement>} */
   const filtros = document.querySelectorAll("[data-filtro]");
   for (const filtro of filtros) {

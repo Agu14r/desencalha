@@ -33,6 +33,10 @@ O vermelho perde a força se aparecer em tudo. Por isso, ele nunca é enfeite.
 
 Os produtos ficam em prateleiras, e a ordem delas é a ordem da urgência: o que impede a compra, o que está parado, o que dá para arrumar depois e o que vai bem. A etiqueta fica embaixo da foto, nunca por cima do produto. O detalhe abre ao lado, para ninguém perder o lugar na prateleira.
 
+O relatório é a única área escrita para outra pessoa, a que conserta. Nele entram os termos técnicos que ficam fora do resto do painel. O que veio do navegador, como código e endereços, aparece em letra de máquina.
+
+![O relatório de um erro, com os passos, a foto e os dados técnicos](imagens/relatorio.png)
+
 ## O pop-up
 
 O robô fala em uma frase curta, sempre com o mais urgente primeiro. Os olhos mostram o que ele está fazendo: piscam quando está parado e correm de um lado para o outro durante o teste.

@@ -18,7 +18,9 @@ const erro = (mudancas: Partial<ErroEncontrado>): ErroEncontrado => ({
   pagina: "/",
   produto: null,
   telas: ["computador"],
+  vezes: 3,
   prova: "a.webm",
+  tecnico: { passos: [], esperado: "", aconteceu: "", dados: [] },
   ...mudancas,
 });
 const diagnostico = (mudancas: Partial<Diagnostico> = {}): Diagnostico => ({

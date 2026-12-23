@@ -306,6 +306,9 @@ function detalheDoErro(
       html`<h3>O que fazer</h3>
         <p>${acao.fazer}. Depois, teste a loja de novo.</p>`
     }
+    <p class="encaminhar">
+      <a href="#nav-${e.id}">Ver o relatório técnico</a>
+    </p>
     ${botoes(`${p.loja}${e.pagina}#desencalha-erro=${e.id}`, ehOUltimo)}
   </section>`;
 }

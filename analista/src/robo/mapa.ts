@@ -18,6 +18,7 @@ export const mapa = {
     p.getByRole("link", { name: /^Carrinho \([1-9]\d*\)$/ }),
   linkDoProduto: (p: Page, slug: string) =>
     p.locator(`main a[href="/produto/${slug}"]`).first(),
+  produtosDaLista: (p: Page) => p.locator('main a[href^="/produto/"]'),
   campoDeCep: (p: Page) => p.getByLabel("CEP de entrega"),
   calcularFrete: (p: Page) => p.getByRole("button", { name: "Calcular" }),
   irParaPagamento: (p: Page) =>

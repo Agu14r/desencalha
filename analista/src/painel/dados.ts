@@ -8,7 +8,14 @@ import {
   NOME_DO_ERRO,
 } from "../plano/textos.ts";
 import { capaDoVideo } from "../robo/execucao.ts";
-import type { Etapa, Gravidade } from "../robo/tipos.ts";
+import { REGRAS } from "../regras.ts";
+import type {
+  Ambiente,
+  Etapa,
+  Gravidade,
+  Tecnico,
+  Tela,
+} from "../robo/tipos.ts";
 import { contarDiasParado, taxaDeCarrinho } from "../vendas/analise.ts";
 import type { Diagnostico } from "../vendas/diagnostico.ts";
 import type { NumerosDoDia } from "../vendas/carregar.ts";
@@ -66,12 +73,16 @@ export interface ErroDoPainel {
   instavel: boolean;
   descricao: string;
   pagina: string;
-  telas: string[];
+  telas: Tela[];
   /** Onde o problema está na página, para o pop-up marcar. */
   alvo: string | null;
   foto: string;
   /** Só os erros que impedem a compra têm vídeo. */
   video: string | null;
+  /** Em quantas das tentativas ele apareceu. */
+  vezes: number;
+  tentativas: number;
+  tecnico: Tecnico;
 }
 
 export interface AcaoDoPainel {
@@ -109,6 +120,7 @@ export interface Painel extends Resumo {
   /** O dia seguinte ao último com números. */
   hoje: string;
   paginasTestadas: number;
+  ambiente: Ambiente;
   inconclusos: string[];
   produtos: ProdutoDoPainel[];
   listaDeErros: ErroDoPainel[];
@@ -162,6 +174,7 @@ export function montarPainel(
     graves: erros.filter((e) => e.gravidade === "grave").length,
     erros: erros.length,
     paginasTestadas: robo.paginasTestadas,
+    ambiente: robo.ambiente,
     inconclusos: robo.inconclusos,
     produtos: produtos.map((p) =>
       montarProduto(p, hoje, diagnosticoDe.get(p.slug), diasDe(p.slug)),
@@ -179,6 +192,9 @@ export function montarPainel(
       alvo: erro.alvo ?? null,
       foto: `provas/${capaDoVideo(erro.prova)}`,
       video: erro.prova.endsWith(".webm") ? `provas/${erro.prova}` : null,
+      vezes: erro.vezes,
+      tentativas: REGRAS.robo.tentativas,
+      tecnico: erro.tecnico,
     })),
     plano: plano.map((acao) => {
       const { erro, diagnostico } = acao.origem;

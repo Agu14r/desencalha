@@ -233,7 +233,9 @@ describe("diagnosticar", () => {
     gravidade: "grave",
     situacao: "confirmado",
     telas: ["computador"],
+    vezes: 3,
     prova: "",
+    tecnico: { passos: [], esperado: "", aconteceu: "", dados: [] },
     ...mudancas,
   });
   const causa = (erros: ErroEncontrado[]) => {
