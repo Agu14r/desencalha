@@ -17,6 +17,18 @@ Donos de lojas virtuais pequenas têm produtos que não vendem e não sabem por 
 
 O MVP usa uma loja falsa, com dados inventados.
 
+## Rodando localmente
+
+Pré-requisito: [Docker](https://www.docker.com/) instalado.
+
+```bash
+cp .env.example .env
+docker compose up -d
+```
+
+- Banco PostgreSQL em `localhost:5432`
+- Caixa de e-mails do Mailpit em [http://localhost:8025](http://localhost:8025)
+
 ## Documentação
 
 - [Visão do produto](docs/01-visao.md)
