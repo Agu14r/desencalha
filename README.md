@@ -35,7 +35,8 @@ docker compose up -d
 - [Requisitos do MVP](docs/02-requisitos.md)
 - [Regras de negócio](docs/03-regras-de-negocio.md)
 - [Arquitetura e dados](docs/04-arquitetura.md)
+- [Plano de sprints](docs/05-plano-de-sprints.md)
 
 ## Status
 
-Em fase de documentação.
+Documentação concluída. Em desenvolvimento: Sprint 1 (fundação).
