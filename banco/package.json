@@ -6,7 +6,8 @@
   "scripts": {
     "tipos": "prisma generate && tsc",
     "gerar": "prisma generate",
-    "criar": "prisma migrate deploy"
+    "criar": "prisma generate && prisma migrate deploy && npm run semear",
+    "semear": "node --env-file-if-exists=../.env src/semear.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",

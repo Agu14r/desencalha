@@ -18,7 +18,7 @@
     "lint": "eslint . --max-warnings 0",
     "formatar": "prettier --write .",
     "formato": "prettier --check .",
-    "testes": "vitest run",
+    "testes": "node testes.mjs run",
     "banco:subir": "docker compose up -d --wait db",
     "banco:criar": "npm run criar --workspace banco"
   },
