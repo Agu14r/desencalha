@@ -55,6 +55,12 @@ export function escreverRelatorio(dados: DadosDaAnalise): string {
               testou ${contar(robo.paginasTestadas, "página", "páginas")}, no
               computador e no celular, sem concluir nenhuma compra.
             </p>
+            <p class="suave">
+              Exemplo com uma loja falsa e números inventados.
+              <a href="https://github.com/Agu14r/desencalha"
+                >Conheça o projeto</a
+              >.
+            </p>
           </header>
 
           <section>
