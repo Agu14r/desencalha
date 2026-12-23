@@ -63,3 +63,36 @@ export async function buscarCategoria(slug: string, pagina: number) {
 export type ProdutoDoCartao = Awaited<
   ReturnType<typeof listarNovidades>
 >[number];
+
+/** Devolve `null` se o produto não existir. */
+export async function buscarProduto(slug: string) {
+  await connection();
+  const produto = await abrirBanco().produto.findUnique({
+    where: { slug },
+    select: {
+      nome: true,
+      descricao: true,
+      precoCentavos: true,
+      tabelaMedidas: true,
+      categoria: { select: { nome: true, slug: true } },
+      fotos: { select: { endereco: true }, orderBy: { ordem: "asc" } },
+      variacoes: {
+        select: { id: true, tamanho: true, estoque: true },
+        orderBy: { id: "asc" },
+      },
+    },
+  });
+  if (!produto) return null;
+
+  const { fotos, variacoes, ...dados } = produto;
+  return {
+    ...dados,
+    fotos: fotos.map((foto) => foto.endereco),
+    // O cliente vê se há estoque, mas não quantas peças.
+    tamanhos: variacoes.map(({ id, tamanho, estoque }) => ({
+      id,
+      nome: tamanho,
+      disponivel: estoque > 0,
+    })),
+  };
+}

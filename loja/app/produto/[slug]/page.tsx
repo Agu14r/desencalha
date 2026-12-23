@@ -1,0 +1,53 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { cache } from "react";
+import { EscolhaDeTamanho } from "@/componentes/escolha-de-tamanho";
+import { GaleriaDeFotos } from "@/componentes/galeria-de-fotos";
+import { TabelaDeMedidas } from "@/componentes/tabela-de-medidas";
+import { buscarProduto } from "@/lib/consultas";
+import { formatarPreco } from "@/lib/formatos";
+
+type Props = PageProps<"/produto/[slug]">;
+
+// O título e a página precisam dos mesmos dados: cache() busca uma vez só.
+const buscarUmaVez = cache(buscarProduto);
+
+async function carregar({ params }: Props) {
+  const produto = await buscarUmaVez((await params).slug);
+  if (!produto) notFound();
+  return produto;
+}
+
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const { nome, descricao } = await carregar(props);
+  return { title: nome, description: descricao };
+}
+
+export default async function PaginaDoProduto(props: Props) {
+  const produto = await carregar(props);
+  const esgotado = produto.tamanhos.every((t) => !t.disponivel);
+  const temTamanhos = produto.tamanhos.length > 1;
+
+  return (
+    <article className="produto">
+      <GaleriaDeFotos nome={produto.nome} fotos={produto.fotos} />
+      <div className="produto-dados">
+        <Link
+          href={`/categoria/${produto.categoria.slug}`}
+          className="produto-categoria"
+        >
+          {produto.categoria.nome}
+        </Link>
+        <h1>{produto.nome}</h1>
+        <p className="produto-preco">{formatarPreco(produto.precoCentavos)}</p>
+        <p>{produto.descricao}</p>
+        {temTamanhos && <EscolhaDeTamanho tamanhos={produto.tamanhos} />}
+        {esgotado && <p className="aviso">Este produto está esgotado.</p>}
+        {produto.tabelaMedidas && (
+          <TabelaDeMedidas texto={produto.tabelaMedidas} />
+        )}
+      </div>
+    </article>
+  );
+}
