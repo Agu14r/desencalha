@@ -1009,12 +1009,14 @@ button { cursor: pointer; }
 p, h2, h3, ul, dl, dd, figure { margin: 0; padding: 0; }
 ul { list-style: none; }
 svg { display: block; }
-.espiar { position: relative; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: #ffffffb3; transition: background 0.2s, scale 0.2s; }
-.espiar svg { width: 27px; overflow: visible; filter: grayscale(1); opacity: 0.5; transition: filter 0.2s, opacity 0.2s; }
+.espiar { position: relative; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: #ffffffb3; transition: background 0.2s, scale 0.2s; }
+/* O desenho é pequeno, mas o dedo tem 44px para acertar. */
+.espiar::before { content: ""; position: absolute; inset: -7px; }
+.espiar svg { width: 19px; overflow: visible; filter: grayscale(1); opacity: 0.5; transition: filter 0.2s, opacity 0.2s; }
 .espiar .onda { display: none; }
 .espiar:hover, .espiar:focus-visible, .espiar.aberto { background: #fff; scale: 1.08; }
 .espiar:hover svg, .espiar:focus-visible svg, .espiar.aberto svg { filter: none; opacity: 1; }
-.espiar.alerta::after { content: ""; position: absolute; top: 1px; right: 1px; width: 11px; height: 11px; border: 2px solid #fff; border-radius: 50%; background: #c92d1c; }
+.espiar.alerta::after { content: ""; position: absolute; top: -1px; right: -1px; width: 10px; height: 10px; border: 2px solid #fff; border-radius: 50%; background: #c92d1c; }
 .ficha { position: absolute; inset: auto; width: min(304px, calc(100vw - 1.5rem)); max-height: calc(100dvh - 1.5rem); margin: 0; padding: 14px 16px 16px; border: 0; border-radius: 20px; overflow: auto; overscroll-behavior: contain; background: #fff; color: #0f2a3d; font: 16px/1.4 Figtree, "Segoe UI", sans-serif; text-align: left; box-shadow: 0 14px 40px #0f2a3d59; }
 .ficha::backdrop { background: #0f2a3d00; transition: background 0.3s; }
 .topo { display: flex; align-items: center; gap: 12px; }
@@ -1504,7 +1506,7 @@ thead th { color: #4c6371; font-size: 0.85rem; }
     }
     const altura = /** @type {HTMLElement} */ (foto).offsetHeight;
     elemento.style.left = `${x + 8}px`;
-    elemento.style.top = `${y + altura - 44 - 8}px`;
+    elemento.style.top = `${y + altura - 30 - 8}px`;
   }
 
   /** As fotos dos produtos na página: as dos links e a grande, da página dele. */
