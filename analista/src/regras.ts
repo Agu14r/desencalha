@@ -1,3 +1,5 @@
+import { availableParallelism } from "node:os";
+
 /**
  * Todos os números que o analista usa para decidir. A explicação de cada um
  * está em docs/03-regras-de-negocio.md.
@@ -12,7 +14,11 @@ export const REGRAS = {
     lentidaoEmMilissegundos: 4000,
     /** Quanto o robô espera algo aparecer antes de dizer que falhou. */
     esperaEmMilissegundos: 10_000,
-    testesAoMesmoTempo: 4,
+    /** Metade do processador, sem ocupar o computador inteiro. */
+    testesAoMesmoTempo: Math.min(
+      Math.max(Math.floor(availableParallelism() / 2), 4),
+      6,
+    ),
     /** Trava de segurança, para o robô não navegar para sempre. */
     maximoDePaginas: 300,
   },

@@ -12,6 +12,7 @@
     "analista"
   ],
   "scripts": {
+    "abrir": "npm run build && node dev.mjs --pronta",
     "dev": "node dev.mjs",
     "build": "npm run gerar --workspace banco && npm run build --workspace loja",
     "tipos": "npm run tipos --workspaces",

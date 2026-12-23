@@ -1,5 +1,6 @@
 // O que o robô sabe testar. Cada função faz o que um cliente faria e registra o
 // que der errado.
+import { setTimeout as esperar } from "node:timers/promises";
 import type { Page } from "playwright";
 import { REGRAS } from "../regras.ts";
 import { apareceu, type Execucao, type Teste } from "./execucao.ts";
@@ -72,6 +73,8 @@ export async function inspecionar(
   const vista = { caminho, status, titulo: "", links: [] };
   // Quem conta que uma página não abre é o link que levou até ela.
   if (status >= 400) return vista;
+  // Um erro pode demorar um pouco para aparecer. O resto é conferido enquanto isso.
+  const espera = esperar(300);
 
   const produto = slugDoProduto(caminho);
   const comum = { pagina: caminho, produto };
@@ -125,7 +128,7 @@ export async function inspecionar(
     }
   }
 
-  await pagina.waitForTimeout(300);
+  await espera;
   for (const mensagem of new Set(errosDeCodigo)) {
     await execucao.registrar({
       ...comum,
@@ -142,17 +145,25 @@ export async function inspecionar(
   };
 }
 
-export const testeDePagina = (caminho: string, tela: Tela): Teste => ({
+export const testeDePagina = (
+  caminho: string,
+  tela: Tela,
+  aoOlhar: (vista: PaginaVista) => void = () => {},
+): Teste => ({
   nome: `página ${caminho} no ${tela}`,
+  fazendo: `Olhando no ${tela}`,
+  produto: slugDoProduto(caminho),
   tela,
   executar: async (execucao) => {
-    await inspecionar(execucao, caminho);
+    aoOlhar(await inspecionar(execucao, caminho));
   },
 });
 
 /** Clica no link e vê se a página do outro lado abre. */
 export const testeDeLink = (origem: string, link: Link): Teste => ({
   nome: `link "${link.texto}" em ${origem}`,
+  fazendo: "Seguindo um link",
+  produto: slugDoProduto(link.caminho),
   tela: "computador",
   executar: async (execucao) => {
     const { pagina } = execucao;
@@ -177,13 +188,16 @@ export const testeDeLink = (origem: string, link: Link): Teste => ({
 /** Digita o nome exato do produto na busca e vê se ele aparece. */
 export const testeDeBusca = (slug: string, nome: string): Teste => ({
   nome: `busca por "${nome}"`,
+  fazendo: "Procurando na busca",
+  produto: slug,
   tela: "computador",
+  semFotos: true,
   executar: async (execucao) => {
     const { pagina } = execucao;
-    await execucao.abrir("/");
+    await execucao.abrir(mapa.caminhoDaBusca);
     await mapa.busca(pagina).fill(nome);
     await mapa.busca(pagina).press("Enter");
-    await pagina.waitForURL("**/busca?*");
+    await pagina.waitForURL(`**${mapa.caminhoDaBusca}?*`);
     await mapa.titulo(pagina).filter({ hasText: nome }).waitFor();
     if (await mapa.linkDoProduto(pagina, slug).isVisible()) return;
     await execucao.registrar({
@@ -196,14 +210,25 @@ export const testeDeBusca = (slug: string, nome: string): Teste => ({
   },
 });
 
-/** Faz o caminho da compra e para na tela de pagamento. */
-export const testeDeCompra = (slug: string, tela: Tela): Teste => ({
-  nome: `compra de ${slug} no ${tela}`,
+/**
+ * Olha a página do produto, faz o caminho da compra e para na tela de pagamento.
+ * `aoOlhar` recebe a página antes de a compra começar.
+ */
+export const testeDeProduto = (
+  slug: string,
+  tela: Tela,
+  aoOlhar: (vista: PaginaVista) => void = () => {},
+): Teste => ({
+  nome: `produto ${slug} no ${tela}`,
+  fazendo: `Comprando no ${tela}`,
+  produto: slug,
   tela,
   executar: async (execucao) => {
     const { pagina } = execucao;
     const caminho = `/produto/${slug}`;
-    await execucao.abrir(caminho);
+    const vista = await inspecionar(execucao, caminho);
+    aoOlhar(vista);
+    if (vista.status >= 400) return;
 
     const botao = mapa.botaoDeComprar(pagina);
     if ((await botao.count()) === 0) {

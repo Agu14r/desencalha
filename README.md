@@ -60,12 +60,14 @@ Para o robô ter o que encontrar, abra o arquivo `.env` e troque a última linha
 Abra tudo e deixe este terminal aberto:
 
 ```bash
-npm run dev
+npm run abrir
 ```
 
-Entre em **http://localhost:4000/abrir**. A loja abre com o robô no canto da tela. Clique em **Testar a loja**: leva de um a dois minutos.
+Entre em **http://localhost:4000/abrir**. A loja abre com o robô no canto da tela. Clique em **Testar a loja**: leva cerca de meio minuto.
 
 Quem entra direto em http://localhost:3000, em outro navegador, vê a loja como um cliente, sem o robô.
+
+Para mexer no código, use `npm run dev`: as mudanças aparecem na hora, mas a loja e os testes ficam mais lentos.
 
 Para rodar a análise sem o pop-up, com a loja aberta, use `npm run analisar`.
 

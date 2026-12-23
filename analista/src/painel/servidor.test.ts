@@ -6,10 +6,19 @@ import { join } from "node:path";
 import type { PrismaClient } from "@desencalha/banco";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import type { analisar } from "../analisar.ts";
+import type { Andamento } from "../robo/tipos.ts";
 import { criarServidor, lerChave } from "./servidor.ts";
 
 const LOJA = "http://localhost:3000";
 const CHAVE = "chave-de-teste";
+const ANDAMENTO: Andamento = {
+  etapa: "testando",
+  feitos: 3,
+  total: 9,
+  segundos: 4,
+  agora: { produto: "vestido-azul", fazendo: "Comprando no celular" },
+  produtos: { "vestido-azul": "testando" },
+};
 const PASTA = "2026-12-23-05-10-54-analise-4";
 
 let pasta: string;
@@ -22,7 +31,7 @@ const banco = {} as PrismaClient;
 
 const analiseDeMentira = (({ aoAvancar }) => {
   comecou++;
-  aoAvancar?.({ etapa: "testando", feitos: 3, total: 9 });
+  aoAvancar?.(ANDAMENTO);
   return new Promise<never>((_, falhar) => {
     terminar = (erro = new Error("Fim")) => falhar(erro);
   });
@@ -114,7 +123,7 @@ test("testa uma vez por vez, mostra o andamento e conta se falhou", async () => 
   expect((await pedir("/api/analises", "POST")).status).toBe(409);
   expect(comecou).toBe(1);
   const durante = await (await pedir("/api/estado")).json();
-  expect(durante.andamento).toEqual({ etapa: "testando", feitos: 3, total: 9 });
+  expect(durante.andamento).toEqual(ANDAMENTO);
 
   terminar(new Error("A loja não respondeu"));
   await new Promise((ok) => setTimeout(ok, 10));

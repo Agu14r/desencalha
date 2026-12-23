@@ -169,15 +169,35 @@ h3 { margin: 20px 0 2px; font-size: 1.05rem; font-weight: 800; }
 .linhas div { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 12px; padding: 12px 0 10px; border-bottom: 1px solid #d5dfe3; }
 .linhas dd:nth-of-type(1) { font-size: 1.7rem; font-weight: 800; line-height: 1; }
 .linhas dd:nth-of-type(2) { grid-column: 1 / -1; color: #4c6371; }
-.barra { height: 14px; margin: 14px 0 8px; background: #d9eef2; }
-.barra i { display: block; height: 100%; background: #1c7690; transition: width 0.4s; }
-.etapas { margin-top: 18px; }
-.etapas li { padding: 9px 0; border-bottom: 1px solid #d5dfe3; color: #4c6371; }
-.etapas .agora { color: #0f2a3d; font-weight: 700; }
+.fora { visibility: hidden; }
+.voo { position: fixed; z-index: 2147483001; top: 0; left: 0; width: 84px; offset-rotate: 0deg; pointer-events: none; filter: drop-shadow(0 6px 8px #0f2a3d55); }
+.voo .onda { display: none; }
+.voo .robo { position: relative; }
+.voo i { position: absolute; top: 60%; left: 50%; width: 300px; height: 230px; margin-left: -150px; background: linear-gradient(#ffd24ab3, #ffd24a1a 85%, transparent); clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%); }
+.cena { display: grid; grid-template-columns: 132px 1fr; align-items: center; gap: 14px; height: 116px; }
+.cena .titulo { margin: 0; }
+.aparelho { justify-self: center; width: 126px; height: 88px; overflow: hidden; border: 5px solid #0f2a3d; border-bottom-width: 9px; border-radius: 9px; background: #d9eef2; transition: width 0.35s, height 0.35s, border-radius 0.35s; }
+.aparelho.celular { width: 66px; height: 112px; border-width: 5px 4px 9px; border-radius: 14px; }
+.aparelho img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; }
+.aparelho img:not([src]) { visibility: hidden; }
+.barra { height: 18px; margin-top: 14px; overflow: hidden; border-radius: 18px; background: #d9eef2; }
+.barra i { position: relative; display: block; min-width: 18px; height: 100%; border-radius: 18px; background: #1c7690; transition: width 0.6s ease-out; }
+.barra i::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(100deg, transparent 30%, #ffffff59 50%, transparent 70%) 0 0 / 220px 100%; animation: brilhar 1.6s linear infinite; }
+.falta { display: flex; justify-content: space-between; margin: 6px 0 16px; }
+.prontos { font-weight: 700; }
+.vitrine { display: grid; grid-template-columns: repeat(7, 1fr); gap: 7px; margin: 8px 0 14px; padding: 0; list-style: none; }
+.vitrine li { position: relative; aspect-ratio: 1; border-radius: 9px; background: #d9eef2; transition: transform 0.3s; }
+.vitrine img { display: block; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; object-position: 50% 25%; opacity: 0.35; transition: opacity 0.4s; }
+.vitrine .testando { box-shadow: 0 0 0 3px #ffd24a; transform: scale(1.06); }
+.vitrine .visto img, .vitrine .testando img, .vitrine .certo img, .vitrine .erro img { opacity: 1; }
+.vitrine .certo::after, .vitrine .erro::after { content: "✓"; position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center; width: 20px; height: 20px; border: 2px solid #fff; border-radius: 50%; background: #1c7690; color: #fff; font-size: 0.7rem; font-weight: 800; line-height: 1; animation: surgir 0.35s ease-out; }
+.vitrine .erro::after { content: "!"; background: #c92d1c; }
+.feliz .corpo { animation: pular 0.6s ease-out 3; }
+@keyframes brilhar { to { background-position: 220px 0; } }
+@keyframes surgir { from { transform: scale(0); } 70% { transform: scale(1.25); } }
+@keyframes pular { 40% { transform: translateY(-14px) rotate(-6deg); } }
 .aviso { margin-bottom: 14px; padding: 10px 12px 8px; background: #d9eef2; }
 .aviso.ruim { background: #fbe1dc; }
-.barra i.sem-fim { width: 30%; animation: ir 1.4s ease-in-out infinite alternate; }
-@keyframes ir { to { transform: translateX(233%); } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 @media print { .tudo { display: none; } }
 @media (max-height: 560px) { .foto { height: 150px; } }
@@ -204,12 +224,6 @@ h3 { margin: 20px 0 2px; font-size: 1.05rem; font-weight: 800; }
     medio: "Atrapalha a compra",
     leve: "Não atrapalha a compra",
   };
-  const ETAPAS = /** @type {const} */ ({
-    percorrendo: "Abrindo todas as páginas",
-    testando: "Fazendo compras de mentira",
-    confirmando: "Conferindo o que falhou",
-  });
-
   const paginaCompleta = (/** @type {string} */ lugar = "") => pasta + lugar;
   /** O caminho da página atual, sem o prefixo do exemplo publicado. */
   const caminhoAtual = () =>
@@ -588,42 +602,176 @@ h3 { margin: 20px 0 2px; font-size: 1.05rem; font-weight: 800; }
     ];
   }
 
-  /** @param {Andamento} a */
-  function verAndamento(a) {
-    const nomes = /** @type {(keyof typeof ETAPAS)[]} */ (Object.keys(ETAPAS));
-    const barra = cria("i", a.total === null ? { class: "sem-fim" } : {});
-    if (a.total !== null) {
-      barra.style.width = `${(a.feitos / Math.max(a.total, 1)) * 100}%`;
+  // O teste
+
+  /** Quanto falta, pela velocidade até aqui. */
+  function dizerQuantoFalta(
+    /** @type {Andamento} */ a,
+    /** @type {number} */ parte,
+  ) {
+    if (a.etapa === "confirmando") return "Conferindo o que falhou";
+    if (parte < 0.15) return "Conhecendo a loja";
+    const segundos = (a.segundos * (1 - parte)) / parte;
+    if (segundos <= 5) return "Quase lá";
+    return `Faltam uns ${Math.ceil(segundos / 5) * 5} segundos`;
+  }
+
+  /** De 0 a 1. Enquanto ele acha as páginas, vale a conta do último teste. */
+  function medirAndamento(/** @type {Andamento} */ a) {
+    const produtos = dados?.produtos.length ?? 0;
+    const paginas = dados?.paginasTestadas ?? 0;
+    const total = a.total ?? produtos * 3 + (paginas - produtos) * 2;
+    // Só chega ao fim quando o resultado aparece.
+    return total > 0 ? Math.min(a.feitos / total, 0.97) : 0;
+  }
+
+  /**
+   * A janela durante o teste. Ela é criada uma vez e só muda o que mudou, para
+   * as fotos não piscarem.
+   */
+  function criarTeste() {
+    const foto = /** @type {HTMLImageElement} */ (cria("img", { alt: "" }));
+    foto.addEventListener("error", () => foto.removeAttribute("src"));
+    const aparelho = cria("div", { class: "aparelho" }, foto);
+    const fazendo = cria("p", { class: "titulo" }, "Abrindo a loja");
+    const lugar = cria("p", { class: "suave" });
+    const agua = cria("i");
+    const falta = cria("span");
+    const parteFeita = cria("b");
+    const prontos = cria("p", { class: "prontos" });
+    const vitrine = (dados?.produtos ?? []).map((p) => ({
+      ...p,
+      item: cria(
+        "li",
+        { title: p.nome },
+        p.foto && cria("img", { src: base + p.foto, alt: "" }),
+      ),
+    }));
+    let trocouEm = 0;
+
+    /** @param {Andamento} a */
+    function atualizar(a) {
+      const parte = medirAndamento(a);
+      agua.style.width = `${parte * 100}%`;
+      parteFeita.textContent = `${Math.round(parte * 100)}%`;
+      falta.textContent = dizerQuantoFalta(a, parte);
+
+      // Ele faz vários testes ao mesmo tempo. Mostra um por vez, com calma.
+      if (a.agora && Date.now() - trocouEm > 1100) {
+        trocouEm = Date.now();
+        const { agora } = a;
+        const produto = vitrine.find((p) => p.slug === agora.produto);
+        fazendo.textContent = agora.fazendo;
+        lugar.textContent = produto?.nome ?? "Páginas da loja";
+        aparelho.classList.toggle("celular", agora.fazendo.endsWith("celular"));
+        const endereco = produto?.foto ? base + produto.foto : "";
+        if (!endereco) foto.removeAttribute("src");
+        else if (foto.getAttribute("src") !== endereco) foto.src = endereco;
+      }
+
+      for (const { slug, item } of vitrine) {
+        item.className = a.produtos[slug] ?? "";
+      }
+      const testados = vitrine.filter(({ slug }) =>
+        ["certo", "erro"].includes(a.produtos[slug] ?? ""),
+      ).length;
+      prontos.textContent = `${testados} de ${contar(vitrine.length, "produto testado", "produtos testados")}`;
     }
-    return [
-      cria("p", { class: "titulo" }, ETAPAS[a.etapa]),
-      cria("div", { class: "barra" }, barra),
+
+    const elemento = cria(
+      "div",
+      { class: "teste" },
+      cria("div", { class: "cena" }, aparelho, cria("div", {}, fazendo, lugar)),
+      cria("div", { class: "barra", "aria-hidden": "true" }, agua),
+      cria("p", { class: "falta" }, falta, parteFeita),
+      vitrine.length > 0 && prontos,
+      vitrine.length > 0 &&
+        cria(
+          "ul",
+          { class: "vitrine", "aria-hidden": "true" },
+          ...vitrine.map((p) => p.item),
+        ),
       cria(
         "p",
         { class: "suave" },
-        a.total === null
-          ? `${contar(a.feitos, "página aberta", "páginas abertas")}`
-          : `${a.feitos} de ${a.total}`,
+        "Nenhum pedido é criado: eu paro antes de pagar. Pode fechar esta janela, que eu continuo.",
       ),
-      cria(
-        "ol",
-        { class: "etapas" },
-        ...nomes.map((nome) =>
-          cria(
-            "li",
-            { class: nome === a.etapa && "agora" },
-            nomes.indexOf(nome) < nomes.indexOf(a.etapa)
-              ? `${ETAPAS[nome]}: pronto`
-              : ETAPAS[nome],
-          ),
-        ),
-      ),
-      cria(
-        "p",
-        { class: "suave", style: "margin-top:14px" },
-        "Paro antes do pagamento, então nenhum pedido é criado. Você pode fechar esta janela.",
-      ),
-    ];
+    );
+    return { elemento, atualizar };
+  }
+
+  /** @type {ReturnType<typeof criarTeste> | null} */
+  let teste = null;
+
+  /**
+   * O robô dá uma volta pela página com a lanterna acesa e volta para o canto.
+   * O teste já começou: o passeio só mostra o que ele está fazendo.
+   */
+  async function passear() {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const largura = innerWidth;
+    const altura = innerHeight;
+    const saida = tudo.querySelector(".robo")?.getBoundingClientRect();
+    const casa = `${largura - 58} ${altura - 48}`;
+    const inicio = saida
+      ? `${saida.x + saida.width / 2} ${saida.y + saida.height / 2}`
+      : casa;
+    const ponto = (/** @type {number} */ a, /** @type {number} */ b) =>
+      `${Math.round(largura * a)} ${Math.round(altura * b)}`;
+    // Três passadas, de um lado ao outro, descendo a tela.
+    const caminho = [
+      `M${inicio}`,
+      `C${ponto(0.75, 0.12)} ${ponto(0.4, 0.12)} ${ponto(0.18, 0.16)}`,
+      `C${ponto(0.05, 0.2)} ${ponto(0.05, 0.36)} ${ponto(0.2, 0.38)}`,
+      `C${ponto(0.4, 0.42)} ${ponto(0.6, 0.34)} ${ponto(0.8, 0.38)}`,
+      `C${ponto(0.94, 0.42)} ${ponto(0.94, 0.58)} ${ponto(0.8, 0.62)}`,
+      `C${ponto(0.55, 0.68)} ${ponto(0.35, 0.6)} ${ponto(0.18, 0.68)}`,
+      `C${ponto(0.06, 0.76)} ${ponto(0.4, 0.92)} ${casa}`,
+    ].join(" ");
+
+    const voo = cria("div", { class: "voo testando" }, cria("i"), robo());
+    voo.style.offsetPath = `path("${caminho}")`;
+    sombra.append(voo);
+    tudo.classList.add("fora");
+    tela.aberto = false;
+    desenhar();
+
+    const animacao = voo.animate(
+      [
+        { offsetDistance: "0%", offsetRotate: "0deg" },
+        { offsetDistance: "18%", offsetRotate: "-14deg" },
+        { offsetDistance: "42%", offsetRotate: "12deg" },
+        { offsetDistance: "70%", offsetRotate: "-12deg" },
+        { offsetDistance: "90%", offsetRotate: "10deg" },
+        { offsetDistance: "100%", offsetRotate: "0deg" },
+      ],
+      { duration: 3800, easing: "cubic-bezier(0.45, 0, 0.3, 1)", fill: "both" },
+    );
+    /** @type {Set<Element>} */
+    const vistos = new Set();
+    const olhar = () => {
+      if (animacao.playState !== "running") return;
+      const { x: esquerda, y: topo, width } = voo.getBoundingClientRect();
+      const alvo = document
+        .elementsFromPoint(esquerda + width / 2, topo + 150)
+        .find((e) => e.matches("img, a, button, input, h1, h2, p"));
+      if (alvo && !vistos.has(alvo)) {
+        vistos.add(alvo);
+        alvo.animate(
+          [
+            { outline: "3px solid #ffd24a", outlineOffset: "2px" },
+            { outline: "3px solid #ffd24a00", outlineOffset: "10px" },
+          ],
+          { duration: 900, easing: "ease-out" },
+        );
+      }
+      requestAnimationFrame(olhar);
+    };
+    requestAnimationFrame(olhar);
+    await animacao.finished.catch(() => {});
+    voo.remove();
+    tudo.classList.remove("fora");
+    abrir(true);
   }
 
   function verMeio() {
@@ -638,7 +786,11 @@ h3 { margin: 20px 0 2px; font-size: 1.05rem; font-weight: 800; }
       ];
     }
     if (carregando) return [cria("p", { class: "suave" }, "Carregando.")];
-    if (estado.andamento) return verAndamento(estado.andamento);
+    if (estado.andamento) {
+      teste = criarTeste();
+      teste.atualizar(estado.andamento);
+      return [teste.elemento];
+    }
     const falha =
       estado.falha &&
       cria(
@@ -653,7 +805,7 @@ h3 { margin: 20px 0 2px; font-size: 1.05rem; font-weight: 800; }
         cria(
           "p",
           {},
-          "Eu navego como um cliente, no computador e no celular, e comparo os produtos parados com os que vendem. Leva cerca de um minuto.",
+          "Eu navego como um cliente, no computador e no celular, e comparo os produtos parados com os que vendem. Leva menos de um minuto.",
         ),
       ];
     }
@@ -682,6 +834,14 @@ h3 { margin: 20px 0 2px; font-size: 1.05rem; font-weight: 800; }
     }
     const testando = estado.andamento !== null;
     tudo.classList.toggle("testando", testando);
+    tudo.classList.toggle("feliz", acabouDeTestar);
+    if (testando && !problema && teste?.elemento.isConnected) {
+      if (tela.aberto && estado.andamento) {
+        teste.atualizar(estado.andamento);
+        return;
+      }
+    }
+    teste = null;
     if (!tela.aberto) {
       tudo.replaceChildren(
         cria(
@@ -692,9 +852,14 @@ h3 { margin: 20px 0 2px; font-size: 1.05rem; font-weight: 800; }
             click: () => abrir(true),
           },
           robo(),
-          !!dados?.graves &&
-            !testando &&
-            cria("span", { class: "numero" }, dados.graves),
+          estado.andamento
+            ? cria(
+                "span",
+                { class: "numero" },
+                `${Math.round(medirAndamento(estado.andamento) * 100)}%`,
+              )
+            : !!dados?.graves &&
+                cria("span", { class: "numero" }, dados.graves),
         ),
       );
       return;
@@ -861,21 +1026,23 @@ h3 { margin: 20px 0 2px; font-size: 1.05rem; font-weight: 800; }
     } catch (erro) {
       problema =
         erro instanceof TypeError
-          ? 'O painel está desligado. Abra-o com "npm run dev".'
+          ? 'O painel está desligado. Abra-o com "npm run abrir".'
           : String(erro instanceof Error ? erro.message : erro);
     }
     carregando = false;
     desenhar();
-    if (estado.andamento && !problema) setTimeout(atualizar, 1000);
+    if (estado.andamento && !problema) setTimeout(atualizar, 500);
   }
 
   async function testar() {
+    let comecou = false;
     try {
-      await pedir("analises", "POST");
+      comecou = (await pedir("analises", "POST")).ok;
       estado.falha = null;
     } catch {
       // O atualizar() mostra o motivo.
     }
+    if (comecou) void passear();
     await atualizar();
   }
 

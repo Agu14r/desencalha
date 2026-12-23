@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { juntarFalhas, julgar } from "./confirmar.ts";
-import { emParalelo } from "./em-paralelo.ts";
 import type { Teste } from "./execucao.ts";
+import { Fila } from "./fila.ts";
 import { nomeDaProva } from "./index.ts";
 import { ehPrimeiraPaginaDeCategoria, slugDoProduto } from "./mapa.ts";
 import { validarEndereco } from "./seguranca.ts";
@@ -54,7 +54,13 @@ test("juntarFalhas transforma a mesma foto em três páginas em um erro só", ()
       pagina,
       produto,
     } satisfies Falha,
-    teste: { nome: pagina, tela, executar: async () => {} } satisfies Teste,
+    teste: {
+      nome: pagina,
+      fazendo: "",
+      produto,
+      tela,
+      executar: async () => {},
+    } satisfies Teste,
   });
   const juntas = juntarFalhas([
     vista("/categoria/tenis", null, "computador"),
@@ -67,17 +73,33 @@ test("juntarFalhas transforma a mesma foto em três páginas em um erro só", ()
   expect(juntas[0]?.telas).toEqual(["computador", "celular"]);
 });
 
-test("emParalelo respeita o limite e a ordem", async () => {
-  let agora = 0;
-  let maximo = 0;
-  const dobros = await emParalelo([1, 2, 3, 4, 5], 2, async (n) => {
-    maximo = Math.max(maximo, ++agora);
-    await new Promise((pronto) => setTimeout(pronto, 6 - n));
-    agora--;
-    return n * 2;
+describe("Fila", () => {
+  test("respeita o limite e devolve cada resultado", async () => {
+    const fila = new Fila(2);
+    let agora = 0;
+    let maximo = 0;
+    const dobrar = (n: number) => async () => {
+      maximo = Math.max(maximo, ++agora);
+      await new Promise((pronto) => setTimeout(pronto, 6 - n));
+      agora--;
+      return n * 2;
+    };
+    const dobros = [1, 2, 3, 4, 5].map((n) => fila.adicionar(dobrar(n)));
+    expect(await Promise.all(dobros)).toEqual([2, 4, 6, 8, 10]);
+    expect(maximo).toBe(2);
   });
-  expect(dobros).toEqual([2, 4, 6, 8, 10]);
-  expect(maximo).toBe(2);
+
+  test("uma tarefa pode passar na frente, e uma falha não trava a fila", async () => {
+    const fila = new Fila(1);
+    const ordem: string[] = [];
+    const anotar = (nome: string) => async () => void ordem.push(nome);
+    const ruim = fila.adicionar(() => Promise.reject(new Error("falhou")));
+    const depois = fila.adicionar(anotar("depois"));
+    const antes = fila.adicionar(anotar("antes"), { naFrente: true });
+    await expect(ruim).rejects.toThrow("falhou");
+    await Promise.all([antes, depois]);
+    expect(ordem).toEqual(["antes", "depois"]);
+  });
 });
 
 test("entende os endereços da loja", () => {

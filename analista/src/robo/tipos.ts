@@ -51,12 +51,21 @@ export interface ErroEncontrado extends Falha {
   prova: string;
 }
 
+/** "visto" é o que já teve um teste e ainda espera os outros. */
+export type SituacaoDoProduto = "testando" | "visto" | "certo" | "erro";
+
 /** O que o robô está fazendo agora. */
 export interface Andamento {
   etapa: "percorrendo" | "testando" | "confirmando";
   feitos: number;
   /** Vazio enquanto ele ainda descobre as páginas. */
   total: number | null;
+  /** Há quanto tempo o teste começou. */
+  segundos: number;
+  /** O último teste que começou. */
+  agora: { produto: string | null; fazendo: string } | null;
+  /** Como está cada produto que ele já achou. */
+  produtos: Record<string, SituacaoDoProduto>;
 }
 
 export interface Visibilidade {

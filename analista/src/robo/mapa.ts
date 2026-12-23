@@ -1,9 +1,10 @@
 // Onde ficam as coisas na loja. Para testar outra loja, é aqui que se mexe.
-import type { Page } from "playwright";
+import type { Page, Request } from "playwright";
 
 export const mapa = {
   caminhoDoPagamento: "/pagamento",
   caminhoDoCarrinho: "/carrinho",
+  caminhoDaBusca: "/busca",
   cepDeTeste: "01310-100",
 
   titulo: (p: Page) => p.getByRole("heading", { level: 1 }),
@@ -25,6 +26,13 @@ export const mapa = {
   finalizar: (p: Page) => p.getByRole("button", { name: "Finalizar pedido" }),
   busca: (p: Page) => p.getByRole("searchbox"),
 };
+
+/**
+ * O Next.js adianta páginas que o cliente talvez abra. O robô abre todas por
+ * conta própria, então isso só ocuparia a loja.
+ */
+export const ehPaginaAdiantada = (pedido: Request): boolean =>
+  "next-router-prefetch" in pedido.headers();
 
 /** "/produto/vestido-azul" vira "vestido-azul". */
 export const slugDoProduto = (caminho: string): string | null =>

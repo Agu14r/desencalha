@@ -1,3 +1,5 @@
+import { readdir, rename, rm } from "node:fs/promises";
+import { join } from "node:path";
 import { chromium, type Browser } from "playwright";
 import { REGRAS } from "../regras.ts";
 import {
@@ -6,14 +8,17 @@ import {
   type FalhaVista,
   type Suspeita,
 } from "./confirmar.ts";
-import { emParalelo } from "./em-paralelo.ts";
-import { tentar, type Teste } from "./execucao.ts";
+import { capaDoVideo, tentar, type Teste } from "./execucao.ts";
+import { Fila } from "./fila.ts";
 import { ehPrimeiraPaginaDeCategoria, slugDoProduto } from "./mapa.ts";
-import { ARGUMENTOS_DO_NAVEGADOR, validarEndereco } from "./seguranca.ts";
 import {
-  inspecionar,
+  ARGUMENTOS_DO_NAVEGADOR,
+  validarEndereco,
+  type Guardados,
+} from "./seguranca.ts";
+import {
   testeDeBusca,
-  testeDeCompra,
+  testeDeProduto,
   testeDeLink,
   testeDePagina,
   type Link,
@@ -25,6 +30,7 @@ import {
   type ErroEncontrado,
   type Falha,
   type ResultadoDoRobo,
+  type SituacaoDoProduto,
   type Visibilidade,
 } from "./tipos.ts";
 
@@ -45,6 +51,8 @@ export async function testarLoja(
   }
 }
 
+type Confirmacao = Omit<ErroEncontrado, "telas">;
+
 class Robo {
   readonly #navegador: Browser;
   readonly #loja: URL;
@@ -52,6 +60,25 @@ class Robo {
   readonly #aoAvancar: (andamento: Andamento) => void;
   readonly #vistas: FalhaVista[] = [];
   readonly #inconclusos = new Set<string>();
+  readonly #fila = new Fila(testesAoMesmoTempo);
+  readonly #paginas: PaginaVista[] = [];
+  readonly #conhecidos = new Set(["/"]);
+  readonly #testes: Promise<void>[] = [];
+  readonly #noComputador: Promise<void>[] = [];
+  #acabouNoComputador = false;
+  readonly #confirmacoes = new Map<string, Promise<Confirmacao | null>>();
+  readonly #guardados: Guardados = new Map();
+  readonly #inicio = performance.now();
+  /** Quantos testes de cada produto faltam e quantos estão rodando. */
+  readonly #contagens = new Map<string, { faltam: number; rodando: number }>();
+  #andamento: Andamento = {
+    etapa: "percorrendo",
+    feitos: 0,
+    total: null,
+    segundos: 0,
+    agora: null,
+    produtos: {},
+  };
 
   constructor(
     navegador: Browser,
@@ -65,116 +92,161 @@ class Robo {
     this.#aoAvancar = aoAvancar;
   }
 
+  /**
+   * As três etapas andam juntas: enquanto ele ainda acha páginas, já testa as
+   * que achou, e repete o que falhou enquanto o resto continua.
+   */
   async testar(): Promise<ResultadoDoRobo> {
-    const paginas = await this.#percorrer();
-    const abertas = paginas.filter((p) => p.status < 400);
-    const produtos = abertas.flatMap(({ caminho, titulo }) => {
-      const slug = slugDoProduto(caminho);
-      return slug ? [{ slug, titulo }] : [];
+    this.#avisar({});
+    await this.#visitar({ caminho: "/", texto: "" }, "/");
+    this.#avisar({
+      etapa: "testando",
+      total: this.#testes.length,
     });
+    await Promise.all(this.#noComputador);
+    this.#acabouNoComputador = true;
+    this.#confirmarProntas();
+    await Promise.all(this.#testes);
 
-    const testes = [
-      ...abertas.map((p) => testeDePagina(p.caminho, "celular")),
-      ...produtos.map((p) => testeDeBusca(p.slug, p.titulo)),
-      ...produtos.map((p) => testeDeCompra(p.slug, "computador")),
-      ...produtos.map((p) => testeDeCompra(p.slug, "celular")),
-    ];
-    const contarTeste = this.#contador("testando", testes.length);
-    await emParalelo(testes, testesAoMesmoTempo, async (teste) => {
-      await this.#rodar(teste);
-      contarTeste();
-    });
-
+    this.#avisar({ etapa: "confirmando" });
     const suspeitas = juntarFalhas(this.#vistas);
-    const contarSuspeita = this.#contador("confirmando", suspeitas.length);
-    const conferidas = await emParalelo(
-      suspeitas,
-      testesAoMesmoTempo,
-      async (suspeita) => {
-        const erro = await this.#confirmar(suspeita);
-        contarSuspeita();
-        return erro;
-      },
-    );
-    const erros = conferidas.filter((erro) => erro !== null);
+    const erros: ErroEncontrado[] = [];
+    for (const { falha, telas } of suspeitas) {
+      const erro = await this.#confirmacoes.get(falha.chave);
+      if (erro) erros.push({ ...erro, telas });
+    }
+
+    await this.#apagarRepeticoes();
+
+    const abertas = this.#paginas.filter((p) => p.status < 400);
     return {
       erros,
       inconclusos: [...this.#inconclusos],
-      paginasTestadas: paginas.length,
+      paginasTestadas: this.#paginas.length,
       visibilidade: medirVisibilidade(
         abertas,
-        produtos.map((p) => p.slug),
+        abertas.flatMap((p) => slugDoProduto(p.caminho) ?? []),
         erros,
       ),
     };
   }
 
-  /** Avisa que a etapa começou e devolve a função que conta cada item feito. */
-  #contador(etapa: Andamento["etapa"], total: number | null) {
-    let feitos = 0;
-    this.#aoAvancar({ etapa, feitos, total });
-    return () => this.#aoAvancar({ etapa, feitos: ++feitos, total });
+  async #apagarRepeticoes() {
+    const nomes = await readdir(this.#pastaDasProvas).catch(() => []);
+    for (const nome of nomes.filter((n) => n.startsWith("repeticao-"))) {
+      await rm(join(this.#pastaDasProvas, nome), { recursive: true });
+    }
   }
 
-  /** Começa na página inicial e segue todos os links, até não haver novos. */
-  async #percorrer(): Promise<PaginaVista[]> {
-    const vistas: PaginaVista[] = [];
-    const contarPagina = this.#contador("percorrendo", null);
-    const conhecidos = new Set(["/"]);
-    let proximos: { link: Link; origem: string }[] = [
-      { link: { caminho: "/", texto: "" }, origem: "/" },
-    ];
+  #avisar(novo: Partial<Andamento>) {
+    this.#andamento = {
+      ...this.#andamento,
+      ...novo,
+      segundos: Math.round((performance.now() - this.#inicio) / 1000),
+    };
+    this.#aoAvancar(this.#andamento);
+  }
 
-    while (proximos.length > 0) {
-      const lote = await emParalelo(
-        proximos,
-        testesAoMesmoTempo,
-        async ({ link, origem }) => {
-          let vista: PaginaVista | undefined;
-          const teste = testeDePagina(link.caminho, "computador");
-          await this.#rodar({
-            ...teste,
-            executar: async (execucao) => {
-              vista = await inspecionar(execucao, link.caminho);
-            },
-          });
-          if (vista && vista.status >= 400) {
-            await this.#rodar(testeDeLink(origem, link));
-          }
-          contarPagina();
-          return vista;
-        },
+  #marcarProduto(slug: string, situacao: SituacaoDoProduto) {
+    // Um erro continua à vista até o fim.
+    if (this.#andamento.produtos[slug] === "erro") return;
+    this.#avisar({
+      produtos: { ...this.#andamento.produtos, [slug]: situacao },
+    });
+  }
+
+  /** Põe um teste na fila e conta quando ele termina. */
+  async #enfileirar(teste: Teste, opcoes?: { naFrente: boolean }) {
+    const { produto, fazendo } = teste;
+    const contagem = produto ? this.#contagemDe(produto) : null;
+    if (contagem) contagem.faltam++;
+    await this.#fila.adicionar(async () => {
+      this.#avisar({ agora: { produto, fazendo } });
+      if (contagem) contagem.rodando++;
+      if (produto) this.#marcarProduto(produto, "testando");
+      await this.#rodar(teste);
+    }, opcoes);
+    this.#avisar({ feitos: this.#andamento.feitos + 1 });
+    if (!produto || !contagem) return;
+    contagem.rodando--;
+    contagem.faltam--;
+    if (contagem.faltam === 0) this.#marcarProduto(produto, "certo");
+    else if (contagem.rodando === 0) this.#marcarProduto(produto, "visto");
+  }
+
+  #contagemDe(produto: string) {
+    const contagem = this.#contagens.get(produto) ?? { faltam: 0, rodando: 0 };
+    this.#contagens.set(produto, contagem);
+    return contagem;
+  }
+
+  /** Abre a página, põe os testes dela na fila e segue os links novos. */
+  async #visitar(link: Link, origem: string): Promise<void> {
+    const vista = await this.#olhar(link.caminho);
+    if (link.caminho === "/" && vista?.status !== 200) {
+      throw new Error(
+        `A loja não respondeu em ${this.#loja.origin}. Abra-a com "npm run abrir" e tente de novo.`,
       );
-
-      const abertas = lote.filter((vista) => vista !== undefined);
-      if (vistas.length === 0 && abertas[0]?.status !== 200) {
-        throw new Error(
-          `A loja não respondeu em ${this.#loja.origin}. Abra-a com "npm run dev" e tente de novo.`,
-        );
-      }
-      vistas.push(...abertas);
-
-      proximos = [];
-      for (const { caminho: origem, links } of abertas) {
-        for (const link of links) {
-          if (conhecidos.has(link.caminho)) continue;
-          if (conhecidos.size >= maximoDePaginas) break;
-          conhecidos.add(link.caminho);
-          proximos.push({ link, origem });
-        }
-      }
     }
-    return vistas;
+    if (!vista) return;
+    this.#paginas.push(vista);
+    if (vista.status >= 400) {
+      this.#testes.push(this.#enfileirar(testeDeLink(origem, link)));
+      return;
+    }
+
+    const { caminho, titulo } = vista;
+    const slug = slugDoProduto(caminho);
+    const testes = slug
+      ? [testeDeProduto(slug, "celular"), testeDeBusca(slug, titulo)]
+      : [testeDePagina(caminho, "celular")];
+    this.#testes.push(...testes.map((teste) => this.#enfileirar(teste)));
+
+    const novos = vista.links.filter((novo) => {
+      if (this.#conhecidos.has(novo.caminho)) return false;
+      if (this.#conhecidos.size >= maximoDePaginas) return false;
+      this.#conhecidos.add(novo.caminho);
+      return true;
+    });
+    await Promise.all(novos.map((novo) => this.#visitar(novo, caminho)));
+  }
+
+  /**
+   * O que há em uma página, vista no computador. Em um produto, o teste segue
+   * para a compra, mas os links já ficam disponíveis.
+   */
+  #olhar(caminho: string): Promise<PaginaVista | undefined> {
+    return new Promise((pronto) => {
+      const slug = slugDoProduto(caminho);
+      const teste = slug
+        ? testeDeProduto(slug, "computador", pronto)
+        : testeDePagina(caminho, "computador", pronto);
+      // Quanto antes ele conhece a loja, antes sabe quanto falta.
+      const fim = this.#enfileirar(teste, { naFrente: true });
+      this.#testes.push(fim);
+      this.#noComputador.push(fim);
+      // Se o teste travar antes de olhar a página, não há o que seguir.
+      void fim.then(() => pronto(undefined));
+    });
   }
 
   /** Roda um teste e guarda as falhas. Se ele travar, tenta mais uma vez. */
   async #rodar(teste: Teste) {
     for (let vez = 1; vez <= 2; vez++) {
-      const tentativa = await tentar(this.#navegador, this.#loja, teste);
+      const tentativa = await tentar(
+        this.#navegador,
+        this.#loja,
+        teste,
+        this.#guardados,
+      );
       if (tentativa.concluida) {
         this.#vistas.push(
           ...tentativa.falhas.map((falha) => ({ falha, teste })),
         );
+        for (const { produto } of tentativa.falhas) {
+          if (produto) this.#marcarProduto(produto, "erro");
+        }
+        this.#confirmarProntas();
         return;
       }
       if (vez === 2)
@@ -182,24 +254,60 @@ class Robo {
     }
   }
 
+  /**
+   * Põe na fila a repetição do que já falhou. Antes, espera os testes no
+   * computador: a mesma falha pode aparecer em um lugar melhor para mostrar.
+   */
+  #confirmarProntas() {
+    if (!this.#acabouNoComputador) return;
+    for (const suspeita of juntarFalhas(this.#vistas))
+      this.#confirmar(suspeita);
+  }
+
+  #confirmar(suspeita: Suspeita) {
+    const { chave } = suspeita.falha;
+    if (this.#confirmacoes.has(chave)) return;
+    this.#confirmacoes.set(chave, this.#repetir(suspeita));
+  }
+
   /** Repete o teste que falhou, gravando, e só acusa se a falha se repetir. */
-  async #confirmar(suspeita: Suspeita): Promise<ErroEncontrado | null> {
-    const { falha, teste, telas } = suspeita;
+  async #repetir({ falha, teste }: Suspeita): Promise<Confirmacao | null> {
     const gravidade = GRAVIDADES[falha.tipo];
     const comVideo = gravidade === "grave";
     const arquivo = nomeDaProva(falha, comVideo ? "webm" : "jpg");
-    let vezes = 1;
-    for (let vez = 2; vez <= tentativas; vez++) {
-      const tentativa = await tentar(this.#navegador, this.#loja, teste, {
-        chave: falha.chave,
-        pasta: this.#pastaDasProvas,
-        arquivo,
-        comVideo,
-      });
-      if (!tentativa.concluida) {
-        this.#inconclusos.add(`${teste.nome}: ${tentativa.motivo}`);
-      } else if (tentativa.falhas.some((f) => f.chave === falha.chave)) {
-        vezes++;
+    // As repetições andam lado a lado, cada uma gravando na sua pasta.
+    const pastas = Array.from({ length: tentativas - 1 }, (_, i) =>
+      join(this.#pastaDasProvas, `repeticao-${i + 1}`),
+    );
+    const repetidas = await Promise.all(
+      pastas.map(async (pasta) => {
+        const gravacao = { chave: falha.chave, pasta, arquivo, comVideo };
+        const tentativa = await this.#fila.adicionar(() => {
+          const { produto } = falha;
+          this.#avisar({
+            agora: { produto, fazendo: "Repetindo o que falhou" },
+          });
+          return tentar(
+            this.#navegador,
+            this.#loja,
+            teste,
+            this.#guardados,
+            gravacao,
+          );
+        });
+        if (!tentativa.concluida) {
+          this.#inconclusos.add(`${teste.nome}: ${tentativa.motivo}`);
+          return [];
+        }
+        const falhou = tentativa.falhas.some((f) => f.chave === falha.chave);
+        return falhou ? [pasta] : [];
+      }),
+    );
+    const comProva = repetidas.flat();
+    const vezes = 1 + comProva.length;
+    if (comProva[0]) {
+      for (const nome of new Set([arquivo, capaDoVideo(arquivo)])) {
+        await rename(join(comProva[0], nome), join(this.#pastaDasProvas, nome));
       }
     }
     const situacao = julgar(falha, vezes);
@@ -208,7 +316,6 @@ class Robo {
         ...falha,
         gravidade,
         situacao,
-        telas,
         prova: arquivo,
       }
     );
