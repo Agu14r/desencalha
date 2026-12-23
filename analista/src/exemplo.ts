@@ -16,6 +16,7 @@ import {
   lerEnderecos,
   lerEnderecosDoCss,
 } from "./painel/copia.ts";
+import type { Painel } from "./painel/dados.ts";
 
 const [saida, base = ""] = process.argv.slice(2);
 if (!saida) throw new Error("Diga em que pasta montar o exemplo.");
@@ -39,6 +40,11 @@ function seguir(enderecos: string[]) {
     fila.push(novo);
   }
 }
+// A foto quebrada de propósito não aparece na loja, mas o painel usa a certa.
+const { produtos }: Painel = JSON.parse(
+  await readFile(join(PASTA_DOS_RELATORIOS, ultima, "painel.json"), "utf8"),
+);
+seguir(produtos.flatMap(({ foto }) => foto ?? []));
 for (const caminho of fila) {
   const resposta = await fetch(new URL(comPergunta(caminho), loja));
   const ehPagina = resposta.headers.get("content-type")?.includes("text/html");
