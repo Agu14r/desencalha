@@ -1,0 +1,88 @@
+# Requisitos do MVP
+
+O MVP roda sobre uma loja falsa, com 20 produtos e números inventados de visitas, carrinhos e vendas. Os problemas são plantados de propósito, para sabermos a resposta certa e conferirmos o resultado.
+
+## Parte 1: análise de vendas
+
+### R1. Encontrar produtos parados
+
+Lista os produtos com estoque que não vendem há 30 dias ou mais. Produto que nunca vendeu conta a partir da data em que entrou na loja.
+
+**Pronto quando:** um produto há 30 dias sem vender aparece, e um há 29 dias, um sem estoque e um recém-chegado não aparecem.
+
+### R2. Mostrar o dinheiro parado
+
+Calcula custo × quantidade em estoque e ordena do maior para o menor.
+
+**Pronto quando:** os valores conferem com a conta feita à mão.
+
+### R3. Descobrir onde a venda se perde
+
+| O que acontece | Onde investigar |
+| --- | --- |
+| Quase ninguém visita | divulgação, título, posição na loja |
+| Visitam, mas não põem no carrinho | fotos, descrição, preço, tamanhos |
+| Põem no carrinho, mas não compram | frete, prazo, pagamento |
+
+**Pronto quando:** cada produto parado com dados suficientes é classificado na etapa certa.
+
+### R4. Comparar com produtos parecidos
+
+Compara visitas, ida ao carrinho, compras, preço, fotos e descrição com os produtos da mesma categoria que vendem bem.
+
+**Pronto quando:** o relatório mostra os números dos dois lados e avisa quando há poucos produtos para comparar.
+
+## Parte 2: testes técnicos
+
+### R5. Testar a loja inteira
+
+Um robô navega por todas as páginas, com ou sem vendas, e procura:
+
+- **Compra:** tamanho que não seleciona, carrinho, frete ou pagamento com erro
+- **Conteúdo:** imagem quebrada, preço ausente, link que leva a página inexistente
+- **Funcionamento:** erros de código na página, busca com defeito, lentidão
+- **Celular:** botão escondido ou página cortada em tela pequena
+
+O robô para na tela de pagamento e nunca conclui uma compra.
+
+**Pronto quando:** todos os erros plantados são encontrados, nada que funciona é acusado e nenhum pedido é criado.
+
+### R6. Confirmar e provar
+
+O robô repete o teste antes de registrar um erro e guarda vídeo ou imagem como prova.
+
+**Pronto quando:** uma falha que acontece só uma vez não é registrada como erro, e cada erro tem uma prova que abre pelo relatório.
+
+### R7. Dar gravidade aos erros
+
+- **Grave:** impede a compra.
+- **Médio:** atrapalha a compra.
+- **Leve:** é só visual.
+
+**Pronto quando:** cada erro tem uma gravidade, e os graves aparecem primeiro.
+
+## Parte 3: relatório e plano de ação
+
+### R8. Explicar por que não vende
+
+Junta as partes 1 e 2 e aponta a causa mais provável, com os dados usados e a confiança: alta, média ou baixa. Se houver um erro grave no produto, ele vem antes de qualquer outra explicação.
+
+**Pronto quando:** a causa apontada bate com a causa plantada, e produtos com poucos dados recebem "não há dados suficientes".
+
+### R9. Montar o plano de ação
+
+Lista o que fazer, em ordem de prioridade, e quando conferir o resultado. Mudar o preço é só uma das ações possíveis, e nunca abaixo do custo.
+
+**Pronto quando:** todo produto parado e todo erro têm pelo menos uma ação ligada ao problema encontrado.
+
+### R10. Gerar o relatório
+
+Uma página com o resumo da loja, os erros técnicos, a análise de cada produto parado e o plano de ação.
+
+**Pronto quando:** um único comando faz a análise completa e gera o relatório.
+
+## Regras gerais
+
+- Só usa dados inventados.
+- O robô só acessa a loja falsa.
+- O sistema sugere, e o vendedor decide.

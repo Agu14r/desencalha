@@ -4,15 +4,26 @@
 
 ## Problema
 
-Lojas virtuais têm dinheiro preso em produtos que não vendem e não sabem se o motivo é falta de procura ou um defeito na página.
+Donos de lojas virtuais pequenas têm produtos que não vendem e não sabem por quê. Os números ficam espalhados e são difíceis de interpretar, e erros técnicos na loja podem passar despercebidos enquanto derrubam vendas.
 
 ## Para quem
 
-Donos de lojas virtuais pequenas, sem equipe técnica.
+Donos de lojas virtuais pequenas, sem equipe técnica nem analista de dados.
 
 ## Solução
 
-Encontrar os produtos parados, testar a página de cada um como um cliente faria e dizer o que fazer, com prova em vídeo quando houver defeito.
+Um analista automático que:
+
+1. **Analisa as vendas:** descobre em que ponto cada produto parado perde o cliente, comparando com produtos parecidos que vendem bem.
+2. **Testa a loja:** navega como um cliente e encontra erros técnicos, inclusive em produtos que vendem bem.
+3. **Monta um plano de ação:** explica a causa mais provável e diz o que fazer primeiro.
+
+## Princípios
+
+- Mostrar os dados por trás de cada conclusão.
+- Falar em causa provável, não em certeza.
+- Admitir quando não há dados suficientes.
+- Usar português simples.
 
 ## Fora do MVP
 
@@ -21,7 +32,8 @@ Encontrar os produtos parados, testar a página de cada um como um cliente faria
 - Integração com lojas reais
 - App mobile
 - Dados de clientes
+- Alterar a loja automaticamente
 
 ## Sucesso do MVP
 
-Numa loja falsa com 20 produtos e 3 defeitos escondidos, encontrar os 3 sem acusar nenhum produto que funciona.
+Numa loja falsa, com 20 produtos e problemas plantados de propósito, o sistema encontra todos os erros técnicos, não acusa nada que funciona e aponta a causa certa dos produtos parados.
