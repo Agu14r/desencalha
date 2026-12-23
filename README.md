@@ -2,24 +2,26 @@
 
 > Nome provisório. O nome definitivo do produto ainda será escolhido.
 
-Encontra os produtos parados de uma loja virtual e testa a página de cada um para descobrir se há algum defeito impedindo a venda.
+Um analista automático para lojas virtuais: descobre por que os produtos não vendem, encontra erros técnicos na loja e monta um plano de ação para o vendedor.
 
 ## O problema
 
-Lojas virtuais têm dinheiro preso em produtos que não vendem e não sabem se o motivo é falta de procura ou um defeito na página.
+Donos de lojas virtuais pequenas têm produtos que não vendem e não sabem por quê. Os números são difíceis de interpretar, e erros técnicos podem derrubar vendas sem ninguém perceber.
 
 ## O que o MVP vai fazer
 
 1. Listar os produtos parados e quanto dinheiro está preso em cada um.
-2. Testar a página de cada produto como um cliente faria.
-3. Mostrar a prova em vídeo quando houver defeito.
-4. Dizer o que fazer com cada produto.
+2. Mostrar em que ponto a venda se perde, comparando com produtos parecidos.
+3. Testar a loja inteira como um cliente faria e guardar a prova de cada erro.
+4. Montar um plano de ação, começando pelo mais importante.
 
 O MVP usa uma loja falsa, com dados inventados.
 
 ## Documentação
 
 - [Visão do produto](docs/01-visao.md)
+- [Requisitos do MVP](docs/02-requisitos.md)
+- [Regras de negócio](docs/03-regras-de-negocio.md)
 
 ## Status
 
