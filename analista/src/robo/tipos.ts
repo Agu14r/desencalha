@@ -30,6 +30,15 @@ export const ETAPA_DO_ERRO_GRAVE: Partial<Record<TipoDeErro, Etapa>> = {
   "pagamento-com-erro": "compra",
 };
 
+/** O que quem conserta precisa saber para repetir o problema. */
+export interface Tecnico {
+  passos: string[];
+  esperado: string;
+  aconteceu: string;
+  /** O que o navegador mediu, como ["Resposta", "GET /api/frete: 500"]. */
+  dados: [nome: string, valor: string][];
+}
+
 /** Algo que deu errado em uma tentativa. Ainda não é um erro confirmado. */
 export interface Falha {
   /** Identifica o problema: a mesma falha em duas páginas tem a mesma chave. */
@@ -41,12 +50,15 @@ export interface Falha {
   produto: string | null;
   /** O seletor do elemento com problema, para mostrar na loja. */
   alvo?: string;
+  tecnico: Tecnico;
 }
 
 export interface ErroEncontrado extends Falha {
   gravidade: Gravidade;
   situacao: "confirmado" | "instavel";
   telas: Tela[];
+  /** Em quantas das tentativas a falha apareceu. */
+  vezes: number;
   /** O arquivo na pasta de provas: vídeo nos graves, foto nos outros. */
   prova: string;
 }
@@ -73,7 +85,14 @@ export interface Visibilidade {
   naPrimeiraPagina: boolean;
 }
 
+/** Com o que o robô testou. */
+export interface Ambiente {
+  navegador: string;
+  telas: Record<Tela, string>;
+}
+
 export interface ResultadoDoRobo {
+  ambiente: Ambiente;
   erros: ErroEncontrado[];
   /** Testes que não puderam ser concluídos. Não provam nem descartam erros. */
   inconclusos: string[];

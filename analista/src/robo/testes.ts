@@ -3,6 +3,7 @@
 import { setTimeout as esperar } from "node:timers/promises";
 import type { Page } from "playwright";
 import { REGRAS } from "../regras.ts";
+import { descreverElemento, explicarSumico } from "./elementos.ts";
 import { apareceu, type Execucao, type Teste } from "./execucao.ts";
 import { mapa, slugDoProduto } from "./mapa.ts";
 import type { Tela } from "./tipos.ts";
@@ -19,18 +20,24 @@ export interface PaginaVista {
   links: Link[];
 }
 
-/** Em quanto tempo o maior elemento da página apareceu, em milissegundos. */
+/** Quando o servidor respondeu e o maior elemento apareceu, em milissegundos. */
 const medirAparecimento = (pagina: Page) =>
-  pagina.evaluate(
-    () =>
-      new Promise<number>((resolver) => {
-        new PerformanceObserver((lista) =>
-          resolver(lista.getEntries().at(-1)?.startTime ?? 0),
-        ).observe({ type: "largest-contentful-paint", buffered: true });
-        // Sem medida, o robô não acusa ninguém.
-        setTimeout(() => resolver(0), 1500);
-      }),
-  );
+  pagina.evaluate(async () => {
+    const tempo = await new Promise<number>((resolver) => {
+      new PerformanceObserver((lista) =>
+        resolver(lista.getEntries().at(-1)?.startTime ?? 0),
+      ).observe({ type: "largest-contentful-paint", buffered: true });
+      // Sem medida, o robô não acusa ninguém.
+      setTimeout(() => resolver(0), 1500);
+    });
+    const [navegacao] = performance.getEntriesByType("navigation");
+    const { responseStart = 0 } = (navegacao ??
+      {}) as Partial<PerformanceNavigationTiming>;
+    return { tempo, resposta: responseStart };
+  });
+
+const emSegundos = (ms: number) =>
+  `${(ms / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} s`;
 
 const lerLinks = (pagina: Page): Promise<Link[]> =>
   pagina.evaluate(() =>
@@ -65,8 +72,11 @@ export async function inspecionar(
   caminho: string,
 ): Promise<PaginaVista> {
   const { pagina, tela } = execucao;
-  const errosDeCodigo: string[] = [];
-  pagina.on("pageerror", (erro) => errosDeCodigo.push(erro.message));
+  /** A mensagem de cada erro e as linhas do código em que ele aconteceu. */
+  const errosDeCodigo = new Map<string, string>();
+  pagina.on("pageerror", ({ message, stack = "" }) =>
+    errosDeCodigo.set(message, stack),
+  );
 
   const resposta = await execucao.abrir(caminho);
   const status = resposta?.status() ?? 0;
@@ -80,13 +90,19 @@ export async function inspecionar(
   const comum = { pagina: caminho, produto };
 
   if (tela === "computador") {
-    const tempo = await medirAparecimento(pagina);
+    const { tempo, resposta } = await medirAparecimento(pagina);
     if (tempo > REGRAS.robo.lentidaoEmMilissegundos) {
       await execucao.registrar({
         ...comum,
         chave: `lenta:${caminho}`,
         tipo: "pagina-lenta",
         descricao: `A página demora ${(tempo / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} segundos para aparecer`,
+        esperado: `O conteúdo principal aparece em até ${emSegundos(REGRAS.robo.lentidaoEmMilissegundos)}`,
+        aconteceu: `O conteúdo principal levou ${emSegundos(tempo)}`,
+        dados: [
+          ["Maior elemento na tela (LCP)", emSegundos(tempo)],
+          ["Primeira resposta do servidor (TTFB)", emSegundos(resposta)],
+        ],
       });
     }
   }
@@ -98,6 +114,15 @@ export async function inspecionar(
         chave: `foto:${foto}`,
         tipo: "foto-quebrada",
         descricao: "Uma foto não carrega",
+        esperado: "A foto aparece",
+        aconteceu: "O navegador não conseguiu mostrar a imagem",
+        dados: [
+          ["Endereço da foto", foto],
+          ...execucao.respostasComErro
+            .filter((r) => r.includes(foto))
+            .slice(0, 1)
+            .map((r): [string, string] => ["Resposta", r]),
+        ],
       },
       pagina.locator(`img[src=${JSON.stringify(foto)}]`).first(),
     );
@@ -109,6 +134,8 @@ export async function inspecionar(
       chave: `preco:${produto}`,
       tipo: "preco-ausente",
       descricao: "O preço do produto não aparece",
+      esperado: "O preço em reais aparece junto do produto",
+      aconteceu: "Nenhum valor em R$ na área do produto",
     });
   }
 
@@ -124,17 +151,34 @@ export async function inspecionar(
         chave: `cortada:${caminho}`,
         tipo: "pagina-cortada",
         descricao: `No celular, a página passa ${sobra} pixels da largura da tela`,
+        esperado: "A página cabe na largura da tela",
+        aconteceu: `Sobram ${sobra} pixels para o lado`,
       });
     }
   }
 
   await espera;
-  for (const mensagem of new Set(errosDeCodigo)) {
+  for (const [mensagem, pilha] of errosDeCodigo) {
     await execucao.registrar({
       ...comum,
       chave: `codigo:${mensagem}`,
       tipo: "erro-de-codigo",
       descricao: `O código da página falhou: "${mensagem}"`,
+      esperado: "A página roda sem erros de JavaScript",
+      aconteceu: "Um erro que ninguém tratou apareceu no console",
+      dados: [
+        ["Mensagem", mensagem],
+        // As primeiras linhas já dizem onde foi.
+        [
+          "Pilha",
+          pilha
+            .split("\n")
+            .map((linha) => linha.trim())
+            .filter((linha) => linha.startsWith("at "))
+            .slice(0, 3)
+            .join("\n"),
+        ],
+      ],
     });
   }
 
@@ -172,12 +216,22 @@ export const testeDeLink = (origem: string, link: Link): Teste => ({
       .locator(`a[href=${JSON.stringify(link.caminho)}]`)
       .first();
     await alvo.scrollIntoViewIfNeeded();
-    const resposta = await execucao.abrir(link.caminho);
-    if ((resposta?.status() ?? 0) < 400) return;
+    const elemento = await descreverElemento(alvo);
+    const resposta = await execucao.abrir(
+      link.caminho,
+      `Clicar no link "${link.texto}"`,
+    );
+    if (!resposta || resposta.status() < 400) return;
     await execucao.registrar({
       chave: `link:${link.caminho}`,
       tipo: "link-quebrado",
       descricao: `O link "${link.texto}" leva a uma página que não abre`,
+      esperado: "O link abre uma página da loja",
+      aconteceu: `O servidor respondeu com o erro ${resposta.status()}`,
+      dados: [
+        ["Link", elemento],
+        ["Resposta", execucao.descreverResposta(resposta)],
+      ],
       pagina: origem,
       produto: slugDoProduto(link.caminho),
       alvo: `a[href=${JSON.stringify(link.caminho)}]`,
@@ -195,6 +249,7 @@ export const testeDeBusca = (slug: string, nome: string): Teste => ({
   executar: async (execucao) => {
     const { pagina } = execucao;
     await execucao.abrir(mapa.caminhoDaBusca);
+    execucao.passo(`Buscar por "${nome}"`);
     await mapa.busca(pagina).fill(nome);
     await mapa.busca(pagina).press("Enter");
     await pagina.waitForURL(`**${mapa.caminhoDaBusca}?*`);
@@ -204,6 +259,12 @@ export const testeDeBusca = (slug: string, nome: string): Teste => ({
       chave: `busca:${slug}`,
       tipo: "busca-incompleta",
       descricao: `A busca por "${nome}" não encontra o produto`,
+      esperado: "O produto aparece quando alguém busca pelo nome exato",
+      aconteceu: "O produto não está nos resultados",
+      dados: [
+        ["Endereço esperado", `/produto/${slug}`],
+        ["Resultados", String(await mapa.produtosDaLista(pagina).count())],
+      ],
       pagina: pagina.url().slice(execucao.loja.origin.length),
       produto: slug,
     });
@@ -239,6 +300,8 @@ export const testeDeProduto = (
         chave: `botao:${slug}`,
         tipo: "botao-escondido",
         descricao: "A página não tem botão de comprar",
+        esperado: "Um produto com estoque tem o botão de comprar",
+        aconteceu: "O botão não existe no HTML da página",
         pagina: caminho,
         produto: slug,
       });
@@ -247,20 +310,29 @@ export const testeDeProduto = (
 
     const tamanhos = await mapa.tamanhos(pagina).all();
     let bom: (typeof tamanhos)[number] | undefined;
+    let nomeDoBom = "";
     for (const tamanho of tamanhos) {
       if (await tamanho.isDisabled()) continue;
+      const rotulo = tamanho.locator("xpath=ancestor::label");
+      const nome = (await rotulo.innerText()).trim();
       await tamanho.click();
       if (await tamanho.isChecked()) {
         bom = tamanho;
+        nomeDoBom = nome;
         continue;
       }
-      const rotulo = tamanho.locator("xpath=ancestor::label");
-      const nome = (await rotulo.innerText()).trim();
+      execucao.passo(`Clicar no tamanho ${nome}`);
       await execucao.registrar(
         {
           chave: `tamanho:${slug}:${nome}`,
           tipo: "tamanho-nao-seleciona",
           descricao: `O tamanho ${nome} tem estoque, mas não seleciona`,
+          esperado: `O tamanho ${nome} fica marcado depois do clique`,
+          aconteceu: "O clique não muda nada",
+          dados: [
+            ["Campo", await descreverElemento(tamanho)],
+            ["Depois do clique", "checked: false, disabled: false"],
+          ],
           pagina: caminho,
           produto: slug,
         },
@@ -269,6 +341,7 @@ export const testeDeProduto = (
     }
     if (tamanhos.length > 0 && !bom) return;
     await bom?.click();
+    if (bom) execucao.passo(`Escolher o tamanho ${nomeDoBom}`);
 
     if (!(await botao.isVisible())) {
       await execucao.registrar(
@@ -279,6 +352,12 @@ export const testeDeProduto = (
             tela === "celular"
               ? "O botão de comprar não aparece no celular"
               : "O botão de comprar não aparece",
+          esperado: 'O botão "Adicionar ao carrinho" aparece na página',
+          aconteceu: "O botão está no HTML, mas o CSS o esconde",
+          dados: [
+            ["Botão", await descreverElemento(botao)],
+            ["O que esconde", await explicarSumico(botao)],
+          ],
           pagina: caminho,
           produto: slug,
         },
@@ -287,6 +366,7 @@ export const testeDeProduto = (
       );
       return;
     }
+    execucao.passo('Clicar em "Adicionar ao carrinho"');
     await botao.click();
     const foiParaOCarrinho = await apareceu(mapa.carrinhoComItem(pagina));
     if (foiParaOCarrinho) await execucao.abrir(mapa.caminhoDoCarrinho);
@@ -298,6 +378,10 @@ export const testeDeProduto = (
         chave: `carrinho:${slug}`,
         tipo: "carrinho-com-erro",
         descricao: "O produto não entra no carrinho",
+        esperado: "O produto aparece no carrinho",
+        aconteceu: foiParaOCarrinho
+          ? "O contador do carrinho muda, mas o produto não está lá"
+          : "O contador do carrinho não muda depois do clique",
         pagina: caminho,
         produto: slug,
       });
@@ -308,14 +392,32 @@ export const testeDeProduto = (
     const respostaDoFrete = pagina
       .waitForResponse((r) => r.url().includes("frete"))
       .catch(() => null);
+    execucao.passo(`Digitar o CEP ${mapa.cepDeTeste} e clicar em "Calcular"`);
     await mapa.calcularFrete(pagina).click();
-    const freteCerto = (await respostaDoFrete)?.ok() ?? false;
+    const resposta = await respostaDoFrete;
+    const freteCerto = resposta?.ok() ?? false;
     if (!freteCerto || !(await apareceu(mapa.irParaPagamento(pagina)))) {
       await execucao.registrar(
         {
           chave: `frete:${slug}`,
           tipo: "frete-com-erro",
           descricao: "O frete não é calculado, e o cliente não consegue seguir",
+          esperado:
+            "O valor do frete aparece, e o caminho para o pagamento abre",
+          aconteceu: !resposta
+            ? "A loja não respondeu ao pedido do frete"
+            : freteCerto
+              ? "O servidor respondeu, mas o caminho para o pagamento não abriu"
+              : `O servidor respondeu com o erro ${resposta.status()}`,
+          dados: resposta
+            ? [
+                ["Resposta", execucao.descreverResposta(resposta)],
+                [
+                  "Conteúdo",
+                  (await resposta.text().catch(() => "")).slice(0, 300),
+                ],
+              ]
+            : [],
           pagina: mapa.caminhoDoCarrinho,
           produto: slug,
         },
@@ -324,12 +426,15 @@ export const testeDeProduto = (
       return;
     }
 
+    execucao.passo('Clicar em "Ir para o pagamento"');
     await mapa.irParaPagamento(pagina).click();
     if (await apareceu(mapa.finalizar(pagina))) return;
     await execucao.registrar({
       chave: `pagamento:${slug}`,
       tipo: "pagamento-com-erro",
       descricao: "A tela de pagamento não abre",
+      esperado: 'A tela de pagamento mostra o botão "Finalizar pedido"',
+      aconteceu: "O botão não apareceu",
       pagina: mapa.caminhoDoPagamento,
       produto: slug,
     });

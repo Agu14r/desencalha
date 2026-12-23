@@ -53,6 +53,7 @@ test("juntarFalhas transforma a mesma foto em três páginas em um erro só", ()
       descricao: "",
       pagina,
       produto,
+      tecnico: { passos: [], esperado: "", aconteceu: "", dados: [] },
     } satisfies Falha,
     teste: {
       nome: pagina,

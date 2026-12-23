@@ -1,11 +1,11 @@
 import { mkdir, rename, rm } from "node:fs/promises";
 import { join } from "node:path";
-import type { Browser, Locator, Page } from "playwright";
+import type { Browser, Locator, Page, Response } from "playwright";
 import { REGRAS } from "../regras.ts";
 import { protegerContexto, type Guardados } from "./seguranca.ts";
-import type { Falha, Tela } from "./tipos.ts";
+import type { Falha, Tecnico, Tela } from "./tipos.ts";
 
-const TAMANHOS_DE_TELA = {
+export const TAMANHOS_DE_TELA = {
   computador: { width: 1280, height: 800 },
   celular: { width: 390, height: 844 },
 } as const satisfies Record<Tela, { width: number; height: number }>;
@@ -34,6 +34,11 @@ interface Gravacao {
 /** A foto do erro, que aparece antes de o vídeo começar. */
 export const capaDoVideo = (video: string) => video.replace(/webm$/, "jpg");
 
+/** Uma falha como o teste a conta. Os passos, a execução já sabe. */
+type Relato = Omit<Falha, "tecnico"> &
+  Omit<Tecnico, "passos" | "dados"> &
+  Partial<Pick<Tecnico, "dados">>;
+
 /** Interrompe o teste assim que o vídeo mostra o que precisava. */
 class FimDaGravacao extends Error {}
 
@@ -44,22 +49,63 @@ export class Execucao {
   readonly loja: URL;
   readonly tela: Tela;
   readonly #gravacao: Gravacao | undefined;
+  readonly #passos: string[] = [];
+  /** As respostas da loja com erro, como "GET /api/frete: 500". */
+  readonly respostasComErro: string[] = [];
 
   constructor(pagina: Page, loja: URL, tela: Tela, gravacao?: Gravacao) {
     this.pagina = pagina;
     this.loja = loja;
     this.tela = tela;
     this.#gravacao = gravacao;
+    pagina.on("response", (resposta) => {
+      if (resposta.status() < 400) return;
+      if (new URL(resposta.url()).origin !== loja.origin) return;
+      this.respostasComErro.push(this.descreverResposta(resposta));
+    });
   }
 
-  abrir(caminho: string) {
+  descreverResposta(resposta: Response): string {
+    const { pathname, search } = new URL(resposta.url());
+    const nome = `${resposta.status()} ${resposta.statusText()}`.trim();
+    return `${resposta.request().method()} ${pathname}${search}: ${nome}`;
+  }
+
+  /** Anota o que o robô fez, para alguém repetir. */
+  passo(texto: string) {
+    this.#passos.push(texto);
+  }
+
+  /** Abre uma página. O passo pode contar o que levou até ela. */
+  abrir(caminho: string, passo = `Abrir ${caminho}`) {
+    this.passo(this.#passos.length === 0 ? `${passo} no ${this.tela}` : passo);
     return this.pagina.goto(new URL(caminho, this.loja).href);
   }
 
   /** Anota uma falha. Durante a gravação, também a mostra no vídeo. */
-  async registrar(falha: Falha, onde?: Locator) {
+  async registrar(
+    { esperado, aconteceu, dados = [], ...falha }: Relato,
+    onde?: Locator,
+  ) {
     const alvo = falha.alvo ?? (await onde?.evaluate(seletorDe));
-    this.falhas.push(alvo ? { ...falha, alvo } : falha);
+    const outras = [...new Set(this.respostasComErro)].filter(
+      (resposta) => !dados.some(([, valor]) => valor.includes(resposta)),
+    );
+    this.falhas.push({
+      ...falha,
+      ...(alvo && { alvo }),
+      tecnico: {
+        passos: [...this.#passos],
+        esperado,
+        aconteceu,
+        dados: [
+          ...dados,
+          ...outras
+            .slice(0, 3)
+            .map((r): [string, string] => ["Outra resposta com erro", r]),
+        ],
+      },
+    });
     if (falha.chave !== this.#gravacao?.chave) return;
 
     if (onde && (await onde.isVisible())) {

@@ -8,7 +8,12 @@ import {
   type FalhaVista,
   type Suspeita,
 } from "./confirmar.ts";
-import { capaDoVideo, tentar, type Teste } from "./execucao.ts";
+import {
+  capaDoVideo,
+  TAMANHOS_DE_TELA,
+  tentar,
+  type Teste,
+} from "./execucao.ts";
 import { Fila } from "./fila.ts";
 import { ehPrimeiraPaginaDeCategoria, slugDoProduto } from "./mapa.ts";
 import {
@@ -119,7 +124,15 @@ class Robo {
     await this.#apagarRepeticoes();
 
     const abertas = this.#paginas.filter((p) => p.status < 400);
+    const { computador, celular } = TAMANHOS_DE_TELA;
     return {
+      ambiente: {
+        navegador: `Chromium ${this.#navegador.version()}`,
+        telas: {
+          computador: `${computador.width} x ${computador.height}`,
+          celular: `${celular.width} x ${celular.height}`,
+        },
+      },
       erros,
       inconclusos: [...this.#inconclusos],
       paginasTestadas: this.#paginas.length,
@@ -316,6 +329,7 @@ class Robo {
         ...falha,
         gravidade,
         situacao,
+        vezes,
         prova: arquivo,
       }
     );

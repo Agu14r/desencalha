@@ -105,6 +105,12 @@ Uma página com quatro áreas: visão geral, produtos, erros e plano de ação. 
 
 **Pronto quando:** funciona no computador e no celular, e as marcas feitas no plano continuam lá depois de fechar a página.
 
+### R14. Encaminhar os erros para o desenvolvimento
+
+Uma área do painel com o que a equipe técnica precisa para consertar cada erro: como repetir, o esperado, o que aconteceu, em quantas tentativas falhou, em que telas, a foto e os dados que o navegador viu, como a resposta do servidor ou a regra de CSS. Dá para copiar um erro, copiar todos ou salvar em PDF.
+
+**Pronto quando:** quem recebe um erro consegue repeti-lo sem abrir o painel.
+
 ## Regras gerais
 
 - Só usa dados inventados.

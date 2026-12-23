@@ -927,6 +927,126 @@ progress::-moz-progress-bar {
   text-decoration: line-through;
 }
 
+/* Relatório */
+
+.encaminhar {
+  margin-top: 1rem;
+  font-weight: 600;
+}
+
+.resumo :is(th, td) {
+  text-align: left;
+}
+
+.resumo tbody th {
+  font-weight: 600;
+}
+
+.resumo td:first-child {
+  white-space: nowrap;
+}
+
+.chamado {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
+  gap: 1.5rem clamp(2rem, 4vw, 3.5rem);
+  margin-top: 2.5rem;
+  padding-top: 2.5rem;
+  border-top: 1px solid var(--linha);
+  scroll-margin-top: 0;
+}
+
+.chamado header,
+.chamado .tecnico,
+.chamado .botoes {
+  grid-column: 1 / -1;
+}
+
+.chamado h2 {
+  margin: 0.5rem 0 0.25rem;
+}
+
+.chamado .selo {
+  margin-left: 0.5rem;
+}
+
+.chamado .botoes {
+  margin-top: 0;
+}
+
+.chamado figure {
+  margin: 0;
+}
+
+.chamado img {
+  display: block;
+  width: 100%;
+  max-height: 26rem;
+  border: 1px solid var(--linha);
+  border-radius: 0.375rem;
+  object-fit: contain;
+  background: var(--espuma);
+}
+
+.numerados {
+  margin: 0.5rem 0 1.25rem 1.25rem;
+  list-style: decimal;
+}
+
+.numerados li {
+  padding: 0.15rem 0 0.15rem 0.25rem;
+}
+
+.ficha > div {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--linha);
+}
+
+.ficha dt {
+  color: var(--suave);
+}
+
+.ficha dd {
+  overflow-wrap: anywhere;
+}
+
+.metodo .ficha {
+  max-width: 44rem;
+  margin: 1rem 0;
+}
+
+.tecnico {
+  padding: 1.25rem 1.5rem;
+  border-radius: var(--canto);
+  background: var(--espuma);
+}
+
+.tecnico dt {
+  margin-top: 0.75rem;
+  color: #425a68;
+  font-size: 0.9375rem;
+}
+
+.tecnico dd {
+  font:
+    0.9375rem/1.5 ui-monospace,
+    Consolas,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.so-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 footer {
   padding-block: 1.5rem;
   color: var(--suave);
@@ -953,6 +1073,10 @@ footer p {
   .loja,
   .duas,
   .conclusoes ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .chamado {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -1022,6 +1146,54 @@ footer p {
 }
 
 @media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+
+  /* Com o relatório aberto, só ele vai para o papel. */
+  .com-abas:has(#relatorio.aberta)
+    :is(.area:not(#relatorio), .topo nav, footer, .botoes) {
+    display: none;
+  }
+
+  .com-abas:has(#relatorio.aberta) {
+    font-size: 0.875rem;
+    print-color-adjust: exact;
+  }
+
+  .com-abas:has(#relatorio.aberta) .largura {
+    padding-inline: 0;
+  }
+
+  .com-abas:has(#relatorio.aberta) .topo .largura {
+    padding-inline: 1rem;
+  }
+
+  .chamado {
+    grid-template-columns: minmax(0, 1fr);
+    break-before: page;
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  /* A foto vai por último, no tamanho que cabe na mesma folha. */
+  .chamado figure {
+    order: 1;
+  }
+
+  .chamado img {
+    width: auto;
+    max-width: 100%;
+    max-height: 70mm;
+  }
+
+  .chamado :is(header, figure, .tecnico),
+  .metodo {
+    break-inside: avoid;
+  }
+
   .com-abas .area:not(.aberta),
   .com-abas [data-detalhe]:not(.aberto) {
     display: block;

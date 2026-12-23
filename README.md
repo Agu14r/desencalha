@@ -27,6 +27,8 @@ Tudo começa no pop-up, que só quem vende vê. Os detalhes ficam no painel:
 
 O painel é uma vitrine: cada produto fica na prateleira do que ele tem de mais urgente, e o detalhe abre ao lado, com o que acontece e o que fazer.
 
+Para quem conserta, há um relatório técnico: os passos para repetir cada erro, o que era esperado, o que aconteceu e a prova. Dá para copiar ou salvar em PDF.
+
 ## Como sei que ele acerta
 
 [![Página inicial da Loja Aurora, a loja de teste](docs/imagens/loja.png)](https://agu14r.github.io/navigg/)
