@@ -43,4 +43,4 @@ npm run dev           # abre a loja em http://localhost:3000
 
 ## Status
 
-Documentação concluída. Em desenvolvimento: Sprint 1 (fundação).
+Sprint 1 (fundação) concluída. Próxima: Sprint 2 (loja falsa).

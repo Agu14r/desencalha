@@ -16,5 +16,8 @@
   "devDependencies": {
     "prisma": "~7.10.1"
   },
-  "exports": "./src/index.ts"
+  "exports": {
+    ".": "./src/index.ts",
+    "./gabarito": "./src/gabarito.ts"
+  }
 }
