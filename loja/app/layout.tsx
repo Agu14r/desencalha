@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import Form from "next/form";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { TAMANHO_MAXIMO_DA_BUSCA } from "@/lib/busca";
 import { listarCategorias } from "@/lib/consultas";
 import "./estilos.css";
 
@@ -25,6 +27,17 @@ export default async function Layout({ children }: { children: ReactNode }) {
               </Link>
             ))}
           </nav>
+          <Form action="/busca" role="search" className="busca">
+            <input
+              type="search"
+              name="q"
+              aria-label="Buscar produtos"
+              placeholder="Buscar produtos"
+              maxLength={TAMANHO_MAXIMO_DA_BUSCA}
+              required
+            />
+            <button type="submit">Buscar</button>
+          </Form>
         </header>
         <main>{children}</main>
         <footer className="rodape">
