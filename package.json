@@ -1,0 +1,23 @@
+{
+  "name": "desencalha",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "workspaces": [
+    "loja",
+    "analista",
+    "banco"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace loja",
+    "build": "npm run build --workspace loja",
+    "tipos": "npm run tipos --workspaces"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^5.9.3"
+  }
+}

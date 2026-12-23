@@ -21,3 +21,11 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+# Next.js e TypeScript
+.next/
+next-env.d.ts
+*.tsbuildinfo
+
+# Relatórios e vídeos gerados
+relatorios/
