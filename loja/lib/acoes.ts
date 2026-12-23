@@ -1,6 +1,7 @@
 "use server";
 
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { abrirBanco } from "./banco";
 import {
   definirQuantidade,
@@ -10,7 +11,11 @@ import {
   quantidadeDe,
   type Item,
 } from "./carrinho";
-import { COOKIE_DO_CARRINHO, lerItensDoCookie } from "./carrinho-atual";
+import {
+  COOKIE_DO_CARRINHO,
+  lerItensDoCookie,
+  obterCarrinho,
+} from "./carrinho-atual";
 
 export interface Aviso {
   tipo: "erro" | "certo";
@@ -76,4 +81,19 @@ export async function removerDoCarrinho(formulario: FormData) {
   const variacaoId = lerInteiro(formulario.get("variacao"));
   if (!variacaoId) return;
   await guardar(definirQuantidade(await lerItensDoCookie(), variacaoId, 0));
+}
+
+/**
+ * O único lugar da loja que grava um pedido. O estoque não diminui, para os
+ * dados inventados continuarem iguais ao gabarito.
+ */
+export async function finalizarPedido() {
+  const { linhas, totalCentavos, frete } = await obterCarrinho();
+  if (linhas.length === 0) redirect("/carrinho");
+
+  await abrirBanco().pedido.create({
+    data: { totalCentavos: totalCentavos + frete.valorCentavos },
+  });
+  (await cookies()).delete(COOKIE_DO_CARRINHO);
+  redirect("/pedido-recebido");
 }

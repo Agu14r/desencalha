@@ -89,7 +89,9 @@ main {
 }
 
 .busca input,
-.busca button {
+.busca button,
+.frete-campo input,
+.frete-campo button {
   height: 2.5rem;
   padding: 0 0.75rem;
   border: 1px solid var(--texto-suave);
@@ -103,7 +105,8 @@ main {
   border-right: 0;
 }
 
-.busca button {
+.busca button,
+.frete-campo button {
   background: var(--texto);
   color: #fff;
   cursor: pointer;
@@ -315,6 +318,7 @@ main {
 }
 
 .botao {
+  display: block;
   width: 100%;
   margin-top: 1.5rem;
   padding: 0.9rem 1.5rem;
@@ -323,6 +327,8 @@ main {
   color: #fff;
   font: inherit;
   font-weight: 600;
+  text-align: center;
+  text-decoration: none;
   cursor: pointer;
 }
 
@@ -388,6 +394,54 @@ main {
 
 .carrinho-total strong {
   margin-left: 1rem;
+}
+
+.frete {
+  max-width: 24rem;
+  margin: 2rem 0 0 auto;
+}
+
+.frete label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+}
+
+.frete-campo {
+  display: flex;
+}
+
+.frete-campo input {
+  flex: 1;
+  min-width: 0;
+  border-right: 0;
+}
+
+.valores {
+  margin: 1.5rem 0 0;
+}
+
+.valores div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--linha);
+}
+
+.valores dd {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.valores-total {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.pagamento {
+  max-width: 34rem;
+  margin: 0 auto;
 }
 
 .quantidade {
