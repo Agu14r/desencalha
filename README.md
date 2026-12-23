@@ -1,5 +1,7 @@
 # Desencalha
 
+[![Verificações](https://github.com/Agu14r/desencalha/actions/workflows/verificacoes.yml/badge.svg?branch=main)](https://github.com/Agu14r/desencalha/actions/workflows/verificacoes.yml)
+
 > Nome provisório. O nome definitivo do produto ainda será escolhido.
 
 Um analista automático para lojas virtuais: descobre por que os produtos não vendem, encontra erros técnicos na loja e monta um plano de ação para o vendedor.
