@@ -22,6 +22,7 @@ export interface DadosDaAnalise {
   hoje: Date;
   produtos: ProdutoDaLoja[];
   dias: NumerosDoDia[];
+  diasDoProduto: Map<string, NumerosDoDia[]>;
   /** O nome de cada produto, pelo slug. */
   nomes: Map<string, string>;
   robo: ResultadoDoRobo;
@@ -72,7 +73,7 @@ export async function analisar({
   pastaDosRelatorios,
   aoAvancar,
 }: Opcoes) {
-  const { hoje, produtos, dias } = await carregarDados(banco);
+  const { hoje, produtos, dias, diasDoProduto } = await carregarDados(banco);
   const analise = await banco.analise.create({
     data: { dataDeReferencia: hoje },
   });
@@ -86,6 +87,7 @@ export async function analisar({
       hoje,
       produtos,
       dias,
+      diasDoProduto,
       nomes: new Map(produtos.map((p) => [p.slug, p.nome])),
       robo,
       diagnosticos,

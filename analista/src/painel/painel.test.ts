@@ -15,8 +15,8 @@ test("juntarEmSemanas usa semanas completas, da mais antiga para a mais nova", (
     vendas: 1,
   }));
   expect(juntarEmSemanas(dias)).toEqual([
-    { inicio: "2026-11-03T00:00:00.000Z", vendas: 7 },
-    { inicio: "2026-11-10T00:00:00.000Z", vendas: 7 },
+    { inicio: "2026-11-03T00:00:00.000Z", ...totais(0, 0, 7) },
+    { inicio: "2026-11-10T00:00:00.000Z", ...totais(0, 0, 7) },
   ]);
 });
 
@@ -55,7 +55,10 @@ describe("de cada 100 visitas", () => {
 
 describe("a conclusão das semanas", () => {
   const semanas = (...vendas: number[]) =>
-    vendas.map((v) => ({ inicio: "2026-11-03T00:00:00.000Z", vendas: v }));
+    vendas.map((v) => ({
+      inicio: "2026-11-03T00:00:00.000Z",
+      ...totais(0, 0, v),
+    }));
 
   test("compara a última com a média das outras", () => {
     expect(concluirSemanas(semanas(20, 20, 25)).frase).toBe(

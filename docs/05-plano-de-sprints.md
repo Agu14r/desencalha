@@ -155,6 +155,17 @@ Depois de ver o MVP funcionando, a forma de usar mudou: de um comando que gera u
 
 **Pronto quando:** o teste completo leva menos de 40 segundos na loja compilada e continua batendo com o gabarito.
 
+## Sprint 12: números em cada produto
+
+**Objetivo:** quem vende olha a própria loja e sabe como vai cada produto, sem abrir o painel.
+
+- [x] 12.1 Guardar visitas, carrinhos e vendas de cada produto por semana
+- [x] 12.2 Pôr o botão do robô no canto de cada foto, só para quem tem a chave
+- [x] 12.3 Abrir uma ficha pequena com a conclusão e os números de 30 dias
+- [x] 12.4 Expandir a ficha com gráficos, o que fazer e a comparação com os parecidos
+
+**Pronto quando:** todo produto da página abre a própria ficha no computador e no celular, e o cliente não vê nenhum botão.
+
 ## Ideias para depois
 
 Ideias guardadas, sem compromisso:

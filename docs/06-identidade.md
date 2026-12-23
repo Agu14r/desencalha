@@ -39,6 +39,10 @@ Quando o teste começa, a janela se recolhe para dentro dele, e ele sai com a la
 
 ![O pop-up com a primeira tarefa e com um erro](imagens/pop-up.png)
 
+Nas fotos dos produtos, o robô fica apagado no canto de baixo, para não disputar com o produto. Ele ganha cor com o mouse por cima, e um ponto vermelho marca quem impede a compra ou está parado. A ficha abre pela conclusão e cresce de onde está, sem trocar de página.
+
+![A ficha de um produto, pequena e expandida](imagens/ficha.png)
+
 ## Regras
 
 - **Cada tela tem uma mensagem principal,** escrita como conclusão. "De cada 100 visitas, 2 viram venda", e não "Conversão".

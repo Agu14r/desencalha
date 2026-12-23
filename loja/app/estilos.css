@@ -1061,7 +1061,7 @@ main {
 /* As fotos sobem um pouco ao entrar na tela. Só o lugar muda: nada some, nem
    em navegador antigo. */
 @supports (animation-timeline: view()) {
-  .secao .cartao,
+  .secao .grade > li,
   .categorias a {
     animation: subir linear backwards;
     animation-timeline: view();

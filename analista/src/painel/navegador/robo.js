@@ -998,6 +998,585 @@ h3 { margin: 20px 0 2px; font-size: 1.05rem; font-weight: 800; }
     return [falha, ...ver[tela.aba](dados)];
   }
 
+  // Os produtos
+
+  const ESTILOS_DO_PRODUTO = `
+:host { all: initial; position: absolute; z-index: 1; }
+* { box-sizing: border-box; min-width: 0; }
+button, a { color: inherit; font: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid #c92d1c; outline-offset: 2px; }
+p, h2, h3, ul, dl, dd, figure { margin: 0; padding: 0; }
+ul { list-style: none; }
+svg { display: block; }
+.espiar { position: relative; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: #ffffffb3; transition: background 0.2s, scale 0.2s; }
+.espiar svg { width: 27px; overflow: visible; filter: grayscale(1); opacity: 0.5; transition: filter 0.2s, opacity 0.2s; }
+.espiar .onda { display: none; }
+.espiar:hover, .espiar:focus-visible, .espiar.aberto { background: #fff; scale: 1.08; }
+.espiar:hover svg, .espiar:focus-visible svg, .espiar.aberto svg { filter: none; opacity: 1; }
+.espiar.alerta::after { content: ""; position: absolute; top: 1px; right: 1px; width: 11px; height: 11px; border: 2px solid #fff; border-radius: 50%; background: #c92d1c; }
+.ficha { position: absolute; inset: auto; width: min(304px, calc(100vw - 1.5rem)); max-height: calc(100dvh - 1.5rem); margin: 0; padding: 14px 16px 16px; border: 0; border-radius: 20px; overflow: auto; overscroll-behavior: contain; background: #fff; color: #0f2a3d; font: 16px/1.4 Figtree, "Segoe UI", sans-serif; text-align: left; box-shadow: 0 14px 40px #0f2a3d59; }
+.ficha::backdrop { background: #0f2a3d00; transition: background 0.3s; }
+.topo { display: flex; align-items: center; gap: 12px; }
+.topo img { width: 52px; height: 64px; border-radius: 10px; object-fit: cover; }
+.topo h2 { flex: 1; font-size: 1rem; font-weight: 600; color: #4c6371; line-height: 1.25; }
+.topo h2:focus { outline: none; }
+.fechar { flex: none; width: 44px; height: 44px; margin: -6px -10px -6px 0; padding: 0; border: 0; background: none; font-size: 1.5rem; line-height: 1; }
+.conclusao { margin-top: 2px; font-size: 1.25rem; font-weight: 800; line-height: 1.2; }
+.conclusao + p { margin-top: 4px; }
+.suave { color: #4c6371; }
+.numeros { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0; padding: 12px 0; border: solid #d5dfe3; border-width: 1px 0; }
+.numeros::before { content: "Últimos 30 dias"; grid-column: 1 / -1; color: #4c6371; font-size: 0.9rem; }
+.numeros div { display: flex; flex-direction: column; }
+.numeros dt { order: 1; font-size: 0.9rem; }
+.numeros dd { font-size: 1.6rem; font-weight: 800; line-height: 1.1; }
+.numeros dd + dd { order: 2; color: #4c6371; font-size: 0.85rem; font-weight: 400; line-height: 1.4; }
+.botao { display: grid; place-items: center; width: 100%; min-height: 44px; padding: 6px 16px; border: 2px solid #0f2a3d; border-radius: 44px; background: #fff; font-weight: 700; line-height: 1.15; text-align: center; text-decoration: none; }
+.botao.cheio { background: #0f2a3d; color: #fff; }
+.botao:hover { background: #d9eef2; }
+.botao.cheio:hover { border-color: #1c7690; background: #1c7690; }
+.grande { position: fixed; inset: 0; width: min(800px, calc(100vw - 1.5rem)); height: fit-content; margin: auto; padding: 22px 26px 26px; }
+.grande::backdrop { background: #0f2a3d80; }
+.grande .topo h2 { font-size: 1.15rem; }
+.colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 36px; margin-top: 14px; }
+.grande .conclusao { font-size: 1.6rem; }
+.grande .numeros { margin: 0 0 16px; padding-top: 2px; border-top: 0; }
+.grande .numeros dd:first-of-type { font-size: 2rem; }
+h3 { margin: 18px 0 4px; font-size: 1rem; font-weight: 800; }
+.prova { display: block; width: 100%; height: 150px; margin: 12px 0 0; border-radius: 12px; background: #e6f1f4; object-fit: cover; object-position: bottom; }
+.outro { margin-top: 18px; padding-top: 14px; border-top: 1px solid #d5dfe3; }
+.fazer li + li { margin-top: 8px; }
+.fazer b { display: block; }
+.fazer + .botao, p + .botao { margin-top: 12px; }
+figure + figure { margin-top: 18px; }
+figcaption { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+figcaption b { font-weight: 800; }
+.semanas { display: flex; gap: 4px; height: 76px; border-bottom: 1px solid #b9c8ce; }
+.semanas span { flex: 1; display: flex; align-items: flex-end; justify-content: center; }
+.semanas i { width: 100%; max-width: 24px; min-height: 1px; border-radius: 4px 4px 0 0; background: #1c7690; }
+.semanas:hover span:not(:hover) i { opacity: 0.45; }
+.pontas { display: flex; justify-content: space-between; margin-top: 4px; font-size: 0.85rem; }
+table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+th, td { padding: 6px 0; border-bottom: 1px solid #d5dfe3; font-weight: 400; text-align: left; }
+td, thead th + th { padding-left: 10px; text-align: right; }
+thead th { color: #4c6371; font-size: 0.85rem; }
+.pesa > * { font-weight: 800; }
+.acoes { position: sticky; bottom: -26px; display: flex; gap: 10px; margin: 8px -26px -26px; padding: 14px 26px 20px; background: #fff; }
+@media (max-width: 640px) { .grande { padding: 16px 18px 18px; } .colunas { grid-template-columns: 1fr; } .acoes { bottom: -18px; margin: 8px -18px -18px; padding: 12px 18px 16px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media print { .espiar { display: none; } }
+`;
+
+  const errosDe = (/** @type {ProdutoDoPainel} */ p) =>
+    dados?.listaDeErros.filter((e) => e.produto === p.slug) ?? [];
+
+  const dizerParado = (/** @type {ProdutoDoPainel} */ p) =>
+    `${dinheiro(p.valorEmEstoqueCentavos)} parados há ${contar(p.diasSemVender, "dia", "dias")}.`;
+
+  /**
+   * O mais urgente sobre o produto, em uma linha, e o motivo.
+   * @param {ProdutoDoPainel} p
+   * @returns {[string, string]}
+   */
+  function concluir(p) {
+    const [pior] = errosDe(p);
+    if (pior && (pior.gravidade === "grave" || !p.diagnostico)) {
+      return [pior.titulo, `${pior.descricao}.`];
+    }
+    if (p.diagnostico) {
+      return [p.diagnostico.causa, dizerParado(p)];
+    }
+    if (p.situacao === "esgotado") {
+      return ["Esgotado", "Não tem o que vender até chegar mais."];
+    }
+    if (p.situacao === "de-olho") {
+      return ["Cedo para concluir", "Está há pouco tempo no estoque."];
+    }
+    return ["Vendendo", "Não achei nenhum erro nele."];
+  }
+
+  /** @param {ProdutoDoPainel} p */
+  function verNumerosDoProduto(p) {
+    /** @type {[string, number, number | undefined][]} */
+    const linhas = [
+      ["Visitas", p.visitas, p.antes?.visitas],
+      ["Carrinhos", p.carrinhos, p.antes?.carrinhos],
+      ["Vendas", p.vendas, p.antes?.vendas],
+    ];
+    return cria(
+      "dl",
+      { class: "numeros", "aria-label": "Últimos 30 dias" },
+      ...linhas.map(([nome, agora, antes]) =>
+        cria(
+          "div",
+          {},
+          cria("dt", {}, nome),
+          cria("dd", {}, agora),
+          antes !== undefined && cria("dd", {}, `antes: ${antes}`),
+        ),
+      ),
+    );
+  }
+
+  /**
+   * Uma coluna por semana. Passar por cima de uma troca o número do título.
+   * @param {string} nome
+   * @param {"visitas" | "vendas"} qual
+   * @param {ProdutoDoPainel["semanas"]} semanas
+   */
+  function verSemanas(nome, qual, semanas) {
+    const dia = (/** @type {string} */ inicio) =>
+      new Date(inicio).toLocaleDateString("pt-BR", {
+        day: "numeric",
+        month: "short",
+        timeZone: "UTC",
+      });
+    const maior = Math.max(...semanas.map((s) => s[qual]), 1);
+    const ultima = semanas.at(-1);
+    const leitura = cria("span", { class: "suave" });
+    const ler = (/** @type {typeof ultima} */ s) => {
+      if (!s) return;
+      leitura.textContent =
+        s === ultima
+          ? `${s[qual]} na última semana`
+          : `${s[qual]} na semana de ${dia(s.inicio)}`;
+    };
+    ler(ultima);
+    return cria(
+      "figure",
+      {},
+      cria("figcaption", {}, cria("b", {}, nome), leitura),
+      cria(
+        "div",
+        {
+          class: "semanas",
+          role: "img",
+          "aria-label": `${nome}: ${semanas.map((s) => `${s[qual]} na semana de ${dia(s.inicio)}`).join(", ")}`,
+          pointerleave: () => ler(ultima),
+        },
+        ...semanas.map((s) =>
+          cria(
+            "span",
+            { pointerenter: () => ler(s) },
+            cria("i", { style: `height: ${(s[qual] / maior) * 100}%` }),
+          ),
+        ),
+      ),
+      cria(
+        "p",
+        { class: "pontas suave", "aria-hidden": "true" },
+        cria("span", {}, dia(semanas[0]?.inicio ?? "")),
+        cria("span", {}, "última semana"),
+      ),
+    );
+  }
+
+  /** @param {ProdutoDoPainel} p */
+  function verComparacao({ diagnostico }) {
+    if (!diagnostico?.comparacao.length) return null;
+    return cria(
+      "section",
+      {},
+      cria("h3", {}, "Comparado com os parecidos que vendem"),
+      cria(
+        "table",
+        {},
+        cria(
+          "thead",
+          {},
+          cria(
+            "tr",
+            {},
+            cria("th", { scope: "col" }, "Em 30 dias"),
+            cria("th", { scope: "col" }, "Este"),
+            cria("th", { scope: "col" }, "Parecidos"),
+          ),
+        ),
+        cria(
+          "tbody",
+          {},
+          ...diagnostico.comparacao.map((c) =>
+            cria(
+              "tr",
+              { class: c.destaque && "pesa" },
+              cria("th", { scope: "row" }, c.nome),
+              cria("td", {}, c.textoDele),
+              cria("td", {}, c.textoDeles),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /** O que há de errado e o que fazer, do mais urgente ao que pode esperar. */
+  function verProblemas(
+    /** @type {ProdutoDoPainel} */ p,
+    /** @type {() => void} */ fechar,
+  ) {
+    const acoesDe = (/** @type {string} */ origem) =>
+      cria(
+        "ul",
+        { class: "fazer" },
+        ...(dados?.plano ?? [])
+          .filter((a) => a.origem === origem)
+          .map((a) =>
+            cria(
+              "li",
+              {},
+              cria("b", {}, a.fazer),
+              origem === `#${p.slug}` && a.porque,
+            ),
+          ),
+      );
+    const erros = errosDe(p).map((e) => ({
+      titulo: e.titulo,
+      grave: e.gravidade === "grave",
+      partes: [
+        cria("p", {}, `${e.descricao}.`),
+        cria("img", { class: "prova", src: pasta + e.foto, alt: "" }),
+        cria("h3", {}, "O que fazer"),
+        acoesDe(`#erro-${e.id}`),
+        !estado.andamento &&
+          cria(
+            "button",
+            {
+              class: "botao",
+              click: () => {
+                fechar();
+                tela.aberto = true;
+                irParaErro(e.id - 1);
+              },
+            },
+            e.video ? "Ver o vídeo do erro" : "Ver o erro",
+          ),
+      ],
+    }));
+    const d = p.diagnostico;
+    const parado = d && {
+      titulo: d.causa,
+      grave: false,
+      partes: [
+        cria("p", {}, dizerParado(p)),
+        cria("h3", {}, "O que acontece"),
+        cria("p", {}, d.explicacao),
+        cria("h3", {}, "O que fazer"),
+        acoesDe(`#${p.slug}`),
+      ],
+    };
+    const problemas = [
+      ...erros.filter((e) => e.grave),
+      ...(parado ? [parado] : []),
+      ...erros.filter((e) => !e.grave),
+    ];
+    if (problemas.length === 0) {
+      const [titulo, motivo] = concluir(p);
+      problemas.push({ titulo, grave: false, partes: [cria("p", {}, motivo)] });
+    }
+    return problemas.map(({ titulo, partes }, i) =>
+      cria(
+        "section",
+        { class: i > 0 && "outro" },
+        cria("p", { class: "conclusao" }, titulo),
+        ...partes,
+      ),
+    );
+  }
+
+  /** @param {ProdutoDoPainel} p */
+  function verEstoque(p) {
+    const vendeu =
+      p.diasSemVender === 0
+        ? "A última venda foi hoje."
+        : p.vendas > 0
+          ? `A última venda foi há ${contar(p.diasSemVender, "dia", "dias")}.`
+          : `Sem vender há ${contar(p.diasSemVender, "dia", "dias")}.`;
+    return cria(
+      "section",
+      {},
+      cria("h3", {}, "Estoque"),
+      cria(
+        "p",
+        {},
+        p.estoque === 0
+          ? "Nenhuma unidade. "
+          : `${contar(p.estoque, "unidade", "unidades")}, que custaram ${dinheiro(p.valorEmEstoqueCentavos)}. `,
+        vendeu,
+      ),
+    );
+  }
+
+  /**
+   * O botão do robô em uma foto. Ele abre uma ficha pequena, que pode crescer.
+   * @param {string} slug
+   */
+  function criarBotaoDoProduto(slug) {
+    const elemento = document.createElement("desencalha-produto");
+    elemento.dataset.slug = slug;
+    const raiz = elemento.attachShadow({ mode: "open" });
+    const ficha = cria("div", {
+      class: "ficha",
+      popover: "auto",
+      role: "dialog",
+    });
+    const botao = /** @type {HTMLButtonElement} */ (
+      cria("button", { class: "espiar", type: "button" })
+    );
+    botao.innerHTML = ROBO;
+    botao.popoverTargetElement = ficha;
+    raiz.append(cria("style", {}, ESTILOS_DO_PRODUTO), botao, ficha);
+    const produto = () => dados?.produtos.find((p) => p.slug === slug);
+    const fechar = () => ficha.hidePopover();
+
+    function atualizar() {
+      const p = produto();
+      if (!p) return;
+      const precisa =
+        p.diagnostico !== null ||
+        errosDe(p).some((e) => e.gravidade === "grave");
+      botao.classList.toggle("alerta", precisa);
+      botao.setAttribute(
+        "aria-label",
+        `Ver os números de ${p.nome}${precisa ? ". Precisa de você" : ""}`,
+      );
+    }
+
+    function montar(/** @type {boolean} */ grande) {
+      const p = produto();
+      if (!p) return;
+      const [titulo, motivo] = concluir(p);
+      const problemas = errosDe(p).length + (p.diagnostico ? 1 : 0);
+      ficha.classList.toggle("grande", grande);
+      ficha.setAttribute("aria-label", `Números de ${p.nome}`);
+      const semanas = p.semanas ?? [];
+      ficha.replaceChildren(
+        cria(
+          "header",
+          { class: "topo" },
+          grande && p.foto && cria("img", { src: base + p.foto, alt: "" }),
+          cria("h2", { tabindex: "-1" }, p.nome),
+          cria(
+            "button",
+            { class: "fechar", "aria-label": "Fechar", click: fechar },
+            "×",
+          ),
+        ),
+        ...(grande
+          ? [
+              cria(
+                "div",
+                { class: "colunas" },
+                cria("div", {}, ...verProblemas(p, fechar), verEstoque(p)),
+                cria(
+                  "div",
+                  {},
+                  verNumerosDoProduto(p),
+                  semanas.length > 1 &&
+                    verSemanas("Visitas por semana", "visitas", semanas),
+                  semanas.length > 1 &&
+                    verSemanas("Vendas por semana", "vendas", semanas),
+                  verComparacao(p),
+                ),
+              ),
+              cria(
+                "div",
+                { class: "acoes" },
+                cria(
+                  "button",
+                  { class: "botao", click: () => mudarTamanho(false) },
+                  "Diminuir",
+                ),
+                cria(
+                  "a",
+                  {
+                    class: "botao cheio",
+                    href: paginaCompleta(`#${p.slug}`),
+                    target: "_blank",
+                  },
+                  "Abrir no painel",
+                ),
+              ),
+            ]
+          : [
+              cria("p", { class: "conclusao" }, titulo),
+              cria("p", {}, motivo),
+              ...(problemas > 1
+                ? [
+                    cria(
+                      "p",
+                      { class: "suave" },
+                      `E mais ${contar(problemas - 1, "problema", "problemas")}.`,
+                    ),
+                  ]
+                : []),
+              verNumerosDoProduto(p),
+              cria(
+                "button",
+                { class: "botao cheio", click: () => mudarTamanho(true) },
+                "Expandir",
+              ),
+            ]),
+      );
+      ficha.scrollTop = 0;
+    }
+
+    /** Acima do botão. Se não couber, abaixo, e sempre dentro da tela. */
+    function posicionar() {
+      if (ficha.classList.contains("grande")) {
+        ficha.style.removeProperty("left");
+        ficha.style.removeProperty("top");
+        return;
+      }
+      const b = botao.getBoundingClientRect();
+      const { offsetWidth: largura, offsetHeight: altura } = ficha;
+      const larguraDaTela = document.documentElement.clientWidth;
+      const acima = b.top - altura - 8;
+      const y = acima >= 12 ? acima : b.bottom + 8;
+      const x = limitar(b.left, 12, Math.max(larguraDaTela - largura - 12, 12));
+      ficha.style.left = `${x + scrollX}px`;
+      ficha.style.top = `${limitar(y, 12, Math.max(innerHeight - altura - 12, 12)) + scrollY}px`;
+    }
+
+    /** A mesma ficha cresce de onde está até o meio da tela, ou volta. */
+    function mudarTamanho(/** @type {boolean} */ grande) {
+      const de = ficha.getBoundingClientRect();
+      montar(grande);
+      posicionar();
+      const para = ficha.getBoundingClientRect();
+      if (!semMovimento.matches) {
+        ficha.animate(
+          {
+            transformOrigin: ["0 0", "0 0"],
+            transform: [
+              `translate(${de.x - para.x}px, ${de.y - para.y}px) scale(${de.width / para.width})`,
+              "none",
+            ],
+          },
+          { duration: 380, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" },
+        );
+      }
+      ficha.querySelector("h2")?.focus({ preventScroll: true });
+    }
+
+    ficha.addEventListener("beforetoggle", (evento) => {
+      const abrindo = /** @type {ToggleEvent} */ (evento).newState === "open";
+      botao.classList.toggle("aberto", abrindo);
+      if (abrindo) montar(false);
+      // Quem fecha pelo teclado continua de onde estava.
+      else if (ficha.contains(raiz.activeElement)) {
+        botao.focus({ preventScroll: true });
+      }
+    });
+    ficha.addEventListener("toggle", (evento) => {
+      if (/** @type {ToggleEvent} */ (evento).newState !== "open") return;
+      posicionar();
+      if (semMovimento.matches) return;
+      ficha.animate(
+        { opacity: [0, 1], translate: ["0 10px", "0 0"] },
+        { duration: 180, easing: "ease-out" },
+      );
+    });
+    return { elemento, atualizar };
+  }
+
+  /** @type {Map<Element, ReturnType<typeof criarBotaoDoProduto>>} */
+  const botoesDosProdutos = new Map();
+
+  /** Mantém o botão no canto da foto quando ela muda de tamanho. */
+  const medidas = new ResizeObserver((fotos) => {
+    for (const { target } of fotos) encostarNaFoto(target);
+  });
+  /** @type {WeakMap<Element, HTMLElement>} */
+  const botaoDaFoto = new WeakMap();
+  function encostarNaFoto(/** @type {Element} */ foto) {
+    const elemento = botaoDaFoto.get(foto);
+    const lugar = elemento?.parentElement;
+    if (!lugar) return;
+    // Sem getBoundingClientRect: a foto pode estar no meio de uma animação.
+    let x = 0;
+    let y = 0;
+    /** @type {Element | null} */
+    let parte = foto;
+    while (parte instanceof HTMLElement && parte !== lugar) {
+      x += parte.offsetLeft;
+      y += parte.offsetTop;
+      parte = parte.offsetParent;
+    }
+    const altura = /** @type {HTMLElement} */ (foto).offsetHeight;
+    elemento.style.left = `${x + 8}px`;
+    elemento.style.top = `${y + altura - 44 - 8}px`;
+  }
+
+  /** As fotos dos produtos na página: as dos links e a grande, da página dele. */
+  function acharFotos() {
+    /** @type {Map<HTMLElement, {slug: string, foto: HTMLElement}>} */
+    const lugares = new Map();
+    const juntar = (
+      /** @type {Element | null | undefined} */ foto,
+      /** @type {Element | null | undefined} */ lugar,
+      /** @type {string | undefined} */ slug,
+    ) => {
+      if (!(foto instanceof HTMLElement) || !(lugar instanceof HTMLElement))
+        return;
+      if (!slug || !dados?.produtos.some((p) => p.slug === slug)) return;
+      lugares.set(lugar, { slug, foto });
+    };
+    for (const link of document.querySelectorAll('a[href*="/produto/"]')) {
+      const slug = /\/produto\/([^/?#]+)/.exec(
+        link.getAttribute("href") ?? "",
+      )?.[1];
+      juntar(link.querySelector("img"), link.parentElement, slug);
+    }
+    const grande = [...document.querySelectorAll("main img")].find(
+      (foto) => !foto.closest("a, button"),
+    );
+    if (grande instanceof HTMLElement) {
+      juntar(grande, grande.offsetParent, produtoAtual()?.slug);
+    }
+    return lugares;
+  }
+
+  /** Põe um botão em cada foto de produto, e tira os que ficaram sem foto. */
+  function marcarProdutos() {
+    const lugares = acharFotos();
+    for (const [lugar, { elemento }] of botoesDosProdutos) {
+      const certo = lugares.get(/** @type {HTMLElement} */ (lugar));
+      if (certo?.slug === elemento.dataset.slug && elemento.isConnected)
+        continue;
+      elemento.remove();
+      botoesDosProdutos.delete(lugar);
+    }
+    for (const [lugar, { slug, foto }] of lugares) {
+      let botao = botoesDosProdutos.get(lugar);
+      if (!botao) {
+        botao = criarBotaoDoProduto(slug);
+        botoesDosProdutos.set(lugar, botao);
+        if (getComputedStyle(lugar).position === "static") {
+          lugar.style.position = "relative";
+        }
+        lugar.append(botao.elemento);
+      }
+      botao.atualizar();
+      if (botaoDaFoto.get(foto) !== botao.elemento) {
+        botaoDaFoto.set(foto, botao.elemento);
+        medidas.observe(foto);
+      }
+    }
+  }
+
+  /** A loja troca partes da página sozinha, como ao ordenar uma lista. */
+  function vigiarProdutos() {
+    let marcado = false;
+    new MutationObserver(() => {
+      if (marcado) return;
+      marcado = true;
+      requestAnimationFrame(() => {
+        marcado = false;
+        marcarProdutos();
+      });
+    }).observe(document.body, { childList: true, subtree: true });
+  }
+
   // Montagem
 
   const casa = document.createElement("desencalha-robo");
@@ -1230,6 +1809,7 @@ h3 { margin: 20px 0 2px; font-size: 1.05rem; font-weight: 800; }
     }
     carregando = false;
     desenhar();
+    if (paginaPronta && !estado.andamento) marcarProdutos();
     if (estado.andamento && !problema) setTimeout(atualizar, 500);
   }
 
@@ -1247,6 +1827,16 @@ h3 { margin: 20px 0 2px; font-size: 1.05rem; font-weight: 800; }
   }
 
   document.documentElement.append(casa);
+  // Mexer na página antes de a loja terminar de montá-la atrapalharia a loja.
+  let paginaPronta = false;
+  const aoFicarPronta = () =>
+    setTimeout(() => {
+      paginaPronta = true;
+      marcarProdutos();
+      vigiarProdutos();
+    }, 200);
+  if (document.readyState === "complete") aoFicarPronta();
+  else addEventListener("load", aoFicarPronta, { once: true });
   // A loja troca de página sem recarregar, e o robô acompanha.
   const aoNavegar = () => {
     const { nome, valor } = lerDoEndereco();
