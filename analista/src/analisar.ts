@@ -43,7 +43,7 @@ export const PASTA_DOS_RELATORIOS = fileURLToPath(
 );
 
 export const ARQUIVO_DA_FONTE = createRequire(import.meta.url).resolve(
-  "@fontsource-variable/overpass/files/overpass-latin-wght-normal.woff2",
+  "@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2",
 );
 
 /** O nome da pasta de uma análise, como "2026-12-23-05-10-54-analise-4". */

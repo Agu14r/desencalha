@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@desencalha/banco": "^0.1.0",
-    "@fontsource-variable/overpass": "^5.3.1",
+    "@fontsource-variable/figtree": "^5.3.1",
     "playwright": "^1.66.1"
   }
 }

@@ -6,23 +6,28 @@ Desencalhar é tirar um barco da areia. Essa ideia aparece no nome, nas cores e 
 
 Ela para aí. No painel, produto é produto, com foto e valor, e não um barco. Quem vende abre o painel para resolver um problema, e uma metáfora a mais é uma coisa a mais para decifrar.
 
-![O painel, com a primeira tarefa em destaque](imagens/painel.png)
+![O painel, com os produtos em prateleiras e o detalhe ao lado](imagens/painel.png)
 
 ## Cores
 
 | Nome      | Cor       | Onde                                                     |
 | --------- | --------- | -------------------------------------------------------- |
-| Fundo mar | `#0f2a3d` | textos, topo e botões                                    |
-| Água      | `#1c7690` | o que está andando                                       |
-| Céu       | `#d9eef2` | fundos leves                                             |
-| Areia     | `#f6dfa6` | produto parado e causa provável                          |
+| Fundo mar | `#0f2a3d` | textos e botões                                          |
+| Céu       | `#bfe3ec` | topo e rodapé do painel                                  |
+| Espuma    | `#e6f1f4` | o detalhe do produto e outros fundos leves               |
+| Água      | `#1c7690` | o que está andando ou já foi resolvido                   |
+| Areia     | `#f6dfa6` | produto parado e o que dá para arrumar depois            |
 | Boia      | `#c92d1c` | só o que precisa de atenção: erro grave e o que encalhou |
 
 O vermelho perde a força se aparecer em tudo. Por isso, ele nunca é enfeite.
 
 ## Letra
 
-[Overpass](https://overpassfont.org/), feita para placas de estrada: fácil de ler de longe e de relance. Vem junto com o projeto, sem buscar nada em outro site.
+[Figtree](https://github.com/erikdkennedy/figtree), simples e arredondada, como os botões. Vem junto com o projeto, sem buscar nada em outro site.
+
+## O painel
+
+Os produtos ficam em prateleiras, e a ordem delas é a ordem da urgência: o que impede a compra, o que está parado, o que dá para arrumar depois e o que vai bem. A etiqueta fica embaixo da foto, nunca por cima do produto. O detalhe abre ao lado, para ninguém perder o lugar na prateleira.
 
 ## O pop-up
 
@@ -33,7 +38,7 @@ O robô fala em uma frase curta, sempre com o mais urgente primeiro. Os olhos mo
 ## Regras
 
 - **Cada tela tem uma mensagem principal,** escrita como conclusão. "De cada 100 visitas, 2 viram venda", e não "Conversão".
-- **Uma tarefa por vez.** A primeira aparece inteira, com foto, motivo e botão. As outras esperam na fila.
+- **Um problema por vez.** O mais urgente já abre inteiro, com imagem, motivo e botão. Resolveu, abre o próximo.
 - **O tamanho segue a importância.** Se tudo tem o mesmo peso, nada chama atenção.
 - **Uma cor sozinha não basta.** Todo estado também tem um texto.
 - **Movimento só quando informa,** e nenhum para quem pediu menos animação no computador.

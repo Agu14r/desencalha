@@ -2,6 +2,7 @@
 // o gráfico embaixo só mostra de onde ela veio.
 import { contar, emReais } from "../formatos.ts";
 import type { Painel, Resumo, TotaisDoPeriodo } from "./dados.ts";
+import type { Prateleiras } from "./prateleiras.ts";
 
 /** Quantas de cada 100 visitas chegam a cada etapa. */
 export function emCadaCem({ visitas, carrinhos, vendas }: TotaisDoPeriodo) {
@@ -45,6 +46,61 @@ export function concluirSemanas(semanas: Painel["vendasPorSemana"]): {
       ? "A última semana vendeu o mesmo de sempre"
       : `A última semana vendeu ${Math.round(Math.abs(mudou) * 100)}% a ${mudou > 0 ? "mais" : "menos"} que a média`;
   return { frase, media };
+}
+
+export function concluirMes({ atual, anterior }: Painel["periodo"]): string {
+  if (anterior.vendas === 0) return "Vendas dos últimos 30 dias";
+  const mudou = atual.vendas / anterior.vendas - 1;
+  if (Math.abs(mudou) < DIFERENCA_QUE_IMPORTA) {
+    return "O mês vendeu o mesmo que o anterior";
+  }
+  return `O mês vendeu ${mudou > 0 ? "mais" : "menos"} que o anterior`;
+}
+
+/** O que diz a abertura do painel: primeiro a conclusão, depois o tamanho dela. */
+export function abrirConversa(
+  { consertar, parados, ajustar }: Prateleiras,
+  valorParadoCentavos: number,
+): { titulo: string; detalhe: string } {
+  const comErro = consertar.filter((i) => i.produto).length;
+  const quantos = comErro + parados.length;
+  const naLojaToda = comErro < consertar.length;
+  // Um produto parado que também tem erro grave está na outra prateleira.
+  const totalDeParados =
+    parados.length + consertar.filter((i) => i.produto?.diagnostico).length;
+
+  const frases = [
+    naLojaToda && "a loja toda tem um erro que impede a compra",
+    comErro > 0 &&
+      `${contar(comErro, "tem", "têm")} um erro que impede a compra`,
+    totalDeParados > 0 &&
+      `${contar(totalDeParados, "prende", "prendem")} ${emReais(valorParadoCentavos)} no estoque`,
+  ].filter((frase) => frase !== false);
+  const juntas = [frases.slice(0, -1).join(", "), frases.at(-1)]
+    .filter(Boolean)
+    .join(", e ");
+
+  if (quantos === 0) {
+    return naLojaToda
+      ? {
+          titulo: "Oi! A sua loja precisa de você",
+          detalhe: "Um erro na loja toda impede a compra.",
+        }
+      : {
+          titulo: "Oi! Nenhum produto precisa de você agora",
+          detalhe:
+            ajustar.length > 0
+              ? "A compra funciona. Há só ajustes para fazer quando der."
+              : "Nada impede a compra, e nenhum produto está parado.",
+        };
+  }
+  return {
+    titulo:
+      quantos === 1
+        ? "Oi! Este produto precisa de você"
+        : `Oi! Estes ${quantos} produtos precisam de você`,
+    detalhe: `${juntas.charAt(0).toUpperCase()}${juntas.slice(1)}.`,
+  };
 }
 
 /** O que melhorou ou piorou entre duas análises. */
