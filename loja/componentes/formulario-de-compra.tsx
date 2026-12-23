@@ -5,7 +5,13 @@ import { startTransition, useActionState, type FormEvent } from "react";
 import { adicionarAoCarrinho } from "@/lib/acoes";
 import { EscolhaDeTamanho, type Tamanho } from "./escolha-de-tamanho";
 
-export function FormularioDeCompra({ tamanhos }: { tamanhos: Tamanho[] }) {
+interface Props {
+  tamanhos: Tamanho[];
+  /** Defeito de propósito: esconde o botão em telas pequenas. */
+  escondido: boolean;
+}
+
+export function FormularioDeCompra({ tamanhos, escondido }: Props) {
   const [aviso, adicionar, enviando] = useActionState(
     adicionarAoCarrinho,
     null,
@@ -31,7 +37,11 @@ export function FormularioDeCompra({ tamanhos }: { tamanhos: Tamanho[] }) {
       {esgotado ? (
         <p className="aviso">Este produto está esgotado.</p>
       ) : (
-        <button type="submit" className="botao" disabled={enviando}>
+        <button
+          type="submit"
+          className={escondido ? "botao so-em-tela-grande" : "botao"}
+          disabled={enviando}
+        >
           {enviando ? "Adicionando..." : "Adicionar ao carrinho"}
         </button>
       )}

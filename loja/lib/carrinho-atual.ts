@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { cache } from "react";
 import { abrirBanco } from "./banco";
 import { lerCarrinho, limitePorItem, quantidadeDe } from "./carrinho";
+import { fotoPrincipal } from "./defeitos";
 import { juntarFretes } from "./frete";
 
 export const COOKIE_DO_CARRINHO = "carrinho";
@@ -50,11 +51,12 @@ export const obterCarrinho = cache(async () => {
   const linhas = variacoes.map(({ id, tamanho, estoque, produto }) => {
     const limite = limitePorItem(estoque);
     const quantidade = Math.min(quantidadeDe(itens, id), limite);
+    const foto = produto.fotos[0];
     return {
       variacaoId: id,
       nome: produto.nome,
       slug: produto.slug,
-      foto: produto.fotos[0]?.endereco,
+      foto: foto && fotoPrincipal(produto.slug, foto.endereco),
       tamanho: produto._count.variacoes > 1 ? tamanho : null,
       precoCentavos: produto.precoCentavos,
       quantidade,
