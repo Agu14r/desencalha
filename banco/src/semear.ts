@@ -24,7 +24,7 @@ const banco = conectar();
 try {
   await banco.$transaction(async (tx) => {
     // RESTART IDENTITY faz os ids começarem do 1 e serem sempre os mesmos.
-    await tx.$executeRaw`TRUNCATE categorias, produtos, variacoes, fotos, metricas_diarias, pedidos RESTART IDENTITY`;
+    await tx.$executeRaw`TRUNCATE categorias, produtos, variacoes, fotos, metricas_diarias, pedidos, analises, erros, diagnosticos, acoes RESTART IDENTITY`;
 
     for (const { nome, slug, desenho, produtos } of categorias) {
       const categoria = await tx.categoria.create({ data: { nome, slug } });
