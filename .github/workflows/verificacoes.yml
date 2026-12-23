@@ -1,0 +1,41 @@
+name: Verificações
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Um novo envio no mesmo PR cancela a verificação anterior.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NEXT_TELEMETRY_DISABLED: 1
+
+jobs:
+  verificar:
+    name: ${{ matrix.nome }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      # Mostra todos os problemas de uma vez, em vez de parar no primeiro.
+      fail-fast: false
+      matrix:
+        include:
+          - { nome: Lint, comando: lint }
+          - { nome: Formatação, comando: formato }
+          - { nome: Tipos, comando: tipos }
+          - { nome: Testes, comando: testes }
+          - { nome: Build, comando: build }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run ${{ matrix.comando }}
