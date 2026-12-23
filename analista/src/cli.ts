@@ -5,7 +5,7 @@ import { contar } from "./formatos.ts";
 
 const loja = process.env.LOJA_URL || "http://localhost:3000";
 
-console.log(`Analisando a loja em ${loja}. Leva cerca de um minuto.`);
+console.log(`Analisando a loja em ${loja}. Leva cerca de meio minuto.`);
 const banco = conectar();
 try {
   const { robo, diagnosticos, plano, pagina } = await analisar({

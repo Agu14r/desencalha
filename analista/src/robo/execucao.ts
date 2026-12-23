@@ -2,7 +2,7 @@ import { mkdir, rename, rm } from "node:fs/promises";
 import { join } from "node:path";
 import type { Browser, Locator, Page } from "playwright";
 import { REGRAS } from "../regras.ts";
-import { protegerContexto } from "./seguranca.ts";
+import { protegerContexto, type Guardados } from "./seguranca.ts";
 import type { Falha, Tela } from "./tipos.ts";
 
 const TAMANHOS_DE_TELA = {
@@ -12,7 +12,13 @@ const TAMANHOS_DE_TELA = {
 
 export interface Teste {
   nome: string;
+  /** O que aparece no pop-up durante o teste, como "Comprando no celular". */
+  fazendo: string;
+  /** O slug, quando o teste é de um produto só. */
+  produto: string | null;
   tela: Tela;
+  /** O teste só clica e lê textos, então não precisa baixar as fotos. */
+  semFotos?: true;
   executar: (execucao: Execucao) => Promise<void>;
 }
 
@@ -115,6 +121,7 @@ export async function tentar(
   navegador: Browser,
   loja: URL,
   teste: Teste,
+  guardados: Guardados,
   gravacao?: Gravacao,
 ): Promise<Tentativa> {
   const tamanho = TAMANHOS_DE_TELA[teste.tela];
@@ -123,6 +130,8 @@ export async function tentar(
     viewport: tamanho,
     hasTouch: teste.tela === "celular",
     locale: "pt-BR",
+    // Assim ele não espera cada animação terminar. No vídeo, elas aparecem.
+    reducedMotion: gravacao ? "no-preference" : "reduce",
     ...(gravacao?.comVideo && {
       recordVideo: { dir: gravacao.pasta, size: tamanho },
     }),
@@ -134,7 +143,13 @@ export async function tentar(
   let resultado: Tentativa;
   let mostrou = false;
   try {
-    await protegerContexto(contexto, loja);
+    // A prova do erro precisa mostrar a página como ela é.
+    await protegerContexto(
+      contexto,
+      loja,
+      !gravacao && !!teste.semFotos,
+      guardados,
+    );
     const pagina = await contexto.newPage();
     video = await pagina.video()?.path();
     const execucao = new Execucao(pagina, loja, teste.tela, gravacao);
@@ -149,6 +164,8 @@ export async function tentar(
     const motivo = erro instanceof Error ? erro.message : String(erro);
     resultado = { concluida: false, motivo: motivo.split("\n")[0] ?? motivo };
   } finally {
+    // O que ainda estava baixando não importa mais.
+    await contexto.unrouteAll({ behavior: "ignoreErrors" });
     // O vídeo só fica pronto depois que a janela fecha.
     await contexto.close();
   }

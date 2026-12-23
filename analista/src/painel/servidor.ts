@@ -75,7 +75,14 @@ export function criarServidor({
   };
 
   function comecar() {
-    andamento = { etapa: "percorrendo", feitos: 0, total: null };
+    andamento = {
+      etapa: "percorrendo",
+      feitos: 0,
+      total: null,
+      segundos: 0,
+      agora: null,
+      produtos: {},
+    };
     falha = null;
     rodarAnalise({
       banco,
