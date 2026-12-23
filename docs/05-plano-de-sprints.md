@@ -25,7 +25,7 @@ Cada sprint termina com algo que funciona e pode ser mostrado. Cada tarefa vira 
 - [x] 2.3 Busca
 - [x] 2.4 Carrinho
 - [x] 2.5 Cálculo de frete e tela de pagamento falsa
-- [ ] 2.6 Ajustar todas as páginas para celular
+- [x] 2.6 Ajustar todas as páginas para celular
 - [ ] 2.7 Criar os defeitos que ligam e desligam, e registrar cada um no gabarito:
   - **Graves:** tamanho que não seleciona, frete com erro, botão de comprar escondido no celular
   - **Médios:** foto quebrada, link que não abre, busca com defeito, página lenta

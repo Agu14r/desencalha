@@ -41,6 +41,8 @@ h2,
 
 h1 {
   margin: 0;
+  /* Uma palavra enorme na busca não pode empurrar a tela para o lado. */
+  overflow-wrap: anywhere;
   font-size: clamp(1.9rem, 5vw, 2.75rem);
 }
 
@@ -92,7 +94,7 @@ main {
 .busca button,
 .frete-campo input,
 .frete-campo button {
-  height: 2.5rem;
+  height: 2.75rem;
   padding: 0 0.75rem;
   border: 1px solid var(--texto-suave);
   border-radius: 0;
@@ -502,23 +504,75 @@ main {
   text-align: center;
 }
 
+/* Com o dedo é mais difícil acertar: tudo que se toca tem pelo menos 44px. */
+@media (max-width: 900px), (pointer: coarse) {
+  .cabecalho > a,
+  .cabecalho nav a,
+  .produto-categoria,
+  .carrinho-item > a,
+  .botao-texto {
+    display: inline-flex;
+    align-items: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+
+  .cabecalho {
+    align-items: center;
+  }
+}
+
 @media (max-width: 720px) {
+  main {
+    padding-top: 1.5rem;
+  }
+
   .grade {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem 1rem;
+  }
+
+  /* Marca e carrinho na primeira linha, categorias na segunda, busca na
+     terceira. */
+  .cabecalho {
+    gap: 0 1rem;
+    padding: 0.5rem 1.25rem 1rem;
+  }
+
+  .link-carrinho {
+    margin-left: auto;
+  }
+
+  .cabecalho nav {
+    order: 1;
+    justify-content: space-between;
+    gap: 0;
+    width: 100%;
+  }
+
+  .cabecalho nav a {
+    margin: 0 -0.5rem;
+    padding: 0 0.5rem;
   }
 
   .busca {
-    order: 1;
+    order: 2;
     width: 100%;
-    margin-top: 0.5rem;
+    margin: 0.25rem 0 0;
   }
 
   .busca input {
     flex: 1;
   }
 
+  .abertura {
+    padding: 0.5rem 0 2.5rem;
+  }
+
+  /* Quantidade e valor descem para baixo da foto. */
   .carrinho li {
-    grid-template-columns: 5rem 1fr auto;
+    grid-template-columns: 5rem minmax(0, 1fr) auto;
+    gap: 0.75rem 1rem;
   }
 
   .carrinho-item {
@@ -526,12 +580,16 @@ main {
   }
 
   .quantidade {
-    grid-column: 2;
+    grid-column: 1 / 3;
     justify-self: start;
+  }
+
+  .frete {
+    max-width: none;
   }
 
   .produto {
     grid-template-columns: minmax(0, 1fr);
-    gap: 2rem;
+    gap: 1.5rem;
   }
 }
