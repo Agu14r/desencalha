@@ -20,15 +20,15 @@ São duas peças separadas:
 
 ## Tecnologias
 
-| Peça | Escolha | Motivo |
-| --- | --- | --- |
-| Linguagem | TypeScript | uma só para o projeto todo |
-| Loja | Next.js (React) | telas e API no mesmo projeto, sem um servidor separado |
-| Robô | Playwright | navega como um cliente, simula celular e grava vídeo |
-| Banco | PostgreSQL | já está no `docker-compose.yml` |
-| Acesso ao banco | Prisma | tabelas descritas em um arquivo e consultas com tipos |
-| Testes | Vitest | rápido e com suporte a TypeScript |
-| Relatório | página HTML gerada em arquivo | abre em qualquer navegador, sem servidor |
+| Peça            | Escolha                       | Motivo                                                 |
+| --------------- | ----------------------------- | ------------------------------------------------------ |
+| Linguagem       | TypeScript                    | uma só para o projeto todo                             |
+| Loja            | Next.js (React)               | telas e API no mesmo projeto, sem um servidor separado |
+| Robô            | Playwright                    | navega como um cliente, simula celular e grava vídeo   |
+| Banco           | PostgreSQL                    | já está no `docker-compose.yml`                        |
+| Acesso ao banco | Prisma                        | tabelas descritas em um arquivo e consultas com tipos  |
+| Testes          | Vitest                        | rápido e com suporte a TypeScript                      |
+| Relatório       | página HTML gerada em arquivo | abre em qualquer navegador, sem servidor               |
 
 **Fica para depois:** login, filas, agendamento e alertas por e-mail. O Mailpit continua no `docker-compose.yml` para quando os alertas chegarem.
 
@@ -67,23 +67,23 @@ Se o teste de uma página não puder ser concluído, a análise continua e o rel
 
 ### Loja
 
-| Tabela | O que guarda |
-| --- | --- |
-| `categorias` | nome |
-| `produtos` | nome, descrição, categoria, preço, custo, tabela de medidas, frete, prazo de entrega, data de entrada, data da última volta ao estoque |
-| `variacoes` | produto, tamanho, quantidade em estoque |
-| `fotos` | produto, endereço da imagem, ordem |
-| `metricas_diarias` | produto, dia, visitas, idas ao carrinho, unidades vendidas |
-| `pedidos` | data e valor; serve para provar que o robô nunca conclui uma compra |
+| Tabela             | O que guarda                                                                                                                           |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `categorias`       | nome                                                                                                                                   |
+| `produtos`         | nome, descrição, categoria, preço, custo, tabela de medidas, frete, prazo de entrega, data de entrada, data da última volta ao estoque |
+| `variacoes`        | produto, tamanho, quantidade em estoque                                                                                                |
+| `fotos`            | produto, endereço da imagem, ordem                                                                                                     |
+| `metricas_diarias` | produto, dia, visitas, idas ao carrinho, unidades vendidas                                                                             |
+| `pedidos`          | data e valor; serve para provar que o robô nunca conclui uma compra                                                                    |
 
 ### Analista
 
-| Tabela | O que guarda |
-| --- | --- |
-| `analises` | início, fim, situação, data de referência |
-| `erros` | análise, página, produto (se houver), tipo, gravidade, confirmado ou instável, arquivo da prova |
-| `diagnosticos` | análise, produto, dias parado, valor parado, etapa, causa, confiança, números usados |
-| `acoes` | análise, erro ou diagnóstico de origem, prioridade, o que fazer, por que, quando conferir |
+| Tabela         | O que guarda                                                                                    |
+| -------------- | ----------------------------------------------------------------------------------------------- |
+| `analises`     | início, fim, situação, data de referência                                                       |
+| `erros`        | análise, página, produto (se houver), tipo, gravidade, confirmado ou instável, arquivo da prova |
+| `diagnosticos` | análise, produto, dias parado, valor parado, etapa, causa, confiança, números usados            |
+| `acoes`        | análise, erro ou diagnóstico de origem, prioridade, o que fazer, por que, quando conferir       |
 
 ## Cuidados
 
@@ -95,8 +95,8 @@ Se o teste de uma página não puder ser concluído, a análise continua e o rel
 
 ## Testes
 
-| O que | Como |
-| --- | --- |
-| Regras de negócio | testes rápidos, sem banco, com os exemplos do documento de regras |
-| Robô | cada defeito ligado sozinho precisa ser encontrado; com todos desligados, nada pode ser acusado |
-| Sistema completo | roda a análise e compara o resultado com o gabarito |
+| O que             | Como                                                                                            |
+| ----------------- | ----------------------------------------------------------------------------------------------- |
+| Regras de negócio | testes rápidos, sem banco, com os exemplos do documento de regras                               |
+| Robô              | cada defeito ligado sozinho precisa ser encontrado; com todos desligados, nada pode ser acusado |
+| Sistema completo  | roda a análise e compara o resultado com o gabarito                                             |
