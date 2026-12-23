@@ -6,7 +6,7 @@ Cada sprint termina com algo que funciona e pode ser mostrado. Cada tarefa vira 
 
 **Objetivo:** projeto configurado e banco cheio de dados inventados.
 
-- [ ] 1.1 Configurar o projeto com TypeScript e as pastas `loja/`, `analista/` e `banco/`
+- [x] 1.1 Configurar o projeto com TypeScript e as pastas `loja/`, `analista/` e `banco/`
 - [ ] 1.2 Configurar ESLint, Prettier e Vitest
 - [ ] 1.3 Rodar as verificações no GitHub Actions a cada PR
 - [ ] 1.4 Criar as tabelas da loja com Prisma
