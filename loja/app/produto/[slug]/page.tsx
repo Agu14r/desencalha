@@ -5,8 +5,9 @@ import { cache } from "react";
 import { ErroDeCodigo } from "@/componentes/erro-de-codigo";
 import { FormularioDeCompra } from "@/componentes/formulario-de-compra";
 import { GaleriaDeFotos } from "@/componentes/galeria-de-fotos";
+import { GradeDeProdutos } from "@/componentes/grade-de-produtos";
 import { TabelaDeMedidas } from "@/componentes/tabela-de-medidas";
-import { buscarProduto } from "@/lib/consultas";
+import { buscarProduto, listarCombinacoes } from "@/lib/consultas";
 import { temDefeito } from "@/lib/defeitos";
 import { formatarPreco } from "@/lib/formatos";
 
@@ -29,29 +30,43 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 export default async function PaginaDoProduto(props: Props) {
   const { slug } = await props.params;
   const produto = await carregar(props);
+  const combinacoes = await listarCombinacoes(produto.categoria.slug);
 
   return (
-    <article className="produto">
-      <GaleriaDeFotos nome={produto.nome} fotos={produto.fotos} />
-      <div className="produto-dados">
-        <Link
-          href={`/categoria/${produto.categoria.slug}`}
-          className="produto-categoria"
-        >
-          {produto.categoria.nome}
-        </Link>
-        <h1>{produto.nome}</h1>
-        <p className="produto-preco">{formatarPreco(produto.precoCentavos)}</p>
-        <p>{produto.descricao}</p>
-        <FormularioDeCompra
-          tamanhos={produto.tamanhos}
-          escondido={temDefeito("botao-escondido-no-celular", slug)}
-        />
-        {temDefeito("erro-de-codigo", slug) && <ErroDeCodigo />}
-        {produto.tabelaMedidas && (
-          <TabelaDeMedidas texto={produto.tabelaMedidas} />
-        )}
-      </div>
-    </article>
+    <>
+      <article className="produto">
+        <GaleriaDeFotos slug={slug} nome={produto.nome} fotos={produto.fotos} />
+        <div className="produto-dados">
+          <Link
+            href={`/categoria/${produto.categoria.slug}`}
+            className="produto-categoria"
+          >
+            {produto.categoria.nome}
+          </Link>
+          <h1>{produto.nome}</h1>
+          <p className="produto-preco">
+            {formatarPreco(produto.precoCentavos)}
+          </p>
+          <p>{produto.descricao}</p>
+          <FormularioDeCompra
+            produto={{
+              nome: produto.nome,
+              foto: produto.fotos[0],
+              precoCentavos: produto.precoCentavos,
+            }}
+            tamanhos={produto.tamanhos}
+            escondido={temDefeito("botao-escondido-no-celular", slug)}
+          />
+          {temDefeito("erro-de-codigo", slug) && <ErroDeCodigo />}
+          {produto.tabelaMedidas && (
+            <TabelaDeMedidas texto={produto.tabelaMedidas} />
+          )}
+        </div>
+      </article>
+      <section className="secao">
+        <h2>Combina com</h2>
+        <GradeDeProdutos produtos={combinacoes} />
+      </section>
+    </>
   );
 }

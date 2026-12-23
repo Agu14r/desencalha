@@ -7,7 +7,8 @@ export const mapa = {
   cepDeTeste: "01310-100",
 
   titulo: (p: Page) => p.getByRole("heading", { level: 1 }),
-  conteudo: (p: Page) => p.locator("main"),
+  // Só o produto da página, sem as sugestões que vêm depois dele.
+  produto: (p: Page) => p.locator("main article").first(),
   tamanhos: (p: Page) => p.getByRole("radio"),
   // Pelo texto, e não pela função, para achar o botão mesmo quando escondido.
   botaoDeComprar: (p: Page) =>

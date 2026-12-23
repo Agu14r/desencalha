@@ -52,7 +52,7 @@ export const tamanhoTravado = (slug: string, tamanho: string) =>
 /** O endereço da foto principal, que aponta para o nada quando há defeito. */
 export const fotoPrincipal = (slug: string, endereco: string) =>
   temDefeito("foto-quebrada", slug)
-    ? endereco.replace(".svg", "-antiga.svg")
+    ? endereco.replace(".webp", "-antiga.webp")
     : endereco;
 
 export const enderecoDasTrocas = () =>

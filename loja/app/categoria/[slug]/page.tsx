@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { GradeDeProdutos } from "@/componentes/grade-de-produtos";
+import { OrdenarPor } from "@/componentes/ordenar-por";
 import { Paginacao } from "@/componentes/paginacao";
 import { buscarCategoria } from "@/lib/consultas";
+import { lerOrdem } from "@/lib/ordem";
 import { lerPagina } from "@/lib/paginacao";
 
 type Props = PageProps<"/categoria/[slug]">;
@@ -13,10 +15,12 @@ const buscarUmaVez = cache(buscarCategoria);
 
 async function carregar({ params, searchParams }: Props) {
   const { slug } = await params;
-  const pagina = lerPagina((await searchParams).pagina);
-  const categoria = pagina && (await buscarUmaVez(slug, pagina));
+  const busca = await searchParams;
+  const pagina = lerPagina(busca.pagina);
+  const ordem = lerOrdem(busca.ordem);
+  const categoria = pagina && (await buscarUmaVez(slug, pagina, ordem));
   if (!categoria) notFound();
-  return { categoria, pagina };
+  return { categoria, pagina, ordem };
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
@@ -25,16 +29,21 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 }
 
 export default async function PaginaDaCategoria(props: Props) {
-  const { categoria, pagina } = await carregar(props);
+  const { categoria, pagina, ordem } = await carregar(props);
+  const endereco = `/categoria/${categoria.slug}`;
   return (
     <>
-      <h1>{categoria.nome}</h1>
-      <p className="contagem">{categoria.total} produtos</p>
+      <header className="titulo-da-lista">
+        <h1>{categoria.nome}</h1>
+        <p>{categoria.total} produtos</p>
+        <OrdenarPor endereco={endereco} ordem={ordem} />
+      </header>
       <GradeDeProdutos produtos={categoria.produtos} />
       <Paginacao
-        endereco={`/categoria/${categoria.slug}`}
+        endereco={endereco}
         pagina={pagina}
         paginas={categoria.paginas}
+        ordem={ordem}
       />
     </>
   );

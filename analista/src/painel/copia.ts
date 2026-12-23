@@ -24,6 +24,12 @@ export function lerEnderecos(html: string): string[] {
   );
 }
 
+/** Os arquivos que um CSS usa, como as letras. Eles não aparecem no HTML. */
+export const lerEnderecosDoCss = (css: string, caminho: string): string[] =>
+  [...css.matchAll(/url\(["']?(?!data:)([^"')]+)/g)].map(
+    (achado) => new URL(achado[1]!, new URL(caminho, "http://loja")).pathname,
+  );
+
 const AVISO = `<p style="margin:0;padding:.7rem 1.25rem;background:#0f2a3d;color:#fff;text-align:center">Cópia parada da loja de demonstração. Navegue pelos produtos e converse com o robô no canto da tela.</p>`;
 
 // Sem servidor, enviar um formulário daria erro.

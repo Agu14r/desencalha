@@ -57,9 +57,12 @@ export class Execucao {
     if (falha.chave !== this.#gravacao?.chave) return;
 
     if (onde && (await onde.isVisible())) {
+      // O erro fica logo acima da legenda, a parte que o pop-up mostra.
       await onde.evaluate((elemento) => {
-        elemento.scrollIntoView({ block: "center" });
-        (elemento as HTMLElement).style.outline = "4px solid #d4351c";
+        const { style } = elemento as HTMLElement;
+        style.outline = "4px solid #d4351c";
+        style.scrollMarginBottom = "80px";
+        elemento.scrollIntoView({ block: "end" });
       });
     }
     await this.pagina.evaluate((texto) => {

@@ -1,7 +1,13 @@
+import "@fontsource-variable/bricolage-grotesque/wght.css";
+import "@fontsource-variable/instrument-sans/wght.css";
 import type { Metadata } from "next";
 import Form from "next/form";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { IconeBusca } from "@/componentes/icones";
+import { LinkDoCarrinho } from "@/componentes/link-do-carrinho";
+import { MenuDeCategorias } from "@/componentes/menu-de-categorias";
+import { Marca } from "@/componentes/sol";
 import { TAMANHO_MAXIMO_DA_BUSCA } from "@/lib/busca";
 import { obterCarrinho } from "@/lib/carrinho-atual";
 import { listarCategorias } from "@/lib/consultas";
@@ -23,15 +29,9 @@ export default async function Layout({ children }: { children: ReactNode }) {
       <body>
         <header className="cabecalho">
           <Link href="/" className="marca">
-            Aurora
+            <Marca />
           </Link>
-          <nav aria-label="Categorias">
-            {categorias.map(({ nome, slug }) => (
-              <Link key={slug} href={`/categoria/${slug}`}>
-                {nome}
-              </Link>
-            ))}
-          </nav>
+          <MenuDeCategorias categorias={categorias} />
           <Form action="/busca" role="search" className="busca">
             <input
               type="search"
@@ -41,11 +41,11 @@ export default async function Layout({ children }: { children: ReactNode }) {
               maxLength={TAMANHO_MAXIMO_DA_BUSCA}
               required
             />
-            <button type="submit">Buscar</button>
+            <button type="submit" aria-label="Buscar">
+              <IconeBusca />
+            </button>
           </Form>
-          <Link href="/carrinho" className="link-carrinho">
-            Carrinho ({unidades})
-          </Link>
+          <LinkDoCarrinho unidades={unidades} />
         </header>
         <main>{children}</main>
         <footer className="rodape">

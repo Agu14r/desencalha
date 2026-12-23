@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { CalculoDeFrete } from "@/componentes/calculo-de-frete";
+import { PassosDaCompra } from "@/componentes/passos-da-compra";
+import { Horizonte } from "@/componentes/sol";
 import { mudarQuantidade, removerDoCarrinho } from "@/lib/acoes";
 import { obterCarrinho } from "@/lib/carrinho-atual";
 import { formatarPreco } from "@/lib/formatos";
@@ -12,17 +14,20 @@ export default async function PaginaDoCarrinho() {
   const { linhas, totalCentavos } = await obterCarrinho();
   if (linhas.length === 0) {
     return (
-      <section className="abertura">
+      <section className="cena">
+        <Horizonte altura={0.5} />
         <h1>Seu carrinho está vazio</h1>
-        <p>
-          <Link href="/">Ver as novidades</Link>
-        </p>
+        <p>O que você escolher aparece aqui.</p>
+        <Link href="/" className="botao">
+          Ver as novidades
+        </Link>
       </section>
     );
   }
 
   return (
-    <>
+    <div className="pagina-do-carrinho">
+      <PassosDaCompra atual={1} />
       <h1>Carrinho</h1>
       <ul className="carrinho">
         {linhas.map((linha) => {
@@ -87,14 +92,11 @@ export default async function PaginaDoCarrinho() {
           );
         })}
       </ul>
-      <p className="carrinho-total">
-        Total dos produtos <strong>{formatarPreco(totalCentavos)}</strong>
-      </p>
       {/* A key apaga o frete calculado quando os itens do carrinho mudam. */}
       <CalculoDeFrete
         key={linhas.map((l) => l.variacaoId).join()}
         totalCentavos={totalCentavos}
       />
-    </>
+    </div>
   );
 }

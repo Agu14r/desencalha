@@ -32,7 +32,7 @@ describe("lerDefeitos", () => {
 });
 
 test("um defeito só aparece no produto certo, e só quando ligado", () => {
-  const foto = "/fotos/tenis-de-lona-1.svg";
+  const foto = "/fotos/tenis-de-lona-1.webp";
   expect(fotoPrincipal("tenis-de-lona", foto)).toBe(foto);
 
   vi.stubEnv("DEFEITOS", "todos");

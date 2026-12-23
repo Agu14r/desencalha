@@ -100,8 +100,7 @@ export async function inspecionar(
     );
   }
 
-  const conteudo = await mapa.conteudo(pagina).innerText();
-  if (produto && !/R\$\s*\d/.test(conteudo)) {
+  if (produto && !/R\$\s*\d/.test(await mapa.produto(pagina).innerText())) {
     await execucao.registrar({
       ...comum,
       chave: `preco:${produto}`,
@@ -208,7 +207,7 @@ export const testeDeCompra = (slug: string, tela: Tela): Teste => ({
 
     const botao = mapa.botaoDeComprar(pagina);
     if ((await botao.count()) === 0) {
-      const conteudo = await mapa.conteudo(pagina).innerText();
+      const conteudo = await mapa.produto(pagina).innerText();
       // Sem estoque, não ter botão é o certo.
       if (/esgotado/i.test(conteudo)) return;
       await execucao.registrar({
@@ -258,7 +257,8 @@ export const testeDeCompra = (slug: string, tela: Tela): Teste => ({
           pagina: caminho,
           produto: slug,
         },
-        mapa.conteudo(pagina),
+        // O botão não dá para mostrar, mas o lugar dele, sim.
+        botao.locator("xpath=.."),
       );
       return;
     }

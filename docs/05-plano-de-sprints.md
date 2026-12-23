@@ -130,6 +130,18 @@ Depois de ver o MVP funcionando, a forma de usar mudou: de um comando que gera u
 
 **Pronto quando:** todo produto e todo erro aparecem uma vez na vitrine, e dá para resolver os urgentes sem trocar de página.
 
+## Sprint 10: loja com cara de loja
+
+**Objetivo:** a loja de teste parece uma loja de verdade, com fotos reais e um caminho de compra completo.
+
+- [x] 10.1 Trocar os desenhos por fotos de produtos, com os [créditos](../banco/fotos/CREDITOS.md)
+- [x] 10.2 Criar a identidade da Aurora, com o sol nascendo em vetor
+- [x] 10.3 Redesenhar todas as páginas, com capa, categorias, mais vendidos e "Combina com"
+- [x] 10.4 Mostrar o que entrou no carrinho sem tirar a pessoa da página, e os passos da compra
+- [x] 10.5 Ordenar por preço e aproximar as fotos do produto
+
+**Pronto quando:** dá para ir da capa ao pedido recebido no computador e no celular, e o robô não acusa nenhum erro que não seja de propósito.
+
 ## Ideias para depois
 
 Ideias guardadas, sem compromisso:
