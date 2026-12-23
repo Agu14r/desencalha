@@ -3,7 +3,7 @@ import { setTimeout as esperar } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 /** Abre a loja já compilada em uma porta, com os defeitos pedidos. */
-export async function abrirLoja(porta: number, defeitos: string) {
+export async function abrirLoja(porta: number, defeitos: string, painel = "") {
   const processo = spawn(
     process.execPath,
     [
@@ -16,11 +16,11 @@ export async function abrirLoja(porta: number, defeitos: string) {
     ],
     {
       cwd: fileURLToPath(new URL("../../loja/", import.meta.url)),
-      env: { ...process.env, DEFEITOS: defeitos },
+      env: { ...process.env, DEFEITOS: defeitos, PAINEL_URL: painel },
       stdio: "ignore",
     },
   );
-  const endereco = `http://127.0.0.1:${porta}`;
+  const endereco = `http://localhost:${porta}`;
   const fechar = () => processo.kill();
 
   for (let i = 0; i < 100; i++) {

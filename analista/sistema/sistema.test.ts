@@ -7,16 +7,20 @@ import { dirname, join } from "node:path";
 import { conectar } from "@desencalha/banco";
 import { defeitos, parados } from "@desencalha/banco/gabarito";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { capaDoVideo } from "../src/robo/execucao.ts";
+import { chromium } from "playwright";
 import { analisar } from "../src/analisar.ts";
+import { criarServidor } from "../src/painel/servidor.ts";
 import { abrirLoja } from "./loja.ts";
 
 const banco = conectar();
 let pasta: string;
+/** As análises destes testes, para não sobrarem no histórico de quem usa. */
+const criadas: number[] = [];
 beforeAll(async () => {
   pasta = await mkdtemp(join(tmpdir(), "desencalha-"));
 });
 afterAll(async () => {
+  await banco.analise.deleteMany({ where: { id: { in: criadas } } });
   await banco.$disconnect();
   await rm(pasta, { recursive: true, force: true });
 });
@@ -24,7 +28,7 @@ afterAll(async () => {
 async function analisarLoja(porta: number, quais: string) {
   const loja = await abrirLoja(porta, quais);
   try {
-    return await analisar({
+    return await analisarEAnotar({
       banco,
       loja: loja.endereco,
       pastaDosRelatorios: pasta,
@@ -33,6 +37,55 @@ async function analisarLoja(porta: number, quais: string) {
     loja.fechar();
   }
 }
+/** Faz como quem vende: abre a loja pelo painel e manda o robô testar. */
+async function analisarPeloPopUp(porta: number, portaDoPainel: number) {
+  const painel = `http://localhost:${portaDoPainel}`;
+  const loja = await abrirLoja(porta, "todos", painel);
+  let resultado: Resultado | undefined;
+  const servidor = criarServidor({
+    banco,
+    loja: loja.endereco,
+    pastaDosRelatorios: pasta,
+    chave: "chave-de-teste",
+    rodarAnalise: async (opcoes) => (resultado = await analisarEAnotar(opcoes)),
+  });
+  servidor.listen(portaDoPainel, "localhost");
+  const navegador = await chromium.launch();
+  try {
+    const pagina = await navegador.newPage();
+    const robo = pagina.locator("desencalha-robo");
+
+    // Cliente não vê o robô.
+    await pagina.goto(loja.endereco, { waitUntil: "networkidle" });
+    expect(await robo.count()).toBe(0);
+
+    await pagina.goto(`${painel}/abrir`);
+    await robo.getByRole("button", { name: "Testar a loja" }).click();
+    await robo
+      .getByText(`Terminei! Achei ${defeitos.length} erros.`)
+      .waitFor({ timeout: 4 * 60 * 1000 });
+
+    // Leva até o erro e abre o painel completo.
+    await robo.getByRole("tab", { name: /Erros/ }).click();
+    await robo.getByText(`Erro 1 de ${defeitos.length}`).waitFor();
+    await robo.getByRole("link", { name: "Ir até o erro" }).click();
+    await pagina.waitForURL("**/produto/camiseta-listrada");
+    const link = robo.getByRole("link", { name: "Abrir o painel" });
+    await pagina.goto((await link.getAttribute("href"))!);
+    await pagina
+      .getByRole("heading", {
+        name: `encalhados em ${parados.length} produtos`,
+      })
+      .waitFor();
+  } finally {
+    await navegador.close();
+    servidor.close();
+    servidor.closeAllConnections();
+    loja.fechar();
+  }
+  return resultado!;
+}
+
 type Resultado = Awaited<ReturnType<typeof analisarLoja>>;
 
 const diagnosticosDe = ({ diagnosticos }: Resultado) =>
@@ -52,10 +105,16 @@ const gabaritoDosParados = parados.map((p) => ({
   precoSugeridoCentavos: p.precoSugeridoCentavos,
 }));
 
+async function analisarEAnotar(opcoes: Parameters<typeof analisar>[0]) {
+  const resultado = await analisar(opcoes);
+  criadas.push(resultado.id);
+  return resultado;
+}
+
 describe.concurrent("sistema completo", () => {
   test("com a loja quebrada, acha tudo que está no gabarito", async () => {
-    const resultado = await analisarLoja(3981, "todos");
-    const { robo, plano, relatorio, id } = resultado;
+    const resultado = await analisarPeloPopUp(3981, 3983);
+    const { robo, plano, pagina: caminho, painel, id } = resultado;
 
     expect(robo.inconclusos).toEqual([]);
     const resumir = (
@@ -70,13 +129,13 @@ describe.concurrent("sistema completo", () => {
     );
     expect(origens.size).toBe(defeitos.length + parados.length);
 
-    // O relatório existe, e cada erro tem um vídeo e uma foto que abrem a partir dele.
-    const pagina = await readFile(relatorio, "utf8");
-    for (const { prova } of robo.erros) {
-      expect(pagina).toContain(`src="provas/${prova}"`);
-      for (const arquivo of [prova, capaDoVideo(prova)]) {
-        const caminho = join(dirname(relatorio), "provas", arquivo);
-        expect(existsSync(caminho), arquivo).toBe(true);
+    // Todo erro tem uma foto, e só os que impedem a compra têm vídeo.
+    const pagina = await readFile(caminho, "utf8");
+    for (const { foto, video, gravidade } of painel.listaDeErros) {
+      expect(video !== null, foto).toBe(gravidade === "grave");
+      for (const arquivo of [foto, video].filter((a) => a !== null)) {
+        expect(pagina).toContain(`"${arquivo}"`);
+        expect(existsSync(join(dirname(caminho), arquivo)), arquivo).toBe(true);
       }
     }
 

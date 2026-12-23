@@ -10,12 +10,14 @@ flowchart LR
     L --> R[Robô]
     V --> D[Diagnóstico]
     R --> D
-    D --> P[Relatório e plano de ação]
+    D --> P[Painel e plano de ação]
+    P --> E[Servidor do painel]
+    E <--> U[Pop-up do robô na loja]
 ```
 
 São duas peças separadas:
 
-- **Loja:** o site que será testado. Não sabe que o analista existe.
+- **Loja:** o site que será testado. Só carrega o arquivo do robô, como faria com qualquer ferramenta instalada.
 - **Analista:** analisa as vendas, testa a loja e gera o relatório. Só conhece a loja pelo site e pelos números de venda, como aconteceria com uma loja real.
 
 ## Tecnologias
@@ -28,7 +30,9 @@ São duas peças separadas:
 | Banco           | PostgreSQL                    | já está no `docker-compose.yml`                        |
 | Acesso ao banco | Prisma                        | tabelas descritas em um arquivo e consultas com tipos  |
 | Testes          | Vitest                        | rápido e com suporte a TypeScript                      |
-| Relatório       | página HTML gerada em arquivo | abre em qualquer navegador, sem servidor               |
+| Painel          | página HTML gerada em arquivo | abre em qualquer navegador, sem servidor               |
+| Pop-up          | JavaScript puro, isolado      | entra com uma linha e não mexe no visual da loja       |
+| Servidor        | o do próprio Node.js          | são poucos endereços, não precisa de mais nada         |
 
 **Fica para depois:** login, filas, agendamento e alertas por e-mail. O Mailpit continua no `docker-compose.yml` para quando os alertas chegarem.
 
@@ -46,15 +50,34 @@ Os números das regras de negócio ficam todos em `analista/src/regras.ts`.
 
 ## Como uma análise acontece
 
-O comando `npm run analisar`:
+Começa pelo botão "Testar a loja", no pop-up, ou pelo comando `npm run analisar`:
 
 1. lê produtos e números de venda e encontra os parados;
 2. compara cada um com os produtos parecidos e acha a etapa em que a venda se perde;
 3. abre a loja com o robô, testa todas as páginas e repete o que falhar;
 4. junta as duas partes e define causa, confiança e plano de ação;
-5. salva o resultado no banco e gera o relatório em `relatorios/`.
+5. salva o resultado no banco e gera o painel em `relatorios/`.
 
 Se o teste de uma página não puder ser concluído, a análise continua e o relatório avisa.
+
+## O pop-up e o servidor
+
+A loja carrega um arquivo, `robo.js`, do servidor do painel. Ele fica em um pedaço isolado da página (shadow DOM), então o visual da loja não afeta o do robô, nem o contrário.
+
+**Só quem vende vê o robô.** O endereço `/abrir` do painel leva à loja com uma chave, que fica guardada no navegador. Sem ela, o arquivo não faz nada.
+
+**O servidor só atende este computador.** Ele confere a chave nos pedidos à API, recusa pedidos feitos com o nome de outro site, deixa só a loja ler as respostas e entrega apenas arquivos de análises.
+
+| Endereço             | O que faz                                               |
+| -------------------- | ------------------------------------------------------- |
+| `/`                  | abre o painel da última análise                         |
+| `/abrir`             | abre a loja com o robô                                  |
+| `/robo.js`           | entrega o pop-up                                        |
+| `/api/estado`        | diz se há um teste rodando e onde está a última análise |
+| `/api/analises`      | começa um teste; se já houver um rodando, recusa        |
+| `/analises/<pasta>/` | entrega a página, os dados, as fotos e os vídeos        |
+
+Isto serve para uma loja no próprio computador. Para uma loja real, a chave precisa dar lugar a um login.
 
 ## Defeitos plantados e gabarito
 
@@ -99,4 +122,5 @@ Se o teste de uma página não puder ser concluído, a análise continua e o rel
 | ----------------- | ----------------------------------------------------------------------------------------------- |
 | Regras de negócio | testes rápidos, sem banco, com os exemplos do documento de regras                               |
 | Robô              | cada defeito ligado sozinho precisa ser encontrado; com todos desligados, nada pode ser acusado |
-| Sistema completo  | roda a análise e compara o resultado com o gabarito                                             |
+| Servidor          | chave, endereços recusados e um teste por vez                                                   |
+| Sistema completo  | testa a loja pelo pop-up e compara o resultado com o gabarito                                   |

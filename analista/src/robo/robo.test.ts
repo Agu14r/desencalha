@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { juntarFalhas, julgar } from "./confirmar.ts";
 import { emParalelo } from "./em-paralelo.ts";
 import type { Teste } from "./execucao.ts";
-import { nomeDoVideo } from "./index.ts";
+import { nomeDaProva } from "./index.ts";
 import { ehPrimeiraPaginaDeCategoria, slugDoProduto } from "./mapa.ts";
 import { validarEndereco } from "./seguranca.ts";
 import type { Falha, Tela } from "./tipos.ts";
@@ -87,8 +87,8 @@ test("entende os endereços da loja", () => {
   expect(ehPrimeiraPaginaDeCategoria("/categoria/bolsas?pagina=2")).toBe(false);
 });
 
-test("nomeDoVideo serve para nome de arquivo", () => {
-  expect(nomeDoVideo({ chave: "tamanho:vestido-azul:Único" })).toBe(
+test("nomeDaProva serve para nome de arquivo", () => {
+  expect(nomeDaProva({ chave: "tamanho:vestido-azul:Único" }, "webm")).toBe(
     "tamanho-vestido-azul-unico.webm",
   );
 });
