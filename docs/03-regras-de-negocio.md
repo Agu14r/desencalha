@@ -34,11 +34,11 @@ São necessários **pelo menos 3**. A comparação usa a mediana, o valor do mei
 
 Olha os últimos 30 dias, nesta ordem, e para na primeira etapa com problema:
 
-| Etapa | Há problema quando | Dados mínimos |
-| --- | --- | --- |
-| Visita | tem menos da metade das visitas dos comparáveis | comparáveis com mediana de 100 visitas |
-| Carrinho | a taxa de ida ao carrinho é menor que a metade da dos comparáveis | 100 visitas no produto |
-| Compra | as duas etapas anteriores estão normais, mas ninguém compra | 10 carrinhos no produto |
+| Etapa    | Há problema quando                                                | Dados mínimos                          |
+| -------- | ----------------------------------------------------------------- | -------------------------------------- |
+| Visita   | tem menos da metade das visitas dos comparáveis                   | comparáveis com mediana de 100 visitas |
+| Carrinho | a taxa de ida ao carrinho é menor que a metade da dos comparáveis | 100 visitas no produto                 |
+| Compra   | as duas etapas anteriores estão normais, mas ninguém compra       | 10 carrinhos no produto                |
 
 Sem os dados mínimos, ou com menos de 3 comparáveis, o resultado é **"não há dados suficientes"**.
 
@@ -46,11 +46,11 @@ Sem os dados mínimos, ou com menos de 3 comparáveis, o resultado é **"não h�
 
 ## 5. Pistas de cada etapa
 
-| Etapa | Pistas |
-| --- | --- |
-| Visita | não aparece na busca pelo próprio nome; não aparece na primeira página da categoria |
+| Etapa    | Pistas                                                                                                                                                                                                |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Visita   | não aparece na busca pelo próprio nome; não aparece na primeira página da categoria                                                                                                                   |
 | Carrinho | menos da metade dos tamanhos disponível; menos da metade das fotos dos comparáveis; preço mais de 15% acima; falta a tabela de medidas em produto com tamanho; descrição com menos da metade do texto |
-| Compra | frete acima de 20% do preço do produto; prazo de entrega 50% maior que o dos comparáveis |
+| Compra   | frete acima de 20% do preço do produto; prazo de entrega 50% maior que o dos comparáveis                                                                                                              |
 
 Quando há mais de uma pista, a principal é a que vem primeiro na tabela, e as outras também aparecem no relatório.
 
@@ -60,11 +60,11 @@ Quando há mais de uma pista, a principal é a que vem primeiro na tabela, e as 
 
 Um erro grave no produto sempre vem antes das outras pistas.
 
-| Confiança | Quando |
-| --- | --- |
-| Alta | erro grave na etapa em que a venda se perde; ou uma única pista, com 4 comparáveis ou mais |
-| Média | erro grave em outra etapa ou sem dados suficientes; uma única pista, com 3 comparáveis; ou duas pistas |
-| Baixa | três pistas ou mais; ou nenhuma pista |
+| Confiança | Quando                                                                                                 |
+| --------- | ------------------------------------------------------------------------------------------------------ |
+| Alta      | erro grave na etapa em que a venda se perde; ou uma única pista, com 4 comparáveis ou mais             |
+| Média     | erro grave em outra etapa ou sem dados suficientes; uma única pista, com 3 comparáveis; ou duas pistas |
+| Baixa     | três pistas ou mais; ou nenhuma pista                                                                  |
 
 Sem nenhuma pista, o relatório diz em que etapa a venda se perde e que **a causa não foi identificada**. Ele não inventa um motivo.
 
@@ -84,11 +84,11 @@ Quando algo falha, o robô testa mais duas vezes:
 
 ### Gravidade
 
-| Gravidade | Exemplos |
-| --- | --- |
-| Grave: impede a compra | tamanho em estoque que não seleciona; carrinho, frete ou pagamento com erro; botão de comprar escondido no celular |
-| Médio: atrapalha a compra | foto principal quebrada; preço ausente; link que não abre; busca com defeito; página lenta |
-| Leve: não atrapalha a compra | desalinhamento visual; erro de código sem efeito visível |
+| Gravidade                    | Exemplos                                                                                                           |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Grave: impede a compra       | tamanho em estoque que não seleciona; carrinho, frete ou pagamento com erro; botão de comprar escondido no celular |
+| Médio: atrapalha a compra    | foto principal quebrada; preço ausente; link que não abre; busca com defeito; página lenta                         |
+| Leve: não atrapalha a compra | desalinhamento visual; erro de código sem efeito visível                                                           |
 
 **Página lenta:** o conteúdo principal leva mais de 4 segundos para aparecer, na mediana de 3 carregamentos.
 

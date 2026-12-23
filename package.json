@@ -14,10 +14,19 @@
   "scripts": {
     "dev": "npm run dev --workspace loja",
     "build": "npm run build --workspace loja",
-    "tipos": "npm run tipos --workspaces"
+    "tipos": "npm run tipos --workspaces",
+    "lint": "eslint . --max-warnings 0",
+    "formatar": "prettier --write .",
+    "formato": "prettier --check .",
+    "testes": "vitest run"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
-    "typescript": "^5.9.3"
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.3",
+    "eslint-config-prettier": "^10.2.0",
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
   }
 }

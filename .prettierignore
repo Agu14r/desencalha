@@ -1,0 +1,6 @@
+.next/
+next-env.d.ts
+coverage/
+relatorios/
+package-lock.json
+loja/AGENTS.md

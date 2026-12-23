@@ -18,11 +18,11 @@ Calcula custo × quantidade em estoque e ordena do maior para o menor.
 
 ### R3. Descobrir onde a venda se perde
 
-| O que acontece | Onde investigar |
-| --- | --- |
-| Quase ninguém visita | divulgação, título, posição na loja |
-| Visitam, mas não põem no carrinho | fotos, descrição, preço, tamanhos |
-| Põem no carrinho, mas não compram | frete, prazo, pagamento |
+| O que acontece                    | Onde investigar                     |
+| --------------------------------- | ----------------------------------- |
+| Quase ninguém visita              | divulgação, título, posição na loja |
+| Visitam, mas não põem no carrinho | fotos, descrição, preço, tamanhos   |
+| Põem no carrinho, mas não compram | frete, prazo, pagamento             |
 
 **Pronto quando:** cada produto parado com dados suficientes é classificado na etapa certa.
 
