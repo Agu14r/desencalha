@@ -1,4 +1,4 @@
-// Tabelas da loja. As do analista chegam nas sprints 3 e 4.
+// Primeiro as tabelas da loja, depois as do analista.
 // Dinheiro é sempre em centavos, com número inteiro: R$ 50,00 = 5000.
 
 generator client {
@@ -37,11 +37,13 @@ model Produto {
   /// Vazio quando o produto nunca ficou esgotado.
   voltouAoEstoqueEm DateTime? @map("voltou_ao_estoque_em") @db.Date
 
-  categoriaId Int              @map("categoria_id")
-  categoria   Categoria        @relation(fields: [categoriaId], references: [id], onDelete: Restrict)
-  variacoes   Variacao[]
-  fotos       Foto[]
-  metricas    MetricaDiaria[]
+  categoriaId  Int             @map("categoria_id")
+  categoria    Categoria       @relation(fields: [categoriaId], references: [id], onDelete: Restrict)
+  variacoes    Variacao[]
+  fotos        Foto[]
+  metricas     MetricaDiaria[]
+  erros        Erro[]
+  diagnosticos Diagnostico[]
 
   @@index([categoriaId])
   @@map("produtos")
@@ -96,4 +98,119 @@ model Pedido {
   totalCentavos Int      @map("total_centavos")
 
   @@map("pedidos")
+}
+
+enum SituacaoDaAnalise {
+  em_andamento
+  concluida
+  falhou
+}
+
+enum Gravidade {
+  grave
+  medio
+  leve
+}
+
+enum SituacaoDoErro {
+  confirmado
+  /// Falhou em algumas tentativas, mas não em todas.
+  instavel
+}
+
+enum Etapa {
+  visita
+  carrinho
+  compra
+}
+
+enum Confianca {
+  alta
+  media
+  baixa
+}
+
+/// Cada vez que o comando "npm run analisar" roda.
+model Analise {
+  id               Int               @id @default(autoincrement())
+  inicio           DateTime          @default(now()) @db.Timestamptz(3)
+  /// Vazio enquanto a análise não termina.
+  fim              DateTime?         @db.Timestamptz(3)
+  situacao         SituacaoDaAnalise @default(em_andamento)
+  /// O "hoje" usado nas contas: o dia seguinte ao último com números.
+  dataDeReferencia DateTime          @map("data_de_referencia") @db.Date
+  paginasTestadas  Int               @default(0) @map("paginas_testadas")
+  /// Testes que o robô não conseguiu terminar.
+  inconclusos      String[]
+
+  erros        Erro[]
+  diagnosticos Diagnostico[]
+  acoes        Acao[]
+
+  @@map("analises")
+}
+
+/// Um erro técnico que o robô encontrou na loja.
+model Erro {
+  id        Int            @id @default(autoincrement())
+  tipo      String
+  gravidade Gravidade
+  situacao  SituacaoDoErro
+  descricao String
+  pagina    String
+  /// O nome do vídeo que mostra o erro.
+  prova     String
+
+  analiseId Int      @map("analise_id")
+  analise   Analise  @relation(fields: [analiseId], references: [id], onDelete: Cascade)
+  /// Vazio quando o erro não é de um produto só.
+  produtoId Int?     @map("produto_id")
+  produto   Produto? @relation(fields: [produtoId], references: [id], onDelete: Cascade)
+  acoes     Acao[]
+
+  @@index([analiseId])
+  @@map("erros")
+}
+
+/// Por que um produto parado não vende.
+model Diagnostico {
+  id                  Int        @id @default(autoincrement())
+  diasParado          Int        @map("dias_parado")
+  valorParadoCentavos Int        @map("valor_parado_centavos")
+  /// Vazio quando não há dados suficientes.
+  etapa               Etapa?
+  causa               String
+  confianca           Confianca?
+  /// Os números usados na conclusão, do produto e dos parecidos.
+  numeros             Json
+
+  analiseId Int     @map("analise_id")
+  analise   Analise @relation(fields: [analiseId], references: [id], onDelete: Cascade)
+  produtoId Int     @map("produto_id")
+  produto   Produto @relation(fields: [produtoId], references: [id], onDelete: Cascade)
+  acoes     Acao[]
+
+  @@unique([analiseId, produtoId])
+  @@map("diagnosticos")
+}
+
+/// Um passo do plano de ação. Vem de um erro ou de um diagnóstico.
+model Acao {
+  id         Int       @id @default(autoincrement())
+  /// 1 é o mais importante.
+  prioridade Int
+  oQueFazer  String    @map("o_que_fazer")
+  porQue     String    @map("por_que")
+  /// Vazio quando basta rodar a análise de novo depois do conserto.
+  conferirEm DateTime? @map("conferir_em") @db.Date
+
+  analiseId     Int          @map("analise_id")
+  analise       Analise      @relation(fields: [analiseId], references: [id], onDelete: Cascade)
+  erroId        Int?         @map("erro_id")
+  erro          Erro?        @relation(fields: [erroId], references: [id], onDelete: Cascade)
+  diagnosticoId Int?         @map("diagnostico_id")
+  diagnostico   Diagnostico? @relation(fields: [diagnosticoId], references: [id], onDelete: Cascade)
+
+  @@unique([analiseId, prioridade])
+  @@map("acoes")
 }
