@@ -4,6 +4,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "tipos": "tsc"
+    "tipos": "tsc",
+    "analisar": "node --env-file-if-exists=../.env src/cli.ts"
+  },
+  "dependencies": {
+    "@desencalha/banco": "^0.1.0",
+    "playwright": "^1.66.1"
   }
 }

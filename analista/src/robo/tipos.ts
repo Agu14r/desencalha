@@ -1,0 +1,64 @@
+export type Gravidade = "grave" | "medio" | "leve";
+export type Tela = "computador" | "celular";
+
+/** Os problemas que o robô sabe reconhecer e a gravidade de cada um. */
+export const GRAVIDADES = {
+  "tamanho-nao-seleciona": "grave",
+  "botao-escondido": "grave",
+  "carrinho-com-erro": "grave",
+  "frete-com-erro": "grave",
+  "pagamento-com-erro": "grave",
+  "foto-quebrada": "medio",
+  "preco-ausente": "medio",
+  "link-quebrado": "medio",
+  "busca-incompleta": "medio",
+  "pagina-lenta": "medio",
+  "pagina-cortada": "medio",
+  "erro-de-codigo": "leve",
+} as const satisfies Record<string, Gravidade>;
+
+export type TipoDeErro = keyof typeof GRAVIDADES;
+
+export type Etapa = "visita" | "carrinho" | "compra";
+
+/** Em que etapa da compra cada erro grave faz o cliente desistir. */
+export const ETAPA_DO_ERRO_GRAVE: Partial<Record<TipoDeErro, Etapa>> = {
+  "tamanho-nao-seleciona": "carrinho",
+  "botao-escondido": "carrinho",
+  "carrinho-com-erro": "carrinho",
+  "frete-com-erro": "compra",
+  "pagamento-com-erro": "compra",
+};
+
+/** Algo que deu errado em uma tentativa. Ainda não é um erro confirmado. */
+export interface Falha {
+  /** Identifica o problema: a mesma falha em duas páginas tem a mesma chave. */
+  chave: string;
+  tipo: TipoDeErro;
+  descricao: string;
+  pagina: string;
+  /** O slug do produto, quando a falha é de um produto só. */
+  produto: string | null;
+}
+
+export interface ErroEncontrado extends Falha {
+  gravidade: Gravidade;
+  situacao: "confirmado" | "instavel";
+  telas: Tela[];
+  /** O nome do vídeo na pasta de provas. */
+  prova: string;
+}
+
+export interface Visibilidade {
+  naBusca: boolean;
+  naPrimeiraPagina: boolean;
+}
+
+export interface ResultadoDoRobo {
+  erros: ErroEncontrado[];
+  /** Testes que não puderam ser concluídos. Não provam nem descartam erros. */
+  inconclusos: string[];
+  paginasTestadas: number;
+  /** Para cada produto, se um cliente consegue encontrá-lo. */
+  visibilidade: Map<string, Visibilidade>;
+}

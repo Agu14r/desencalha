@@ -1,0 +1,94 @@
+import { describe, expect, test } from "vitest";
+import { juntarFalhas, julgar } from "./confirmar.ts";
+import { emParalelo } from "./em-paralelo.ts";
+import type { Teste } from "./execucao.ts";
+import { nomeDoVideo } from "./index.ts";
+import { ehPrimeiraPaginaDeCategoria, slugDoProduto } from "./mapa.ts";
+import { validarEndereco } from "./seguranca.ts";
+import type { Falha, Tela } from "./tipos.ts";
+
+describe("validarEndereco", () => {
+  test.each(["http://localhost:3000", "http://127.0.0.1:3991/"])(
+    "aceita %s",
+    (endereco) => {
+      expect(validarEndereco(endereco).href).toContain(endereco);
+    },
+  );
+
+  test.each([
+    "https://loja.com.br",
+    "http://localhost.exemplo.com",
+    "http://localhost@exemplo.com",
+    "http://192.168.0.10",
+    "file:///C:/",
+    "nada",
+  ])("recusa %s", (endereco) => {
+    expect(() => validarEndereco(endereco)).toThrow("só acessa a loja falsa");
+  });
+});
+
+describe("julgar", () => {
+  const foto = { tipo: "foto-quebrada" } as const;
+
+  test("falhou nas 3: confirmado", () => {
+    expect(julgar(foto, 3)).toBe("confirmado");
+  });
+  test("falhou em 2: instável", () => {
+    expect(julgar(foto, 2)).toBe("instavel");
+  });
+  test("falhou em 1: não é registrado", () => {
+    expect(julgar(foto, 1)).toBeNull();
+  });
+  test("lentidão usa a mediana: 2 de 3 já confirmam", () => {
+    expect(julgar({ tipo: "pagina-lenta" }, 2)).toBe("confirmado");
+    expect(julgar({ tipo: "pagina-lenta" }, 1)).toBeNull();
+  });
+});
+
+test("juntarFalhas transforma a mesma foto em três páginas em um erro só", () => {
+  const vista = (pagina: string, produto: string | null, tela: Tela) => ({
+    falha: {
+      chave: "foto:/a.svg",
+      tipo: "foto-quebrada",
+      descricao: "",
+      pagina,
+      produto,
+    } satisfies Falha,
+    teste: { nome: pagina, tela, executar: async () => {} } satisfies Teste,
+  });
+  const juntas = juntarFalhas([
+    vista("/categoria/tenis", null, "computador"),
+    vista("/produto/tenis-de-lona", "tenis-de-lona", "celular"),
+    vista("/produto/tenis-de-lona", "tenis-de-lona", "computador"),
+  ]);
+  expect(juntas).toHaveLength(1);
+  expect(juntas[0]?.falha.pagina).toBe("/produto/tenis-de-lona");
+  expect(juntas[0]?.teste.tela).toBe("computador");
+  expect(juntas[0]?.telas).toEqual(["computador", "celular"]);
+});
+
+test("emParalelo respeita o limite e a ordem", async () => {
+  let agora = 0;
+  let maximo = 0;
+  const dobros = await emParalelo([1, 2, 3, 4, 5], 2, async (n) => {
+    maximo = Math.max(maximo, ++agora);
+    await new Promise((pronto) => setTimeout(pronto, 6 - n));
+    agora--;
+    return n * 2;
+  });
+  expect(dobros).toEqual([2, 4, 6, 8, 10]);
+  expect(maximo).toBe(2);
+});
+
+test("entende os endereços da loja", () => {
+  expect(slugDoProduto("/produto/vestido-azul")).toBe("vestido-azul");
+  expect(slugDoProduto("/categoria/vestidos")).toBeNull();
+  expect(ehPrimeiraPaginaDeCategoria("/categoria/bolsas")).toBe(true);
+  expect(ehPrimeiraPaginaDeCategoria("/categoria/bolsas?pagina=2")).toBe(false);
+});
+
+test("nomeDoVideo serve para nome de arquivo", () => {
+  expect(nomeDoVideo({ chave: "tamanho:vestido-azul:Único" })).toBe(
+    "tamanho-vestido-azul-unico.webm",
+  );
+});

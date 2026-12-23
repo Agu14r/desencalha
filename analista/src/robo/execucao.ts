@@ -1,0 +1,138 @@
+import { mkdir, rename, rm } from "node:fs/promises";
+import { join } from "node:path";
+import type { Browser, Locator, Page } from "playwright";
+import { REGRAS } from "../regras.ts";
+import { protegerContexto } from "./seguranca.ts";
+import type { Falha, Tela } from "./tipos.ts";
+
+const TAMANHOS_DE_TELA = {
+  computador: { width: 1280, height: 800 },
+  celular: { width: 390, height: 844 },
+} as const satisfies Record<Tela, { width: number; height: number }>;
+
+export interface Teste {
+  nome: string;
+  tela: Tela;
+  executar: (execucao: Execucao) => Promise<void>;
+}
+
+interface Gravacao {
+  /** A chave da falha que o vídeo precisa mostrar. */
+  chave: string;
+  pasta: string;
+  arquivo: string;
+}
+
+/** A foto do erro, que aparece antes de o vídeo começar. */
+export const capaDoVideo = (video: string) => video.replace(/webm$/, "jpg");
+
+/** Interrompe o teste assim que o vídeo mostra o que precisava. */
+class FimDaGravacao extends Error {}
+
+/** Uma tentativa de um teste, com uma página só dela. */
+export class Execucao {
+  readonly falhas: Falha[] = [];
+  readonly pagina: Page;
+  readonly loja: URL;
+  readonly tela: Tela;
+  readonly #gravacao: Gravacao | undefined;
+
+  constructor(pagina: Page, loja: URL, tela: Tela, gravacao?: Gravacao) {
+    this.pagina = pagina;
+    this.loja = loja;
+    this.tela = tela;
+    this.#gravacao = gravacao;
+  }
+
+  abrir(caminho: string) {
+    return this.pagina.goto(new URL(caminho, this.loja).href);
+  }
+
+  /** Anota uma falha. Durante a gravação, também a mostra no vídeo. */
+  async registrar(falha: Falha, onde?: Locator) {
+    this.falhas.push(falha);
+    if (falha.chave !== this.#gravacao?.chave) return;
+
+    if (onde && (await onde.isVisible())) {
+      await onde.evaluate((elemento) => {
+        elemento.scrollIntoView({ block: "center" });
+        (elemento as HTMLElement).style.outline = "4px solid #d4351c";
+      });
+    }
+    await this.pagina.evaluate((texto) => {
+      const legenda = document.createElement("div");
+      legenda.textContent = texto;
+      legenda.style.cssText =
+        "position:fixed;inset:auto 0 0;z-index:9999;padding:14px 20px;background:#d4351c;color:#fff;font:600 17px/1.35 system-ui,sans-serif";
+      document.body.append(legenda);
+    }, falha.descricao);
+    await this.pagina.screenshot({
+      path: join(this.#gravacao.pasta, capaDoVideo(this.#gravacao.arquivo)),
+      type: "jpeg",
+      quality: 70,
+    });
+    await this.pagina.waitForTimeout(2000);
+    throw new FimDaGravacao();
+  }
+}
+
+/** Espera algo aparecer. Diz `false`, em vez de falhar, se não aparecer. */
+export const apareceu = (
+  alvo: Locator,
+  espera: number = REGRAS.robo.esperaEmMilissegundos,
+) =>
+  alvo
+    .waitFor({ state: "visible", timeout: espera })
+    .then(() => true)
+    .catch(() => false);
+
+export type Tentativa =
+  { concluida: true; falhas: Falha[] } | { concluida: false; motivo: string };
+
+/** Roda o teste uma vez, em uma janela nova, sem cookies de outros testes. */
+export async function tentar(
+  navegador: Browser,
+  loja: URL,
+  teste: Teste,
+  gravacao?: Gravacao,
+): Promise<Tentativa> {
+  const tamanho = TAMANHOS_DE_TELA[teste.tela];
+  if (gravacao) await mkdir(gravacao.pasta, { recursive: true });
+  const contexto = await navegador.newContext({
+    viewport: tamanho,
+    hasTouch: teste.tela === "celular",
+    locale: "pt-BR",
+    ...(gravacao && { recordVideo: { dir: gravacao.pasta, size: tamanho } }),
+  });
+  contexto.setDefaultTimeout(REGRAS.robo.esperaEmMilissegundos);
+  contexto.setDefaultNavigationTimeout(REGRAS.robo.esperaEmMilissegundos * 3);
+
+  let video: string | undefined;
+  let resultado: Tentativa;
+  let mostrou = false;
+  try {
+    await protegerContexto(contexto, loja);
+    const pagina = await contexto.newPage();
+    video = await pagina.video()?.path();
+    const execucao = new Execucao(pagina, loja, teste.tela, gravacao);
+    try {
+      await teste.executar(execucao);
+    } catch (erro) {
+      if (!(erro instanceof FimDaGravacao)) throw erro;
+      mostrou = true;
+    }
+    resultado = { concluida: true, falhas: execucao.falhas };
+  } catch (erro) {
+    const motivo = erro instanceof Error ? erro.message : String(erro);
+    resultado = { concluida: false, motivo: motivo.split("\n")[0] ?? motivo };
+  } finally {
+    // O vídeo só fica pronto depois que a janela fecha.
+    await contexto.close();
+  }
+  if (gravacao && video) {
+    // Um vídeo que não mostra a falha não prova nada.
+    if (mostrou) await rename(video, join(gravacao.pasta, gravacao.arquivo));
+    else await rm(video, { force: true });
+  }
+  return resultado;
+}
