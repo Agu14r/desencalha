@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-interface Tamanho {
+export interface Tamanho {
   id: number;
   nome: string;
   disponivel: boolean;
@@ -20,7 +20,7 @@ export function EscolhaDeTamanho({ tamanhos }: { tamanhos: Tamanho[] }) {
           <label key={tamanho.id}>
             <input
               type="radio"
-              name="tamanho"
+              name="variacao"
               value={tamanho.id}
               checked={tamanho.id === escolhido}
               disabled={!tamanho.disponivel}

@@ -3,6 +3,7 @@ import Form from "next/form";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { TAMANHO_MAXIMO_DA_BUSCA } from "@/lib/busca";
+import { obterCarrinho } from "@/lib/carrinho-atual";
 import { listarCategorias } from "@/lib/consultas";
 import "./estilos.css";
 
@@ -12,7 +13,10 @@ export const metadata: Metadata = {
 };
 
 export default async function Layout({ children }: { children: ReactNode }) {
-  const categorias = await listarCategorias();
+  const [categorias, { unidades }] = await Promise.all([
+    listarCategorias(),
+    obterCarrinho(),
+  ]);
   return (
     <html lang="pt-BR">
       <body>
@@ -38,6 +42,9 @@ export default async function Layout({ children }: { children: ReactNode }) {
             />
             <button type="submit">Buscar</button>
           </Form>
+          <Link href="/carrinho" className="link-carrinho">
+            Carrinho ({unidades})
+          </Link>
         </header>
         <main>{children}</main>
         <footer className="rodape">

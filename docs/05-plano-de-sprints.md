@@ -23,7 +23,7 @@ Cada sprint termina com algo que funciona e pode ser mostrado. Cada tarefa vira 
 - [x] 2.1 Página inicial e páginas de categoria
 - [x] 2.2 Página do produto, com fotos, tamanhos e tabela de medidas
 - [x] 2.3 Busca
-- [ ] 2.4 Carrinho
+- [x] 2.4 Carrinho
 - [ ] 2.5 Cálculo de frete e tela de pagamento falsa
 - [ ] 2.6 Ajustar todas as páginas para celular
 - [ ] 2.7 Criar os defeitos que ligam e desligam, e registrar cada um no gabarito:
