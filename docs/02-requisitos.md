@@ -6,9 +6,9 @@ O MVP roda sobre uma loja falsa, com 20 produtos e números inventados de visita
 
 ### R1. Encontrar produtos parados
 
-Lista os produtos com estoque que não vendem há 30 dias ou mais. Produto que nunca vendeu conta a partir da data em que entrou na loja.
+Lista os produtos com estoque que não vendem há 30 dias ou mais. A contagem começa na data mais recente entre a última venda, a entrada na loja e a última volta ao estoque.
 
-**Pronto quando:** um produto há 30 dias sem vender aparece, e um há 29 dias, um sem estoque e um recém-chegado não aparecem.
+**Pronto quando:** um produto há 30 dias sem vender aparece, e um há 29 dias, um sem estoque, um recém-chegado e um que acabou de voltar ao estoque não aparecem.
 
 ### R2. Mostrar o dinheiro parado
 
@@ -57,7 +57,7 @@ O robô repete o teste antes de registrar um erro e guarda vídeo ou imagem como
 
 - **Grave:** impede a compra.
 - **Médio:** atrapalha a compra.
-- **Leve:** é só visual.
+- **Leve:** não atrapalha a compra.
 
 **Pronto quando:** cada erro tem uma gravidade, e os graves aparecem primeiro.
 
