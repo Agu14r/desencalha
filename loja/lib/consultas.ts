@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { abrirBanco } from "./banco";
+import { combina } from "./busca";
 import { contarPaginas, PRODUTOS_POR_PAGINA } from "./paginacao";
 
 // O custo do produto nunca entra nas consultas: um cliente não pode vê-lo.
@@ -33,6 +34,20 @@ export async function listarNovidades() {
     orderBy: MAIS_NOVOS_PRIMEIRO,
     take: 4,
   });
+}
+
+/** Procura no nome do produto e no da categoria. */
+export async function buscarProdutos(busca: string) {
+  await connection();
+  const produtos = await abrirBanco().produto.findMany({
+    select: { ...CAMPOS_DO_CARTAO, categoria: { select: { nome: true } } },
+    orderBy: MAIS_NOVOS_PRIMEIRO,
+  });
+  // Com 20 produtos, filtrar aqui é mais simples do que ensinar o PostgreSQL a
+  // ignorar acentos. Uma loja grande precisaria de um índice de busca.
+  return produtos.filter(({ nome, categoria }) =>
+    combina(`${nome} ${categoria.nome}`, busca),
+  );
 }
 
 /** Devolve `null` se a categoria ou a página não existir. */

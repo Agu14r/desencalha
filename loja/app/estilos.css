@@ -24,6 +24,7 @@ a {
 }
 
 a:focus-visible,
+input:focus-visible,
 button:focus-visible,
 .tamanhos input:focus-visible + span {
   outline: 3px solid var(--destaque);
@@ -80,6 +81,32 @@ main {
 .cartao:hover .cartao-nome {
   color: var(--destaque);
   text-decoration: underline;
+}
+
+.busca {
+  display: flex;
+  margin-left: auto;
+}
+
+.busca input,
+.busca button {
+  height: 2.5rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--texto-suave);
+  border-radius: 0;
+  font: inherit;
+}
+
+.busca input {
+  width: 13rem;
+  min-width: 0;
+  border-right: 0;
+}
+
+.busca button {
+  background: var(--texto);
+  color: #fff;
+  cursor: pointer;
 }
 
 .marca {
@@ -322,6 +349,15 @@ main {
 @media (max-width: 720px) {
   .grade {
     grid-template-columns: repeat(2, 1fr);
+  }
+
+  .busca {
+    width: 100%;
+    margin-top: 0.5rem;
+  }
+
+  .busca input {
+    flex: 1;
   }
 
   .produto {
