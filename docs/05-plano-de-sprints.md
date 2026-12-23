@@ -37,14 +37,14 @@ Cada sprint termina com algo que funciona e pode ser mostrado. Cada tarefa vira 
 
 **Objetivo:** encontrar os defeitos sozinho, com prova. Cobre R5, R6 e R7.
 
-- [ ] 3.1 Abrir a loja com o Playwright e recusar qualquer outro endereço
-- [ ] 3.2 Percorrer todas as páginas e achar links e imagens quebrados
-- [ ] 3.3 Testar o caminho da compra e parar na tela de pagamento
-- [ ] 3.4 Testar a busca, os erros de código e a lentidão
-- [ ] 3.5 Repetir os testes em tela de celular
-- [ ] 3.6 Repetir o que falhou e separar erro confirmado de instável
-- [ ] 3.7 Gravar a prova e definir a gravidade
-- [ ] 3.8 Salvar os erros no banco
+- [x] 3.1 Abrir a loja com o Playwright e recusar qualquer outro endereço
+- [x] 3.2 Percorrer todas as páginas e achar links e imagens quebrados
+- [x] 3.3 Testar o caminho da compra e parar na tela de pagamento
+- [x] 3.4 Testar a busca, os erros de código e a lentidão
+- [x] 3.5 Repetir os testes em tela de celular
+- [x] 3.6 Repetir o que falhou e separar erro confirmado de instável
+- [x] 3.7 Gravar a prova e definir a gravidade
+- [x] 3.8 Salvar os erros no banco
 
 **Pronto quando:** todos os defeitos ligados são encontrados, nada é acusado com eles desligados e nenhum pedido é criado.
 
@@ -54,13 +54,13 @@ Cada sprint termina com algo que funciona e pode ser mostrado. Cada tarefa vira 
 
 **Objetivo:** explicar por que cada produto parado não vende. Cobre R1, R2, R3, R4 e R8.
 
-- [ ] 4.1 Reunir os números das regras em `regras.ts`
-- [ ] 4.2 Encontrar os produtos parados e calcular o dinheiro parado
-- [ ] 4.3 Escolher os produtos parecidos para comparação
-- [ ] 4.4 Descobrir a etapa em que a venda se perde
-- [ ] 4.5 Encontrar as pistas de cada etapa
-- [ ] 4.6 Juntar com os erros do robô e definir causa e confiança
-- [ ] 4.7 Salvar os diagnósticos no banco
+- [x] 4.1 Reunir os números das regras em `regras.ts`
+- [x] 4.2 Encontrar os produtos parados e calcular o dinheiro parado
+- [x] 4.3 Escolher os produtos parecidos para comparação
+- [x] 4.4 Descobrir a etapa em que a venda se perde
+- [x] 4.5 Encontrar as pistas de cada etapa
+- [x] 4.6 Juntar com os erros do robô e definir causa e confiança
+- [x] 4.7 Salvar os diagnósticos no banco
 
 **Pronto quando:** os exemplos das regras de negócio passam como testes, e cada causa bate com o gabarito.
 
@@ -68,11 +68,11 @@ Cada sprint termina com algo que funciona e pode ser mostrado. Cada tarefa vira 
 
 **Objetivo:** o produto completo, pronto para o portfólio. Cobre R9 e R10.
 
-- [ ] 5.1 Montar o plano de ação em ordem de prioridade
-- [ ] 5.2 Sugerir preço dentro dos limites
-- [ ] 5.3 Criar a página do relatório, com os vídeos
-- [ ] 5.4 Juntar tudo no comando `npm run analisar`
-- [ ] 5.5 Testar o sistema completo contra o gabarito
+- [x] 5.1 Montar o plano de ação em ordem de prioridade
+- [x] 5.2 Sugerir preço dentro dos limites
+- [x] 5.3 Criar a página do relatório, com os vídeos
+- [x] 5.4 Juntar tudo no comando `npm run analisar`
+- [x] 5.5 Testar o sistema completo contra o gabarito
 - [ ] 5.6 Publicar um relatório de exemplo na internet
 - [ ] 5.7 Finalizar o README, com imagens, vídeo e decisões do projeto
 
