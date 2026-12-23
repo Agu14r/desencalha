@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { EscolhaDeTamanho } from "@/componentes/escolha-de-tamanho";
+import { FormularioDeCompra } from "@/componentes/formulario-de-compra";
 import { GaleriaDeFotos } from "@/componentes/galeria-de-fotos";
 import { TabelaDeMedidas } from "@/componentes/tabela-de-medidas";
 import { buscarProduto } from "@/lib/consultas";
@@ -26,8 +26,6 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
 export default async function PaginaDoProduto(props: Props) {
   const produto = await carregar(props);
-  const esgotado = produto.tamanhos.every((t) => !t.disponivel);
-  const temTamanhos = produto.tamanhos.length > 1;
 
   return (
     <article className="produto">
@@ -42,8 +40,7 @@ export default async function PaginaDoProduto(props: Props) {
         <h1>{produto.nome}</h1>
         <p className="produto-preco">{formatarPreco(produto.precoCentavos)}</p>
         <p>{produto.descricao}</p>
-        {temTamanhos && <EscolhaDeTamanho tamanhos={produto.tamanhos} />}
-        {esgotado && <p className="aviso">Este produto está esgotado.</p>}
+        <FormularioDeCompra tamanhos={produto.tamanhos} />
         {produto.tabelaMedidas && (
           <TabelaDeMedidas texto={produto.tabelaMedidas} />
         )}
