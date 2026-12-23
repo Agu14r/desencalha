@@ -5,10 +5,13 @@
   "type": "module",
   "scripts": {
     "tipos": "tsc",
-    "analisar": "node --env-file-if-exists=../.env src/cli.ts"
+    "analisar": "node --env-file-if-exists=../.env src/cli.ts",
+    "painel": "node --env-file-if-exists=../.env src/servir.ts",
+    "exemplo": "node --env-file-if-exists=../.env src/exemplo.ts"
   },
   "dependencies": {
     "@desencalha/banco": "^0.1.0",
+    "@fontsource-variable/overpass": "^5.3.1",
     "playwright": "^1.66.1"
   }
 }

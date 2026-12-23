@@ -2,11 +2,11 @@
 
 [![Verificações](https://github.com/Agu14r/desencalha/actions/workflows/verificacoes.yml/badge.svg?branch=main)](https://github.com/Agu14r/desencalha/actions/workflows/verificacoes.yml)
 
-Um analista automático para lojas virtuais. Ele descobre por que os produtos não vendem, encontra erros técnicos na loja e monta um plano de ação para o vendedor.
+Um robô que mora na sua loja virtual. Ele descobre por que os produtos não vendem, encontra erros técnicos e diz o que fazer primeiro.
 
-**[Veja um relatório de exemplo](https://agu14r.github.io/desencalha/)**
+**[Converse com o robô no exemplo](https://agu14r.github.io/desencalha/)** ou **[veja o painel](https://agu14r.github.io/desencalha/painel/)**
 
-[![Relatório com o dinheiro parado, os erros que impedem a compra e o que fazer primeiro](docs/imagens/relatorio.png)](https://agu14r.github.io/desencalha/)
+![O robô testa a loja, mostra os erros e leva até o lugar de um deles](docs/imagens/robo.gif)
 
 ## O problema
 
@@ -14,14 +14,16 @@ Donos de lojas virtuais pequenas têm produtos que não vendem e não sabem por 
 
 ## O que ele faz
 
-1. **Encontra os produtos parados** e quanto dinheiro está preso em cada um.
-2. **Explica por que não vendem.** Compara cada um com produtos parecidos que vendem bem e mostra onde a venda se perde: na visita, no carrinho ou na compra.
-3. **Testa a loja inteira** como um cliente faria, no computador e no celular, e grava um vídeo de cada erro.
+1. **Testa a loja inteira** como um cliente faria, no computador e no celular, e guarda a prova de cada erro.
+2. **Encontra os produtos parados** e quanto dinheiro está preso em cada um.
+3. **Explica por que não vendem.** Compara cada um com produtos parecidos que vendem bem e mostra onde a venda se perde: na visita, no carrinho ou na compra.
 4. **Monta um plano de ação**, começando pelo mais importante.
 
-O robô em ação, encontrando um frete que não calcula:
+Tudo começa no pop-up, que só quem vende vê. Os detalhes ficam no painel:
 
-![O robô coloca uma mochila no carrinho, calcula o frete e marca o erro na tela](docs/imagens/robo.gif)
+[![Painel com o mapa da maré: produtos parados na areia e produtos que vendem na água](docs/imagens/painel.png)](https://agu14r.github.io/desencalha/painel/)
+
+No mapa da maré, cada barco é um produto. Os parados estão na areia, e os que vendem, na água.
 
 ## Como sei que ele acerta
 
@@ -53,19 +55,17 @@ npm run banco:criar               # cria as tabelas e os dados inventados
 
 Para o robô ter o que encontrar, abra o arquivo `.env` e troque a última linha por `DEFEITOS=todos`.
 
-Abra a loja e deixe este terminal aberto:
+Abra tudo e deixe este terminal aberto:
 
 ```bash
-npm run dev                       # http://localhost:3000
+npm run dev
 ```
 
-Em outro terminal, rode a análise:
+Entre em **http://localhost:4000/abrir**. A loja abre com o robô no canto da tela. Clique em **Testar a loja**: leva de um a dois minutos.
 
-```bash
-npm run analisar
-```
+Quem entra direto em http://localhost:3000, em outro navegador, vê a loja como um cliente, sem o robô.
 
-Ela leva de um a dois minutos e mostra onde salvou o relatório. Abra o arquivo `index.html` no navegador.
+Para rodar a análise sem o pop-up, com a loja aberta, use `npm run analisar`.
 
 ### Escolhendo os defeitos
 
@@ -86,7 +86,9 @@ npm run testes:sistema            # análise completa contra o gabarito
 - **Só acusar com prova.** Uma falha é repetida 3 vezes antes de virar erro, e um teste que não termina é avisado à parte.
 - **Um robô que não causa estrago.** Ele só acessa o próprio computador e para na tela de pagamento, sem concluir a compra.
 - **Loja e analista separados.** O analista só conhece a loja pelo site e pelos números de venda, como seria com uma loja real.
-- **Relatório em um arquivo HTML.** Abre em qualquer navegador, sem servidor nem cadastro.
+- **Pop-up isolado da loja.** O robô entra com uma linha de código e não mexe no visual da página.
+- **Vídeo só do que é grave.** Os erros que impedem a compra têm vídeo. Para os outros, uma foto basta.
+- **Painel em um arquivo HTML.** Abre em qualquer navegador, sem servidor nem cadastro.
 
 Feito com TypeScript, Next.js, Playwright, PostgreSQL, Prisma e Vitest.
 
@@ -97,7 +99,8 @@ Feito com TypeScript, Next.js, Playwright, PostgreSQL, Prisma e Vitest.
 - [Regras de negócio](docs/03-regras-de-negocio.md)
 - [Arquitetura e dados](docs/04-arquitetura.md)
 - [Plano de sprints](docs/05-plano-de-sprints.md)
+- [Identidade visual](docs/06-identidade.md)
 
 ## Status
 
-MVP concluído. As ideias para depois estão no [plano de sprints](docs/05-plano-de-sprints.md#depois-do-mvp). O nome é provisório.
+Segunda versão concluída, com o robô dentro da loja. As ideias para depois estão no [plano de sprints](docs/05-plano-de-sprints.md#ideias-para-depois). O nome é provisório.

@@ -3,10 +3,19 @@ import { somarDias } from "../datas.ts";
 import { REGRAS } from "../regras.ts";
 import type { ProdutoDaLoja } from "./tipos.ts";
 
+export interface NumerosDoDia {
+  dia: Date;
+  visitas: number;
+  carrinhos: number;
+  vendas: number;
+}
+
 export interface DadosDaLoja {
   /** O dia seguinte ao último com números. É o "hoje" de todas as contas. */
   hoje: Date;
   produtos: ProdutoDaLoja[];
+  /** Os números da loja inteira em cada dia, do mais antigo para o mais novo. */
+  dias: NumerosDoDia[];
 }
 
 export async function carregarDados(banco: PrismaClient): Promise<DadosDaLoja> {
@@ -20,7 +29,7 @@ export async function carregarDados(banco: PrismaClient): Promise<DadosDaLoja> {
   }
   const hoje = somarDias(ultimo.dia, 1);
 
-  const [produtos, totais, ultimasVendas] = await Promise.all([
+  const [produtos, totais, ultimasVendas, dias] = await Promise.all([
     banco.produto.findMany({
       include: {
         categoria: { select: { slug: true } },
@@ -39,6 +48,11 @@ export async function carregarDados(banco: PrismaClient): Promise<DadosDaLoja> {
       where: { vendas: { gt: 0 } },
       _max: { dia: true },
     }),
+    banco.metricaDiaria.groupBy({
+      by: ["dia"],
+      _sum: { visitas: true, carrinhos: true, vendas: true },
+      orderBy: { dia: "asc" },
+    }),
   ]);
   const totalDe = new Map(totais.map((t) => [t.produtoId, t._sum]));
   const ultimaVendaDe = new Map(
@@ -47,6 +61,12 @@ export async function carregarDados(banco: PrismaClient): Promise<DadosDaLoja> {
 
   return {
     hoje,
+    dias: dias.map(({ dia, _sum }) => ({
+      dia,
+      visitas: _sum.visitas ?? 0,
+      carrinhos: _sum.carrinhos ?? 0,
+      vendas: _sum.vendas ?? 0,
+    })),
     produtos: produtos.map((p) => ({
       id: p.id,
       slug: p.slug,

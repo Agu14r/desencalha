@@ -17,6 +17,8 @@ export interface Teste {
 }
 
 interface Gravacao {
+  /** Só os erros que impedem a compra ganham vídeo. Os outros, uma foto. */
+  comVideo: boolean;
   /** A chave da falha que o vídeo precisa mostrar. */
   chave: string;
   pasta: string;
@@ -50,7 +52,8 @@ export class Execucao {
 
   /** Anota uma falha. Durante a gravação, também a mostra no vídeo. */
   async registrar(falha: Falha, onde?: Locator) {
-    this.falhas.push(falha);
+    const alvo = falha.alvo ?? (await onde?.evaluate(seletorDe));
+    this.falhas.push(alvo ? { ...falha, alvo } : falha);
     if (falha.chave !== this.#gravacao?.chave) return;
 
     if (onde && (await onde.isVisible())) {
@@ -71,9 +74,24 @@ export class Execucao {
       type: "jpeg",
       quality: 70,
     });
-    await this.pagina.waitForTimeout(2000);
+    if (this.#gravacao.comVideo) await this.pagina.waitForTimeout(2000);
     throw new FimDaGravacao();
   }
+}
+
+/** O caminho até o elemento, para achá-lo de novo. Roda dentro da página. */
+function seletorDe(elemento: Element): string {
+  const partes: string[] = [];
+  let atual: Element | null = elemento;
+  while (atual && atual !== document.body) {
+    const nome = atual.localName;
+    const iguais = [...(atual.parentElement?.children ?? [])].filter(
+      (irmao) => irmao.localName === nome,
+    );
+    partes.unshift(`${nome}:nth-of-type(${iguais.indexOf(atual) + 1})`);
+    atual = atual.parentElement;
+  }
+  return ["body", ...partes].join(" > ");
 }
 
 /** Espera algo aparecer. Diz `false`, em vez de falhar, se não aparecer. */
@@ -102,7 +120,9 @@ export async function tentar(
     viewport: tamanho,
     hasTouch: teste.tela === "celular",
     locale: "pt-BR",
-    ...(gravacao && { recordVideo: { dir: gravacao.pasta, size: tamanho } }),
+    ...(gravacao?.comVideo && {
+      recordVideo: { dir: gravacao.pasta, size: tamanho },
+    }),
   });
   contexto.setDefaultTimeout(REGRAS.robo.esperaEmMilissegundos);
   contexto.setDefaultNavigationTimeout(REGRAS.robo.esperaEmMilissegundos * 3);

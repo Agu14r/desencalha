@@ -39,14 +39,24 @@ export interface Falha {
   pagina: string;
   /** O slug do produto, quando a falha é de um produto só. */
   produto: string | null;
+  /** O seletor do elemento com problema, para mostrar na loja. */
+  alvo?: string;
 }
 
 export interface ErroEncontrado extends Falha {
   gravidade: Gravidade;
   situacao: "confirmado" | "instavel";
   telas: Tela[];
-  /** O nome do vídeo na pasta de provas. */
+  /** O arquivo na pasta de provas: vídeo nos graves, foto nos outros. */
   prova: string;
+}
+
+/** O que o robô está fazendo agora. */
+export interface Andamento {
+  etapa: "percorrendo" | "testando" | "confirmando";
+  feitos: number;
+  /** Vazio enquanto ele ainda descobre as páginas. */
+  total: number | null;
 }
 
 export interface Visibilidade {

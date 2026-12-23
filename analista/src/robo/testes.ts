@@ -170,6 +170,7 @@ export const testeDeLink = (origem: string, link: Link): Teste => ({
       descricao: `O link "${link.texto}" leva a uma página que não abre`,
       pagina: origem,
       produto: slugDoProduto(link.caminho),
+      alvo: `a[href=${JSON.stringify(link.caminho)}]`,
     });
   },
 });

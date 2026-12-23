@@ -78,7 +78,36 @@ Cada sprint termina com algo que funciona e pode ser mostrado. Cada tarefa vira 
 
 **Pronto quando:** alguém que nunca viu o projeto consegue rodar a análise seguindo só o README.
 
-## Depois do MVP
+## Segunda versão
+
+Depois de ver o MVP funcionando, a forma de usar mudou: de um comando que gera um arquivo para um robô dentro da loja.
+
+## Sprint 6: identidade e painel
+
+**Objetivo:** trocar o relatório simples por um painel com cara própria. Cobre R13.
+
+- [x] 6.1 Definir a identidade: robô, cores e letra
+- [x] 6.2 Gravar vídeo só dos erros que impedem a compra
+- [x] 6.3 Criar o painel, com visão geral, produtos, erros e plano
+- [x] 6.4 Desenhar o mapa da maré
+- [x] 6.5 Mostrar o histórico e os erros resolvidos
+
+**Pronto quando:** o painel responde o que está parado, por que e o que fazer primeiro.
+
+## Sprint 7: robô na loja
+
+**Objetivo:** usar tudo sem sair da loja. Cobre R11 e R12.
+
+- [x] 7.1 Criar o servidor do painel, com chave
+- [x] 7.2 Criar o pop-up, com resumo, erros e números
+- [x] 7.3 Testar a loja pelo pop-up e mostrar o andamento
+- [x] 7.4 Levar até o erro e marcá-lo na página
+- [x] 7.5 Abrir loja e painel com um comando só
+- [x] 7.6 Publicar o exemplo com a loja e o robô
+
+**Pronto quando:** o teste do sistema usa o pop-up do começo ao fim, e o cliente não vê o robô.
+
+## Ideias para depois
 
 Ideias guardadas, sem compromisso:
 

@@ -18,6 +18,10 @@ Um analista automático que:
 2. **Testa a loja:** navega como um cliente e encontra erros técnicos, inclusive em produtos que vendem bem.
 3. **Monta um plano de ação:** explica a causa mais provável e diz o que fazer primeiro.
 
+## Como aparece para o vendedor
+
+O analista é um robô que mora em um pop-up na própria loja. Ele testa quando o vendedor pede, resume o que achou e leva até o erro. Quem quer mais detalhes abre o painel.
+
 ## Princípios
 
 - Mostrar os dados por trás de cada conclusão.

@@ -54,6 +54,10 @@ export default async function Layout({ children }: { children: ReactNode }) {
             Trocas e devoluções
           </Link>
         </footer>
+        {/* O robô do Desencalha. Só aparece para quem tem a chave. */}
+        {process.env.PAINEL_URL && (
+          <script async src={`${process.env.PAINEL_URL}/robo.js`} />
+        )}
       </body>
     </html>
   );

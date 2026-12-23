@@ -49,7 +49,7 @@ O robô para na tela de pagamento e nunca conclui uma compra.
 
 ### R6. Confirmar e provar
 
-O robô repete o teste antes de registrar um erro e guarda vídeo ou imagem como prova.
+O robô repete o teste antes de registrar um erro e guarda uma prova: vídeo nos erros que impedem a compra, foto nos outros.
 
 **Pronto quando:** uma falha que acontece só uma vez não é registrada como erro, e cada erro tem uma prova que abre pelo relatório.
 
@@ -80,6 +80,28 @@ Lista o que fazer, em ordem de prioridade, e quando conferir o resultado. Mudar 
 Uma página com o resumo da loja, os erros técnicos, a análise de cada produto parado e o plano de ação.
 
 **Pronto quando:** um único comando faz a análise completa e gera o relatório.
+
+Desde a segunda versão, o relatório é o painel do R13.
+
+## Parte 4: o robô na loja
+
+### R11. Conversar pelo pop-up
+
+O robô aparece em um pop-up no canto da loja. Nele dá para testar a loja e acompanhar o andamento, ver o resumo, passar pelos erros um a um, ver os números e abrir o painel. Em um produto parado, o pop-up diz o que há de errado com ele.
+
+**Pronto quando:** um clique faz a análise completa, e o pop-up leva até a página de cada erro.
+
+### R12. Aparecer só para quem vende
+
+O cliente nunca vê o robô nem consegue fazê-lo testar a loja.
+
+**Pronto quando:** sem a chave, a loja não mostra nada e o servidor recusa os pedidos.
+
+### R13. Mostrar o painel completo
+
+Uma página com quatro áreas: visão geral, produtos, erros e plano de ação. Mostra o caminho da visita até a compra, as vendas por semana, as análises anteriores e os erros que já foram resolvidos.
+
+**Pronto quando:** funciona no computador e no celular, e as marcas feitas no plano continuam lá depois de fechar a página.
 
 ## Regras gerais
 

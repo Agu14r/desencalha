@@ -1,0 +1,777 @@
+// @ts-check
+// O robô que aparece na loja. A loja só carrega este arquivo; o resto acontece
+// aqui, em um pedaço isolado da página (shadow DOM), para um não mexer no visual
+// do outro. Cliente nenhum vê o robô: ele só aparece para quem tem a chave.
+(() => {
+  /** @import {Painel, ErroDoPainel, ProdutoDoPainel} from "../dados.ts" */
+  /** @import {Andamento} from "../../robo/tipos.ts" */
+  /** @typedef {{andamento: Andamento | null, falha: string | null, ultima: string | null}} Estado */
+  /** @typedef {"resumo" | "erros" | "numeros"} Aba */
+
+  const script = /** @type {HTMLScriptElement} */ (document.currentScript);
+  const painel = new URL(".", script.src).href;
+  // No exemplo publicado não há servidor: os resultados já estão prontos.
+  const { exemplo, base = "" } = script.dataset;
+  const CHAVE = "desencalha-chave";
+  const ONDE_PAROU = "desencalha-aberto";
+
+  const lerDoEndereco = () => {
+    const [, nome, valor] =
+      /^#(desencalha(?:-erro)?)=([\w-]+)$/.exec(location.hash) ?? [];
+    if (nome) {
+      history.replaceState(
+        history.state,
+        "",
+        location.pathname + location.search,
+      );
+    }
+    return { nome, valor };
+  };
+  const chegada = lerDoEndereco();
+  if (chegada.nome === "desencalha" && chegada.valor) {
+    localStorage.setItem(CHAVE, chegada.valor);
+  }
+  const chave = localStorage.getItem(CHAVE);
+  if (!chave && exemplo === undefined) return;
+
+  /** @type {Painel | null} */
+  let dados = null;
+  /** De onde vêm as fotos e a página completa. */
+  let pasta = "";
+  /** A última pasta que o robô já tentou ler. */
+  let tentada = "";
+  /** @type {Estado} */
+  let estado = { andamento: null, falha: null, ultima: null };
+  /** @type {string | null} */
+  let problema = null;
+  let carregando = true;
+  let acabouDeTestar = false;
+
+  /** @type {{aberto: boolean, aba: Aba, erro: number}} */
+  let tela = { aberto: false, aba: "resumo", erro: 0 };
+  try {
+    tela = {
+      ...tela,
+      ...JSON.parse(sessionStorage.getItem(ONDE_PAROU) ?? "{}"),
+    };
+  } catch {
+    // Começa fechado.
+  }
+  if (chegada.nome || (exemplo !== undefined && !sessionStorage[ONDE_PAROU])) {
+    tela.aberto = true;
+  }
+  if (chegada.nome === "desencalha-erro") {
+    tela.aba = "erros";
+    tela.erro = Number(chegada.valor) - 1;
+  }
+
+  // Desenho
+
+  /**
+   * Cria um elemento. Os textos entram sempre como texto, nunca como código.
+   * @param {string} nome
+   * @param {Record<string, unknown>} atributos
+   * @param {(Node | string | number | false | null | undefined)[]} filhos
+   */
+  const cria = (nome, atributos = {}, ...filhos) => {
+    const elemento = document.createElement(nome);
+    for (const [atributo, valor] of Object.entries(atributos)) {
+      if (typeof valor === "function") {
+        elemento.addEventListener(
+          atributo,
+          /** @type {EventListener} */ (valor),
+        );
+      } else if (valor !== false && valor != null) {
+        elemento.setAttribute(atributo, String(valor));
+      }
+    }
+    for (const filho of filhos) {
+      if (filho === false || filho == null) continue;
+      elemento.append(typeof filho === "number" ? String(filho) : filho);
+    }
+    return elemento;
+  };
+
+  const ROBO = `<svg viewBox="0 0 96 96" aria-hidden="true"><g class="corpo"><circle class="luz" cx="48" cy="11" r="7" fill="#ffd24a"/><path d="M45 17h6v11h-6z" fill="#0f2a3d"/><path d="M34 26h28l11 50H23z" fill="#e23d28"/><path d="M52 26h10l11 50H57z" fill="#b92a1b"/><path d="M31.500 38h33l4 18h-41z" fill="#fff"/><rect x="33" y="40" width="30" height="14" rx="7" fill="#0f2a3d"/><g class="olhos" fill="#fff"><circle cx="42" cy="47" r="3.500"/><circle cx="54" cy="47" r="3.500"/></g><path d="M12 74q36-10 72 0l-5 11q-31 8-62 0z" fill="#0f2a3d"/></g><path class="onda" d="M2 84q8-7 15.300 0t15.300 0 15.300 0 15.300 0 15.300 0 15.300 0V96H2z" fill="#4fb0c6"/></svg>`;
+  const robo = () => {
+    const caixa = cria("span", { class: "robo" });
+    caixa.innerHTML = ROBO;
+    return caixa;
+  };
+
+  const ESTILOS = `
+:host { all: initial; }
+* { box-sizing: border-box; min-width: 0; }
+.tudo { position: fixed; z-index: 2147483000; right: max(1rem, env(safe-area-inset-right)); bottom: 0; color: #0f2a3d; font: 16px/1.45 Overpass, "Segoe UI", sans-serif; text-align: left; }
+button, a { color: inherit; font: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid #d23321; outline-offset: 2px; }
+p, h2, h3, ol, dl, dd { margin: 0; padding: 0; }
+ol { list-style: none; }
+.robo { display: block; }
+.robo svg { display: block; width: 100%; overflow: visible; }
+.chamar { position: relative; display: block; width: 84px; margin-left: auto; padding: 0 0 6px; border: 0; background: none; filter: drop-shadow(0 3px 5px #0f2a3d55); }
+.corpo { transform-origin: 48px 84px; animation: boiar 4s ease-in-out infinite; }
+.olhos { transform-origin: 48px 47px; animation: piscar 5s infinite; }
+.testando .olhos { animation: olhar 1.6s ease-in-out infinite; }
+.testando .luz { animation: acender 0.8s steps(2) infinite; }
+@keyframes boiar { 50% { transform: translateY(3px) rotate(5deg); } }
+@keyframes piscar { 0%, 94%, 100% { transform: none; } 97% { transform: scaleY(0.1); } }
+@keyframes olhar { 0%, 100% { transform: translateX(-4px); } 50% { transform: translateX(4px); } }
+@keyframes acender { 50% { fill: #fff; } }
+.numero { position: absolute; top: 14px; left: 2px; min-width: 28px; height: 28px; padding: 3px 6px 0; border-radius: 14px; background: #0f2a3d; color: #fff; font-weight: 700; line-height: 24px; text-align: center; }
+.janela { display: flex; flex-direction: column; width: min(384px, calc(100vw - 2rem)); height: min(620px, calc(100dvh - 2rem)); margin-bottom: 1rem; overflow: hidden; background: #fff; border-radius: 14px; box-shadow: 0 18px 50px #0f2a3d59; }
+.topo { position: relative; flex: none; display: grid; grid-template-columns: 76px 1fr 44px; align-items: end; gap: 12px; padding: 14px 10px 0 16px; background: linear-gradient(#d9eef2 78%, #4fb0c6 78%); }
+.topo .robo { margin-bottom: -4px; }
+.topo .onda { fill: none; }
+.fala { align-self: center; padding-bottom: 26px; font-size: 1.12rem; font-weight: 700; line-height: 1.25; }
+.fechar { align-self: start; width: 44px; height: 44px; border: 0; background: none; font-size: 1.6rem; line-height: 1; }
+.abas { flex: none; display: flex; padding: 0 16px; background: #0f2a3d; color: #fff; }
+.abas button { flex: 1; min-height: 46px; padding: 4px 0 0; border: 0; border-bottom: 4px solid transparent; background: none; font-weight: 600; }
+.abas [aria-selected="true"] { border-color: #f6dfa6; }
+.meio { flex: 1; overflow-y: auto; padding: 18px 16px; overscroll-behavior: contain; }
+.pe { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; padding: 12px 16px 14px; border-top: 1px solid #d5dfe3; }
+.botao { display: grid; place-items: center; min-height: 46px; padding: 6px 10px 3px; border: 2px solid #0f2a3d; background: #fff; font-weight: 700; line-height: 1.15; text-align: center; text-decoration: none; }
+.botao.cheio { background: #0f2a3d; color: #fff; }
+.botao:disabled { opacity: 0.55; cursor: default; }
+.botao.largo { width: 100%; margin-top: 12px; }
+.suave { color: #4c6371; }
+.dinheiro { font-size: 2.3rem; font-weight: 800; line-height: 1; letter-spacing: -0.02em; }
+h3 { margin: 20px 0 2px; font-size: 1.05rem; font-weight: 800; }
+.passos li { padding: 10px 0; border-bottom: 1px solid #d5dfe3; }
+.passos a { display: block; font-weight: 700; text-decoration: none; }
+.passos a:hover { color: #d23321; }
+.aqui { margin: -18px -16px 18px; padding: 14px 16px; background: #f6dfa6; }
+.aqui h3 { margin-top: 0; }
+.foto { display: block; width: 100%; height: 218px; margin-bottom: 12px; border: 1px solid #d5dfe3; background: #d9eef2; object-fit: contain; }
+.filme { position: relative; }
+.ver { position: absolute; top: 10px; left: 10px; min-height: 44px; padding: 3px 14px 0; border: 0; background: #0f2a3d; color: #fff; font-weight: 700; }
+.gravidade { display: inline-block; padding: 3px 8px 1px; background: #d5dfe3; font-size: 0.9rem; font-weight: 700; }
+.gravidade.grave { background: #d23321; color: #fff; }
+.gravidade.medio { background: #f6dfa6; }
+.titulo { margin: 8px 0 2px; font-size: 1.2rem; font-weight: 800; line-height: 1.25; }
+.passar { display: grid; grid-template-columns: 46px 1fr 46px; align-items: center; margin-bottom: 12px; text-align: center; }
+.passar button { width: 46px; height: 46px; padding: 3px 0 0; border: 2px solid #0f2a3d; background: #fff; font-size: 1.3rem; line-height: 1; }
+.linhas div { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 12px; padding: 12px 0 10px; border-bottom: 1px solid #d5dfe3; }
+.linhas dd:nth-of-type(1) { font-size: 1.7rem; font-weight: 800; line-height: 1; }
+.linhas dd:nth-of-type(2) { grid-column: 1 / -1; color: #4c6371; }
+.barra { height: 14px; margin: 14px 0 8px; background: #d9eef2; }
+.barra i { display: block; height: 100%; background: #1c7690; transition: width 0.4s; }
+.etapas { margin-top: 18px; }
+.etapas li { padding: 9px 0; border-bottom: 1px solid #d5dfe3; color: #4c6371; }
+.etapas .agora { color: #0f2a3d; font-weight: 700; }
+.aviso { margin-bottom: 14px; padding: 10px 12px 8px; background: #d9eef2; }
+.aviso.ruim { background: #fbe1dc; }
+.barra i.sem-fim { width: 30%; animation: ir 1.4s ease-in-out infinite alternate; }
+@keyframes ir { to { transform: translateX(233%); } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+@media print { .tudo { display: none; } }
+@media (max-height: 560px) { .foto { height: 150px; } }
+`;
+
+  const dinheiro = (/** @type {number} */ centavos) =>
+    (centavos / 100).toLocaleString("pt-BR", {
+      style: "currency",
+      currency: "BRL",
+    });
+  const porcento = (/** @type {number} */ parte) =>
+    parte.toLocaleString("pt-BR", {
+      style: "percent",
+      maximumFractionDigits: 1,
+    });
+  const contar = (
+    /** @type {number} */ n,
+    /** @type {string} */ um,
+    /** @type {string} */ varios,
+  ) => `${n} ${n === 1 ? um : varios}`;
+
+  const GRAVIDADE = {
+    grave: "Impede a compra",
+    medio: "Atrapalha a compra",
+    leve: "Não atrapalha a compra",
+  };
+  const ETAPAS = /** @type {const} */ ({
+    percorrendo: "Abrindo todas as páginas",
+    testando: "Fazendo compras de mentira",
+    confirmando: "Conferindo o que falhou",
+  });
+
+  const paginaCompleta = (/** @type {string} */ lugar = "") => pasta + lugar;
+  /** O caminho da página atual, sem o prefixo do exemplo publicado. */
+  const caminhoAtual = () =>
+    (location.pathname.slice(base.length) + location.search).replace(
+      /(.)\/$/,
+      "$1",
+    );
+  const produtoAtual = () => {
+    const slug = /^\/produto\/([^/?]+)/.exec(caminhoAtual())?.[1];
+    return dados?.produtos.find((p) => p.slug === slug);
+  };
+
+  function falar() {
+    if (problema) return "Não consegui falar com o painel.";
+    if (carregando) return "Já volto com os números.";
+    if (estado.andamento) return "Estou testando a sua loja.";
+    if (!dados) return "Oi! Ainda não conheço a sua loja.";
+    if (acabouDeTestar) {
+      return dados.erros === 0
+        ? "Terminei! Não achei nenhum erro."
+        : `Terminei! Achei ${contar(dados.erros, "erro", "erros")}.`;
+    }
+    if (dados.graves > 0) {
+      return `${contar(dados.graves, "erro está impedindo", "erros estão impedindo")} compras.`;
+    }
+    if (dados.parados > 0) {
+      return `${contar(dados.parados, "produto está encalhado", "produtos estão encalhados")}.`;
+    }
+    return "Tudo navegando bem por aqui.";
+  }
+
+  /** @param {Painel} d */
+  function verResumo(d) {
+    const p = produtoAtual();
+    const errosDaqui = d.listaDeErros.filter(
+      (e) => (p && e.produto === p.slug) || e.pagina === caminhoAtual(),
+    );
+    return [
+      (p || errosDaqui.length > 0) && verPagina(p, errosDaqui),
+      d.resolvidos.length > 0 &&
+        cria(
+          "p",
+          { class: "aviso" },
+          `${contar(d.resolvidos.length, "erro resolvido", "erros resolvidos")} desde a análise anterior.`,
+        ),
+      cria("p", { class: "dinheiro" }, dinheiro(d.valorParadoCentavos)),
+      cria(
+        "p",
+        {},
+        d.parados === 0
+          ? "Nenhum produto parado."
+          : `encalhados em ${contar(d.parados, "produto", "produtos")}`,
+      ),
+      d.plano.length > 0 && cria("h3", {}, "Comece por aqui"),
+      cria(
+        "ol",
+        { class: "passos" },
+        ...d.plano
+          .slice(0, 3)
+          .map((a) =>
+            cria(
+              "li",
+              {},
+              cria(
+                "a",
+                { href: paginaCompleta(a.origem), target: "_blank" },
+                a.fazer,
+              ),
+              cria("span", { class: "suave" }, a.lugar),
+            ),
+          ),
+      ),
+    ];
+  }
+
+  /**
+   * O que o robô sabe da página que está aberta.
+   * @param {ProdutoDoPainel | undefined} p
+   * @param {ErroDoPainel[]} erros
+   */
+  function verPagina(p, erros) {
+    return cria(
+      "section",
+      { class: "aqui" },
+      cria("h3", {}, p ? p.nome : "Nesta página"),
+      p?.diagnostico
+        ? cria(
+            "p",
+            {},
+            `Parado há ${p.diasSemVender} dias, com ${dinheiro(p.valorEmEstoqueCentavos)} em estoque. ${p.diagnostico.causa}.`,
+          )
+        : p &&
+            cria(
+              "p",
+              {},
+              `${contar(p.vendas, "venda", "vendas")} e ${contar(p.visitas, "visita", "visitas")} em 30 dias.`,
+            ),
+      ...erros.map((e) =>
+        cria(
+          "button",
+          { class: "botao largo", click: () => irParaErro(e.id - 1) },
+          `Ver o erro: ${e.titulo}`,
+        ),
+      ),
+    );
+  }
+
+  /** A foto do erro, com um botão que a troca pelo vídeo. */
+  function verVideo(/** @type {ErroDoPainel} */ e) {
+    const video = /** @type {HTMLVideoElement} */ (
+      cria("video", {
+        class: "foto",
+        src: pasta + e.video,
+        poster: pasta + e.foto,
+        preload: "none",
+        "aria-label": `Vídeo do erro: ${e.descricao}`,
+      })
+    );
+    video.muted = true;
+    const botao = cria(
+      "button",
+      {
+        class: "ver",
+        click: () => {
+          botao.remove();
+          video.controls = true;
+          video.focus();
+          void video.play();
+        },
+      },
+      "Ver o vídeo",
+    );
+    return cria("div", { class: "filme" }, video, botao);
+  }
+
+  /** @param {Painel} d */
+  function verErros(d) {
+    if (d.erros === 0) {
+      return [
+        cria("p", { class: "titulo" }, "Nenhum erro na loja"),
+        cria(
+          "p",
+          {},
+          `Testei ${d.paginasTestadas} páginas, no computador e no celular.`,
+        ),
+      ];
+    }
+    const i = Math.min(Math.max(tela.erro, 0), d.erros - 1);
+    const e = /** @type {ErroDoPainel} */ (d.listaDeErros[i]);
+    const passar = (/** @type {number} */ quanto) =>
+      irParaErro((i + quanto + d.erros) % d.erros);
+    const soNoCelular = e.telas.length === 1 && e.telas[0] === "celular";
+    // O exemplo publicado não tem a busca nem um carrinho com produtos.
+    const temPagina =
+      exemplo === undefined || /^\/(produto\/.*)?$/.test(e.pagina);
+    const estaAqui = e.pagina === caminhoAtual();
+    return [
+      cria(
+        "div",
+        { class: "passar" },
+        cria(
+          "button",
+          { "aria-label": "Erro anterior", click: () => passar(-1) },
+          "←",
+        ),
+        cria("span", { "aria-live": "polite" }, `Erro ${i + 1} de ${d.erros}`),
+        cria(
+          "button",
+          { "aria-label": "Próximo erro", click: () => passar(1) },
+          "→",
+        ),
+      ),
+      e.video
+        ? verVideo(e)
+        : cria("img", {
+            class: "foto",
+            src: pasta + e.foto,
+            alt: `Foto do erro: ${e.descricao}`,
+          }),
+      cria(
+        "span",
+        { class: `gravidade ${e.gravidade}` },
+        GRAVIDADE[e.gravidade],
+      ),
+      cria("p", { class: "titulo" }, `${e.titulo}: ${e.lugar}`),
+      cria("p", {}, `${e.descricao}.`),
+      soNoCelular && cria("p", { class: "suave" }, "Só acontece no celular."),
+      e.instavel &&
+        cria(
+          "p",
+          { class: "suave" },
+          "Erro instável: às vezes acontece, às vezes não.",
+        ),
+      temPagina &&
+        !estaAqui &&
+        cria(
+          "a",
+          {
+            class: "botao largo",
+            href: `${base}${e.pagina}#desencalha-erro=${e.id}`,
+          },
+          "Ir até o erro",
+        ),
+      estaAqui &&
+        e.alvo &&
+        !soNoCelular &&
+        cria(
+          "button",
+          { class: "botao largo", click: () => marcar(e) },
+          "Mostrar na página",
+        ),
+    ];
+  }
+
+  /** @param {Painel} d */
+  function verNumeros({
+    periodo: { atual, anterior },
+    paginasTestadas,
+    erros,
+  }) {
+    const mudanca = (/** @type {number} */ a, /** @type {number} */ b) => {
+      const parte = b > 0 ? a / b - 1 : 0;
+      if (Math.abs(parte) < 0.005) return "igual aos 30 dias anteriores";
+      return `${porcento(Math.abs(parte))} ${parte > 0 ? "a mais" : "a menos"} que nos 30 dias anteriores`;
+    };
+    /** @type {[string, string | number, string][]} */
+    const linhas = [
+      [
+        "Visitas",
+        atual.visitas.toLocaleString("pt-BR"),
+        mudanca(atual.visitas, anterior.visitas),
+      ],
+      [
+        "Foram para o carrinho",
+        atual.carrinhos,
+        `${porcento(atual.visitas ? atual.carrinhos / atual.visitas : 0)} das visitas`,
+      ],
+      [
+        "Vendas",
+        atual.vendas,
+        `${porcento(atual.carrinhos ? atual.vendas / atual.carrinhos : 0)} dos carrinhos`,
+      ],
+      [
+        "Páginas testadas",
+        paginasTestadas,
+        erros === 0
+          ? "nenhum erro encontrado"
+          : contar(erros, "erro encontrado", "erros encontrados"),
+      ],
+    ];
+    return [
+      cria("p", { class: "suave" }, "Últimos 30 dias, na loja toda"),
+      cria(
+        "dl",
+        { class: "linhas" },
+        ...linhas.map(([nome, valor, detalhe]) =>
+          cria(
+            "div",
+            {},
+            cria("dt", {}, nome),
+            cria("dd", {}, valor),
+            cria("dd", {}, detalhe),
+          ),
+        ),
+      ),
+    ];
+  }
+
+  /** @param {Andamento} a */
+  function verAndamento(a) {
+    const nomes = /** @type {(keyof typeof ETAPAS)[]} */ (Object.keys(ETAPAS));
+    const barra = cria("i", a.total === null ? { class: "sem-fim" } : {});
+    if (a.total !== null) {
+      barra.style.width = `${(a.feitos / Math.max(a.total, 1)) * 100}%`;
+    }
+    return [
+      cria("p", { class: "titulo" }, ETAPAS[a.etapa]),
+      cria("div", { class: "barra" }, barra),
+      cria(
+        "p",
+        { class: "suave" },
+        a.total === null
+          ? `${contar(a.feitos, "página aberta", "páginas abertas")}`
+          : `${a.feitos} de ${a.total}`,
+      ),
+      cria(
+        "ol",
+        { class: "etapas" },
+        ...nomes.map((nome) =>
+          cria(
+            "li",
+            { class: nome === a.etapa && "agora" },
+            nomes.indexOf(nome) < nomes.indexOf(a.etapa)
+              ? `${ETAPAS[nome]}: pronto`
+              : ETAPAS[nome],
+          ),
+        ),
+      ),
+      cria(
+        "p",
+        { class: "suave", style: "margin-top:14px" },
+        "Paro antes do pagamento, então nenhum pedido é criado. Você pode fechar esta janela.",
+      ),
+    ];
+  }
+
+  function verMeio() {
+    if (problema) {
+      return [
+        cria("p", { class: "aviso ruim" }, problema),
+        cria(
+          "button",
+          { class: "botao largo", click: () => atualizar() },
+          "Tentar de novo",
+        ),
+      ];
+    }
+    if (carregando) return [cria("p", { class: "suave" }, "Carregando.")];
+    if (estado.andamento) return verAndamento(estado.andamento);
+    const falha =
+      estado.falha &&
+      cria(
+        "p",
+        { class: "aviso ruim" },
+        `O último teste não terminou. ${estado.falha}`,
+      );
+    if (!dados) {
+      return [
+        falha,
+        cria("p", { class: "titulo" }, "Vamos começar?"),
+        cria(
+          "p",
+          {},
+          "Eu navego como um cliente, no computador e no celular, e comparo os produtos parados com os que vendem. Leva cerca de um minuto.",
+        ),
+      ];
+    }
+    const ver = { resumo: verResumo, erros: verErros, numeros: verNumeros };
+    return [falha, ...ver[tela.aba](dados)];
+  }
+
+  // Montagem
+
+  const casa = document.createElement("desencalha-robo");
+  const sombra = casa.attachShadow({ mode: "open" });
+  const estilo = cria("style", {}, ESTILOS);
+  const tudo = cria("div", { class: "tudo" });
+  sombra.append(estilo, tudo);
+  // Dentro do shadow DOM, @font-face não funciona. A fonte entra pela página.
+  const fonte = new FontFace("Overpass", `url(${painel}fonte.woff2)`, {
+    weight: "100 900",
+  });
+  document.fonts.add(fonte);
+
+  function desenhar() {
+    try {
+      sessionStorage.setItem(ONDE_PAROU, JSON.stringify(tela));
+    } catch {
+      // Só não lembra onde parou.
+    }
+    const testando = estado.andamento !== null;
+    tudo.classList.toggle("testando", testando);
+    if (!tela.aberto) {
+      tudo.replaceChildren(
+        cria(
+          "button",
+          {
+            class: "chamar",
+            "aria-label": `Abrir o robô. ${falar()}`,
+            click: () => abrir(true),
+          },
+          robo(),
+          !!dados?.graves &&
+            !testando &&
+            cria("span", { class: "numero" }, dados.graves),
+        ),
+      );
+      return;
+    }
+
+    const rolagem = tudo.querySelector(".meio")?.scrollTop ?? 0;
+    const mostrarAbas = dados && !testando && !problema;
+    /** @type {[Aba, string][]} */
+    const abas = [
+      ["resumo", "Resumo"],
+      ["erros", `Erros${dados ? ` (${dados.erros})` : ""}`],
+      ["numeros", "Números"],
+    ];
+    const meio = cria(
+      "div",
+      { class: "meio", ...(mostrarAbas && { role: "tabpanel" }) },
+      ...verMeio(),
+    );
+    tudo.replaceChildren(
+      cria(
+        "section",
+        { class: "janela", "aria-label": "Robô do Desencalha" },
+        cria(
+          "header",
+          { class: "topo" },
+          robo(),
+          cria("p", { class: "fala", role: "status" }, falar()),
+          cria(
+            "button",
+            {
+              class: "fechar",
+              "aria-label": "Fechar o robô",
+              click: () => abrir(false),
+            },
+            "×",
+          ),
+        ),
+        mostrarAbas &&
+          cria(
+            "div",
+            { class: "abas", role: "tablist" },
+            ...abas.map(([aba, nome]) =>
+              cria(
+                "button",
+                {
+                  role: "tab",
+                  "data-aba": aba,
+                  "aria-selected": aba === tela.aba,
+                  click: () => mostrar({ aba }),
+                },
+                nome,
+              ),
+            ),
+          ),
+        meio,
+        !problema &&
+          !carregando &&
+          cria(
+            "footer",
+            { class: "pe" },
+            cria(
+              "button",
+              {
+                class: dados || testando ? "botao" : "botao cheio",
+                disabled: testando || exemplo !== undefined ? "" : false,
+                click: testar,
+              },
+              exemplo !== undefined
+                ? "Teste só no projeto"
+                : testando
+                  ? "Testando"
+                  : "Testar a loja",
+            ),
+            dados &&
+              cria(
+                "a",
+                { class: "botao cheio", href: pasta, target: "_blank" },
+                "Abrir o painel",
+              ),
+          ),
+      ),
+    );
+    meio.scrollTop = rolagem;
+  }
+
+  const foco = (/** @type {string} */ seletor) =>
+    /** @type {HTMLElement | null} */ (tudo.querySelector(seletor))?.focus();
+
+  function abrir(/** @type {boolean} */ aberto) {
+    tela.aberto = aberto;
+    desenhar();
+    foco(aberto ? ".fechar" : ".chamar");
+  }
+
+  function mostrar(/** @type {Partial<typeof tela>} */ nova) {
+    tela = { ...tela, ...nova };
+    acabouDeTestar = false;
+    desenhar();
+    const meio = tudo.querySelector(".meio");
+    if (meio) meio.scrollTop = 0;
+    foco(`[data-aba=${tela.aba}]`);
+  }
+
+  const irParaErro = (/** @type {number} */ erro) =>
+    mostrar({ aba: "erros", erro });
+
+  tudo.addEventListener("keydown", (evento) => {
+    if (evento.key === "Escape" && tela.aberto) abrir(false);
+  });
+
+  /** Contorna o problema na página da loja. */
+  function marcar(/** @type {ErroDoPainel} */ e) {
+    const alvo = e.alvo && document.querySelector(e.alvo);
+    if (!(alvo instanceof HTMLElement) || !alvo.checkVisibility()) return;
+    alvo.scrollIntoView({ block: "center", behavior: "smooth" });
+    alvo.animate(
+      [
+        { outline: "4px solid #d23321", outlineOffset: "4px" },
+        { outline: "4px solid #d23321", outlineOffset: "10px" },
+      ],
+      { duration: 500, iterations: 8, direction: "alternate" },
+    );
+  }
+
+  // Conversa com o servidor
+
+  async function pedir(/** @type {string} */ caminho, metodo = "GET") {
+    const resposta = await fetch(`${painel}api/${caminho}`, {
+      method: metodo,
+      headers: { Authorization: `Bearer ${chave}` },
+    });
+    if (resposta.status === 401) {
+      throw new Error(`A chave mudou. Abra a loja de novo por ${painel}abrir`);
+    }
+    return resposta;
+  }
+
+  async function atualizar() {
+    const testava = estado.andamento !== null;
+    try {
+      if (exemplo !== undefined) {
+        pasta = new URL(exemplo, painel).href;
+        dados = await (await fetch(`${pasta}painel.json`)).json();
+      } else {
+        estado = await (await pedir("estado")).json();
+        const nova = estado.ultima && new URL(estado.ultima, painel).href;
+        if (nova && nova !== tentada) {
+          tentada = nova;
+          const resposta = await fetch(`${nova}painel.json`);
+          // Uma análise antiga, de antes do painel, não tem este arquivo.
+          if (resposta.ok) {
+            dados = await resposta.json();
+            pasta = nova;
+          }
+        }
+      }
+      problema = null;
+      if (testava && !estado.andamento) {
+        acabouDeTestar = !estado.falha;
+        tela.aba = "resumo";
+        tela.erro = 0;
+      }
+    } catch (erro) {
+      problema =
+        erro instanceof TypeError
+          ? 'O painel está desligado. Abra-o com "npm run dev".'
+          : String(erro instanceof Error ? erro.message : erro);
+    }
+    carregando = false;
+    desenhar();
+    if (estado.andamento && !problema) setTimeout(atualizar, 1000);
+  }
+
+  async function testar() {
+    try {
+      await pedir("analises", "POST");
+      estado.falha = null;
+    } catch {
+      // O atualizar() mostra o motivo.
+    }
+    await atualizar();
+  }
+
+  document.documentElement.append(casa);
+  // A loja troca de página sem recarregar, e o robô acompanha.
+  const aoNavegar = () => {
+    const { nome, valor } = lerDoEndereco();
+    if (nome === "desencalha-erro") irParaErro(Number(valor) - 1);
+    else desenhar();
+  };
+  /** @type {EventTarget | undefined} */
+  const navegacao = Reflect.get(window, "navigation");
+  if (navegacao) {
+    navegacao.addEventListener("navigatesuccess", aoNavegar);
+  } else {
+    addEventListener("popstate", aoNavegar);
+  }
+
+  desenhar();
+  atualizar().then(() => {
+    const e = dados?.listaDeErros[tela.erro];
+    if (chegada.nome === "desencalha-erro" && e) marcar(e);
+  });
+})();

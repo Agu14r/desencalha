@@ -130,7 +130,7 @@ enum Confianca {
   baixa
 }
 
-/// Cada vez que o comando "npm run analisar" roda.
+/// Cada vez que o robô e a análise de vendas rodam.
 model Analise {
   id               Int               @id @default(autoincrement())
   inicio           DateTime          @default(now()) @db.Timestamptz(3)
@@ -158,7 +158,7 @@ model Erro {
   situacao  SituacaoDoErro
   descricao String
   pagina    String
-  /// O nome do vídeo que mostra o erro.
+  /// O arquivo que mostra o erro: vídeo nos graves, foto nos outros.
   prova     String
 
   analiseId Int      @map("analise_id")

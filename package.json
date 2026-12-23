@@ -12,7 +12,7 @@
     "analista"
   ],
   "scripts": {
-    "dev": "npm run dev --workspace loja",
+    "dev": "node dev.mjs",
     "build": "npm run gerar --workspace banco && npm run build --workspace loja",
     "tipos": "npm run tipos --workspaces",
     "lint": "eslint . --max-warnings 0",
@@ -22,7 +22,9 @@
     "banco:subir": "docker compose up -d --wait db",
     "banco:criar": "npm run criar --workspace banco",
     "analisar": "npm run analisar --workspace analista",
-    "testes:sistema": "node testes.mjs run --config vitest.sistema.config.ts"
+    "testes:sistema": "node testes.mjs run --config vitest.sistema.config.ts",
+    "painel": "npm run painel --workspace analista",
+    "exemplo": "npm run exemplo --workspace analista --"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
