@@ -8,9 +8,11 @@ interface Props {
   slug: string;
   nome: string;
   fotos: string[];
+  /** Defeito de propósito: a foto principal perde a proporção. */
+  esticada: boolean;
 }
 
-export function GaleriaDeFotos({ slug, nome, fotos }: Props) {
+export function GaleriaDeFotos({ slug, nome, fotos, esticada }: Props) {
   const [escolhida, setEscolhida] = useState(0);
   const inicio = useRef(0);
   const foto = fotos[escolhida];
@@ -56,6 +58,7 @@ export function GaleriaDeFotos({ slug, nome, fotos }: Props) {
               height={1000}
               loading="eager"
               fetchPriority="high"
+              className={esticada ? "esticada" : undefined}
             />
           </div>
           {fotos.length > 1 && (

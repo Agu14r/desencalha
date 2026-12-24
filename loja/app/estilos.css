@@ -670,6 +670,12 @@ main {
 }
 
 /* Defeito de propósito. */
+.galeria-lupa .esticada {
+  aspect-ratio: 2;
+  object-fit: fill;
+}
+
+/* Defeito de propósito. */
 .carrinho.largo {
   min-width: 600px;
 }

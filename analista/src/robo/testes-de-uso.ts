@@ -282,6 +282,36 @@ export const testeDeFotos = (slug: string): Teste => ({
       return;
     }
     const vistas = [await atual()];
+    const inicio = vistas[0]!;
+    const [avancar, voltar] = mapa.setasDaGaleria(pagina);
+    if ((await avancar!.count()) && (await voltar!.count())) {
+      execucao.passo("Avançar uma foto e voltar");
+      await avancar!.click();
+      const segunda = await atual();
+      await voltar!.click();
+      const deVolta = await atual();
+      // Setas que não fazem nada são botões parados, contados em outro teste.
+      const andou = segunda !== inicio;
+      if (andou && (segunda !== certas[1] || deVolta !== inicio)) {
+        await execucao.registrar(
+          {
+            chave: "setas",
+            podeSerGeral: true,
+            tipo: "foto-trocada",
+            descricao: "As setas da galeria pulam fotos",
+            esperado: "Uma seta abre a próxima foto, e a outra volta",
+            aconteceu:
+              segunda !== certas[1]
+                ? "A próxima foto não é a segunda"
+                : "Voltar não leva à foto de antes",
+            pagina: caminho,
+            produto: slug,
+          },
+          mapa.fotoPrincipal(pagina),
+        );
+      }
+    }
+    await miniaturas.first().click();
     // A primeira é a principal, que tem uma conferência própria.
     for (let i = 1; i < quantas; i++) {
       execucao.passo(`Clicar na foto ${i + 1}`);

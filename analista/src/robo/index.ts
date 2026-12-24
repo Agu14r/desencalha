@@ -17,7 +17,7 @@ import {
 } from "./execucao.ts";
 import type { Cadastro } from "./cadastro.ts";
 import { Fila } from "./fila.ts";
-import { ehPrimeiraPaginaDeCategoria, slugDoProduto } from "./mapa.ts";
+import { ehPrimeiraPaginaDeCategoria, mapa, slugDoProduto } from "./mapa.ts";
 import {
   ARGUMENTOS_DO_NAVEGADOR,
   validarEndereco,
@@ -145,6 +145,13 @@ class Robo {
     );
     const [comum] = [...palavras].sort(([, a], [, b]) => b.length - a.length);
     if (comum) this.#testes.push(this.#enfileirar(testeDaBuscaGeral(comum[0])));
+    // Nenhum link leva à busca, então ela não entra na visita.
+    for (const caminho of mapa.buscasParaOlhar(comum?.[0] ?? "")) {
+      this.#testes.push(
+        this.#enfileirar(testeDePagina(caminho, "computador")),
+        this.#enfileirar(testeDePagina(caminho, "celular")),
+      );
+    }
     this.#testes.push(this.#enfileirar(testeDeEnderecoErrado()));
     this.#avisar({
       etapa: "testando",

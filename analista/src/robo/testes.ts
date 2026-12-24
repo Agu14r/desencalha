@@ -109,7 +109,7 @@ export async function inspecionar(
   if (!produto && (!titulo || !(await pagina.title()))) {
     await execucao.registrar({
       ...comum,
-      chave: `sem-titulo:${caminho.split("?")[0]}`,
+      chave: `sem-titulo:${/^\/[^/?]*/.exec(caminho)?.[0]}`,
       tipo: "elemento-sem-nome",
       descricao: "A página não tem título",
       esperado: "A página diz onde o cliente está",
@@ -498,7 +498,10 @@ async function conferirCarrinho(
     await conferirFotoDaCompra(execucao, slug, linha, comum.pagina);
   }
   const doCarrinho = mapa.nomes.tamanho.exec(await linha.innerText())?.[1];
-  return { precoCentavos, quantidade, tamanho: doCarrinho };
+  // Se o carrinho não mostra o tamanho, isso já foi contado. O pagamento é
+  // comparado com o que o cliente escolheu.
+  const tamanhoDaCompra = doCarrinho ?? (pedido.tamanho || undefined);
+  return { precoCentavos, quantidade, tamanho: tamanhoDaCompra };
 }
 
 /** A foto pequena do carrinho e do pagamento é a do produto. */
@@ -624,8 +627,8 @@ async function conferirPagamento(
         ...comum,
         chave: "tamanho-no-pagamento",
         tipo: "tamanho-trocado",
-        descricao: `O carrinho tem o tamanho ${compra.tamanho ?? "único"}, e o pagamento mostra ${tamanho ?? "nenhum"}`,
-        esperado: "O pagamento mostra o mesmo tamanho do carrinho",
+        descricao: `A compra é do tamanho ${compra.tamanho ?? "único"}, e o pagamento mostra ${tamanho ?? "nenhum"}`,
+        esperado: "O pagamento mostra o tamanho da compra",
         aconteceu: `O pagamento mostra ${tamanho ?? "nenhum"}`,
       },
       linha,
@@ -723,6 +726,16 @@ async function conferirConfirmacao(
     area,
   );
 }
+
+/** Diz se o servidor demorou demais para entregar a página aberta. */
+const servidorFoiLento = (pagina: Page) =>
+  pagina.evaluate((limite) => {
+    const [abertura] = performance.getEntriesByType("navigation");
+    return (
+      ((abertura as PerformanceNavigationTiming | undefined)?.responseEnd ??
+        0) > limite
+    );
+  }, REGRAS.robo.lentidaoEmMilissegundos);
 
 /** Um passo que funciona, mas demora demais. */
 async function conferirDemora(
@@ -960,11 +973,14 @@ export const testeDeProduto = (
     await botao.click();
     const foiParaOCarrinho = await apareceu(mapa.carrinhoComItem(pagina));
     if (foiParaOCarrinho) {
-      await conferirDemora(execucao, {
-        ...lugar,
-        nome: "Pôr no carrinho",
-        inicio: cliqueNoBotao,
-      });
+      // O clique refaz a página. Se ela já era lenta, a causa é a mesma.
+      if (!(await servidorFoiLento(pagina))) {
+        await conferirDemora(execucao, {
+          ...lugar,
+          nome: "Pôr no carrinho",
+          inicio: cliqueNoBotao,
+        });
+      }
       await conferirConfirmacao(execucao, slug, nomeDoBom);
     }
     if (foiParaOCarrinho) await execucao.abrir(mapa.caminhoDoCarrinho);

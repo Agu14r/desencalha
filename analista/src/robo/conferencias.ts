@@ -432,10 +432,12 @@ export async function conferirLinksDeCategoria(
     ]),
   );
   const links = await execucao.pagina.locator("a[href]").evaluateAll((todos) =>
-    todos.map((a) => ({
-      texto: (a as HTMLElement).innerText.trim(),
-      href: new URL((a as HTMLAnchorElement).href).pathname,
-    })),
+    todos
+      .filter((a) => a.checkVisibility({ visibilityProperty: true }))
+      .map((a) => ({
+        texto: (a as HTMLElement).innerText.trim(),
+        href: new URL((a as HTMLAnchorElement).href).pathname,
+      })),
   );
   const naoVistos = new Set(categorias.keys());
   for (const { texto, href } of links) {

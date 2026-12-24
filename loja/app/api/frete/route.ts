@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { obterCarrinho } from "@/lib/carrinho-atual";
-import { estaLigado, temDefeito } from "@/lib/defeitos";
+import { demorarSeLento, estaLigado, temDefeito } from "@/lib/defeitos";
 import { lerCep } from "@/lib/frete";
 
 /** Calcula o frete do carrinho atual. O CEP não é guardado. */
@@ -16,6 +16,7 @@ export async function GET(pedido: NextRequest) {
     return Response.json({ erro: "Região não encontrada." }, { status: 422 });
   }
   const { linhas, frete } = await obterCarrinho();
+  for (const { slug } of linhas) await demorarSeLento(slug, "frete-lento");
   if (linhas.length === 0) {
     return Response.json({ erro: "Seu carrinho está vazio." }, { status: 400 });
   }

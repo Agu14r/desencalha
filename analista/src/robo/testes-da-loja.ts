@@ -33,8 +33,9 @@ export const testeDeCategoria = (categoria: string): Teste => ({
       (p) => p.categoria === categoria,
     );
     const nomeCerto = doCadastro[0]?.nomeDaCategoria;
-    const titulo = await mapa.titulo(pagina).first().innerText();
-    if (nomeCerto && titulo.trim() !== nomeCerto) {
+    // Sem título nenhum, o erro é outro, e a visita à página o conta.
+    const [titulo] = await mapa.titulo(pagina).allInnerTexts();
+    if (nomeCerto && titulo && titulo.trim() !== nomeCerto) {
       await execucao.registrar({
         chave: `nome-da-categoria:${categoria}`,
         tipo: "ficha-errada",

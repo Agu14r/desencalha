@@ -16,6 +16,7 @@ type Problema =
   | "coberto"
   | "deformada"
   | "sem-nome"
+  | "sem-desenho"
   | "sem-destino";
 
 interface Achado {
@@ -54,11 +55,19 @@ function olharAparencia(
   };
   const etiqueta = (e: Element) =>
     (e.cloneNode(false) as Element).outerHTML
+      .replace(/ data-navigg-achado="[^"]*"/, "")
       .replace(/<\/[^>]+>$/, "")
       .slice(0, 120);
   const anotar = (e: Element, problema: Problema, medida = "") => {
-    e.setAttribute("data-navigg-achado", String(achados.length));
-    achados.push({ problema, nome: nomeDe(e) || etiqueta(e), medida });
+    const nome = nomeDe(e) || etiqueta(e);
+    // Um elemento pode ter mais de um problema, então ele guarda todos.
+    const numero = `n${achados.length}`;
+    const outros = e.getAttribute("data-navigg-achado");
+    e.setAttribute(
+      "data-navigg-achado",
+      outros ? `${outros} ${numero}` : numero,
+    );
+    achados.push({ problema, nome, medida });
   };
   const aparece = (e: Element) => {
     const { width, height } = e.getBoundingClientRect();
@@ -165,6 +174,19 @@ function olharAparencia(
 
   for (const e of todos("a, button")) {
     if (!nomeDe(e)) anotar(e, "sem-nome");
+    // Um nome só para leitores de tela não ajuda quem olha.
+    const desenhos = [...e.querySelectorAll("svg")];
+    const nadaDesenhado = desenhos.every((svg) => {
+      const { width, height } = svg.getBBox();
+      return width === 0 && height === 0;
+    });
+    if (
+      desenhos.length > 0 &&
+      nadaDesenhado &&
+      !(e as HTMLElement).innerText.trim() &&
+      !e.querySelector("img")
+    )
+      anotar(e, "sem-desenho");
     if (e.localName !== "a") continue;
     const href = e.getAttribute("href")?.trim() ?? "";
     if (href === "" || href === "#" || href.startsWith("javascript:"))
@@ -256,9 +278,22 @@ const RELATOS: Record<Problema, Relatado> = {
   },
   "sem-nome": {
     tipo: "elemento-sem-nome",
-    descricao: (nome) => `Falta o nome deste elemento: ${nome}`,
-    esperado: "Quem usa leitor de tela ouve para que serve cada elemento",
-    aconteceu: () => "O leitor de tela não tem o que dizer",
+    descricao: (nome) =>
+      nome.startsWith("<a")
+        ? "Um link não tem nenhum texto"
+        : nome.startsWith("<button")
+          ? "Um botão não tem nenhum texto"
+          : nome.startsWith("<img")
+            ? "Uma foto não tem descrição para leitores de tela"
+            : "Um campo não diz o que digitar",
+    esperado: "Cada elemento diz para que serve, também em leitores de tela",
+    aconteceu: (medida) => medida || "O elemento está sem nome",
+  },
+  "sem-desenho": {
+    tipo: "elemento-sem-nome",
+    descricao: (nome) => `O botão "${nome}" aparece vazio`,
+    esperado: "O botão mostra um texto ou um ícone",
+    aconteceu: () => "O ícone não tem nenhum desenho",
   },
   "sem-destino": {
     tipo: "botao-parado",
@@ -297,7 +332,8 @@ export async function conferirAparencia(
     await execucao.registrar(
       {
         ...lugar,
-        chave: `aparencia:${problema}:${nome}`,
+        // Sem o endereço, o mesmo link em dois produtos é um problema só.
+        chave: `aparencia:${problema}:${nome.replace(/ (href|src|id)="[^"]*"/g, "")}`,
         podeSerGeral: true,
         tipo,
         descricao: descricao(nome, medida),
@@ -306,6 +342,7 @@ export async function conferirAparencia(
         dados:
           iguais.length > 1
             ? [
+                ["Elemento", nome],
                 [
                   "Também acontece em",
                   iguais
@@ -314,9 +351,9 @@ export async function conferirAparencia(
                     .join("; "),
                 ],
               ]
-            : [],
+            : [["Elemento", nome]],
       },
-      pagina.locator(`[${MARCA}="${i}"]`).first(),
+      pagina.locator(`[${MARCA}~="n${i}"]`).first(),
     );
   }
 }

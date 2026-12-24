@@ -47,6 +47,14 @@ export const DEFEITOS_SUTIS = {
   "carrinho-largo": null,
   "frete-so-em-sp": null,
   "esvazia-ao-recarregar": null,
+  "frete-maior-no-pagamento": "tenis-branco-casual",
+  "frete-lento": "tenis-de-corrida",
+  "vitrine-vazia": null,
+  "icone-sem-numero": null,
+  "menu-trocado": null,
+  "foto-esticada": "vestido-preto-basico",
+  "busca-sem-aviso": null,
+  "carrinho-sem-tamanho": "vestido-floral",
 } as const;
 
 const TODOS = { ...DEFEITOS, ...DEFEITOS_SUTIS };
@@ -111,7 +119,10 @@ export const fotoPrincipal = (slug: string, endereco: string) =>
 export const enderecoDasTrocas = () =>
   estaLigado("link-quebrado") ? "/trocas-e-devolucoes" : "/trocas";
 
-export async function demorarSeLento(slug: string) {
-  if (!temDefeito("pagina-lenta", slug)) return;
+export async function demorarSeLento(
+  slug: string,
+  defeito: Defeito = "pagina-lenta",
+) {
+  if (!temDefeito(defeito, slug)) return;
   await new Promise((pronto) => setTimeout(pronto, DEMORA_EM_MILISSEGUNDOS));
 }

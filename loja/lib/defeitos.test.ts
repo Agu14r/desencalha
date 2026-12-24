@@ -63,3 +63,14 @@ test("os defeitos ficam em produtos que existem e não estão parados", () => {
     expect(slugsParados).not.toContain(produto);
   }
 });
+
+test("os defeitos da compra ficam em produtos que dá para comprar", () => {
+  const comEstoque = categorias
+    .flatMap((c) => c.produtos)
+    .filter((p) => Object.values(p.estoque).some((pecas) => pecas > 0))
+    .map((p) => p.slug);
+  for (const { produto, pagina } of [...defeitos, ...defeitosSutis]) {
+    if (!produto || !/^\/(carrinho|pagamento)/.test(pagina)) continue;
+    expect(comEstoque).toContain(produto);
+  }
+});

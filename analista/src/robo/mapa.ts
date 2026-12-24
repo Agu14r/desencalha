@@ -41,6 +41,11 @@ export const mapa = {
   preco: (p: Page) => p.locator("main article .produto-preco"),
   fotoPrincipal: (p: Page) => p.locator("main article .galeria-lupa img"),
   miniaturas: (p: Page) => p.locator("main article .galeria-miniaturas button"),
+  /** As setas da galeria: a que avança e a que volta. */
+  setasDaGaleria: (p: Page) => [
+    p.getByRole("button", { name: "Próxima foto" }),
+    p.getByRole("button", { name: "Foto anterior" }),
+  ],
   categoriaDoProduto: (p: Page) =>
     p.locator('main article a[href^="/categoria/"]'),
   medidas: (p: Page) => p.locator("main article table"),
@@ -88,6 +93,12 @@ export const mapa = {
   contagem: /(\d+) produtos?\b/,
   semResultado: /nenhum|não encontr|não ach/i,
   palavraQueNaoExiste: "xyzqwk",
+  /** Vazia, com resultados e sem nenhum. */
+  buscasParaOlhar: (palavra: string) => [
+    "/busca",
+    `/busca?q=${encodeURIComponent(palavra)}`,
+    "/busca?q=xyzqwk",
+  ],
   enderecosErrados: ["/produto/nao-existe-mesmo", "/categoria/nao-existe"],
   /** O que as conferências do produto já olham, com o nome dele no aviso. */
   temConferenciaPropria:

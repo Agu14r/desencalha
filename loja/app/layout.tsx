@@ -37,7 +37,10 @@ export default async function Layout({ children }: { children: ReactNode }) {
           <Link href="/" className="marca">
             <Marca />
           </Link>
-          <MenuDeCategorias categorias={categorias} />
+          <MenuDeCategorias
+            categorias={categorias}
+            trocado={estaLigado("menu-trocado")}
+          />
           <Form action="/busca" role="search" className="busca">
             <input
               type="search"
