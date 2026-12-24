@@ -32,6 +32,7 @@ const produto = (
           outrasPistas: [],
           comparacao: [],
           parecidos: 3,
+          comparadoCom: [],
         }
       : null,
   ...outros,

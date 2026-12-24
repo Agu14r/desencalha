@@ -342,6 +342,9 @@ function detalheDoParado(x: ProdutoDoPainel, acoes: AcaoDoPainel[], p: Painel) {
           </li>`,
       )}
     </ul>
+    <p class="encaminhar">
+      <a href="#relatorio-${x.slug}">Ver o relatório do produto</a>
+    </p>
     ${botoes(`${p.loja}/produto/${x.slug}`, true)}
     ${
       d.comparacao.length > 0 &&

@@ -9,6 +9,7 @@ import {
 import type { AcaoDoPainel, Painel, TotaisDoPeriodo } from "./dados.ts";
 import { Html, html } from "./html.ts";
 import { relatorio } from "./relatorio.ts";
+import { relatorioDeProdutos } from "./relatorio-de-produtos.ts";
 import { NOME, ROBO } from "./robo.ts";
 import { SITUACAO, vitrine } from "./vitrine.ts";
 
@@ -58,12 +59,15 @@ export function escreverPagina(p: Painel): string {
               <a href="#vitrine">Vitrine</a>
               <a href="#plano">Plano</a>
               <a href="#numeros">Números</a>
-              <a href="#relatorio">Relatório</a>
+              <a href="#relatorio">Relatórios</a>
               <a href="${p.loja}">Voltar para a loja</a>
             </nav>
           </div>
         </header>
-        <main>${vitrine(p)} ${plano(p)} ${numeros(p)} ${relatorio(p)}</main>
+        <main>
+          ${vitrine(p)} ${plano(p)} ${numeros(p)} ${relatorio(p)}
+          ${relatorioDeProdutos(p)}
+        </main>
         <footer class="largura">
           <p>
             O robô testou ${contar(p.paginasTestadas, "página", "páginas")} em

@@ -6,6 +6,7 @@ import {
   explicarDiagnostico,
   NOME_DA_CAUSA,
   NOME_DO_ERRO,
+  type Setor,
 } from "../plano/textos.ts";
 import { capaDoVideo } from "../robo/execucao.ts";
 import { REGRAS } from "../regras.ts";
@@ -61,6 +62,7 @@ export interface ProdutoDoPainel {
     outrasPistas: string[];
     comparacao: Comparacao[];
     parecidos: number;
+    comparadoCom: string[];
   } | null;
 }
 
@@ -87,6 +89,7 @@ export interface ErroDoPainel {
 
 export interface AcaoDoPainel {
   prioridade: number;
+  setor: Setor | null;
   fazer: string;
   porque: string;
   lugar: string;
@@ -200,6 +203,7 @@ export function montarPainel(
       const { erro, diagnostico } = acao.origem;
       return {
         prioridade: acao.prioridade,
+        setor: acao.setor,
         fazer: acao.oQueFazer,
         porque: acao.porQue,
         lugar: erro ? nomeDoLugar(erro.produto) : diagnostico.produto.nome,
@@ -296,6 +300,7 @@ function montarProduto(
             .map((pista) => NOME_DA_CAUSA[pista]),
           comparacao: d.parecidos.quantidade > 0 ? comparar(d) : [],
           parecidos: d.parecidos.quantidade,
+          comparadoCom: d.parecidos.nomes,
         }
       : null,
   };
@@ -347,6 +352,13 @@ function comparar({
       tem("preco-alto"),
     ),
     linha("Fotos", p.fotos, parecidos.fotos, inteiro, tem("poucas-fotos")),
+    linha(
+      "Letras na descrição",
+      p.letrasNaDescricao,
+      parecidos.letrasNaDescricao,
+      inteiro,
+      tem("descricao-curta"),
+    ),
     linha(
       "Frete",
       p.freteCentavos,

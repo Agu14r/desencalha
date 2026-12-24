@@ -72,6 +72,7 @@ export function acharParecidos(
     mediana(parecidos.map(ler));
   return {
     quantidade: parecidos.length,
+    nomes: parecidos.map((p) => p.nome),
     visitas: meio((p) => p.visitas),
     taxaDeCarrinho: meio(taxaDeCarrinho),
     precoCentavos: meio((p) => p.precoCentavos),

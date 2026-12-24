@@ -111,6 +111,12 @@ Uma área do painel com o que a equipe técnica precisa para consertar cada erro
 
 **Pronto quando:** quem recebe um erro consegue repeti-lo sem abrir o painel.
 
+### R15. Encaminhar o que mudar em cada produto
+
+Um relatório para quem cuida dos produtos, com a causa mais provável, o que fazer, os números da comparação e com quais produtos ela foi feita. Cada ação diz se é do comercial (preço, frete, estoque) ou do conteúdo (fotos, descrição, medidas), e dá para ver só um dos dois. Dá para copiar, salvar em PDF e baixar uma planilha.
+
+**Pronto quando:** cada setor recebe só o que é dele e consegue conferir de onde veio a conclusão.
+
 ## Regras gerais
 
 - Só usa dados inventados.

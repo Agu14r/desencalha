@@ -1039,6 +1039,86 @@ progress::-moz-progress-bar {
   overflow-wrap: anywhere;
 }
 
+.opcoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+  margin-bottom: 1.25rem;
+  border-bottom: 1px solid var(--linha);
+  font-weight: 600;
+}
+
+.opcoes a {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  margin-bottom: -1px;
+  border-bottom: 3px solid transparent;
+  color: var(--suave);
+  text-decoration: none;
+}
+
+.opcoes a:hover {
+  color: var(--tinta);
+}
+
+.opcoes a[aria-current] {
+  border-color: var(--tinta);
+  color: var(--tinta);
+}
+
+.selo.comercial {
+  background: var(--ceu);
+}
+
+.selo.conteudo {
+  background: var(--areia);
+}
+
+.resumo .selo + .selo {
+  margin-left: 0.375rem;
+}
+
+.de-produto {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 18rem);
+}
+
+.chamado .retrato {
+  align-self: start;
+  aspect-ratio: 1;
+}
+
+.chamado .retrato img {
+  height: 100%;
+  max-height: none;
+  border: 0;
+  object-fit: cover;
+}
+
+.acoes {
+  margin: 0.75rem 0 1.25rem;
+}
+
+.acoes li + li {
+  margin-top: 1rem;
+}
+
+.acoes .selo {
+  margin: 0 0.375rem 0 0;
+}
+
+.tecnico table {
+  margin: 0.5rem 0 1rem;
+}
+
+.tecnico tr:last-child :is(th, td) {
+  border-bottom: 0;
+}
+
+.tecnico .destaque :is(th, td) {
+  font-weight: 700;
+}
+
 .so-leitor {
   position: absolute;
   width: 1px;
@@ -1080,6 +1160,10 @@ footer p {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .chamado .retrato {
+    max-width: 18rem;
+  }
+
   .com-abas .detalhes {
     position: static;
     order: -1;
@@ -1093,6 +1177,25 @@ footer p {
 }
 
 @media (max-width: 640px) {
+  .resumo,
+  .tecnico table {
+    font-size: 0.875rem;
+  }
+
+  .resumo :is(th, td),
+  .tecnico :is(th, td) {
+    padding-right: 0.5rem;
+  }
+
+  .resumo .selo {
+    padding-inline: 0.5rem;
+    font-size: 0.8125rem;
+  }
+
+  .tecnico {
+    padding: 1.25rem 1rem;
+  }
+
   .conversa .largura {
     display: block;
   }
@@ -1152,21 +1255,21 @@ footer p {
   }
 
   /* Com o relatório aberto, só ele vai para o papel. */
-  .com-abas:has(#relatorio.aberta)
-    :is(.area:not(#relatorio), .topo nav, footer, .botoes) {
+  .com-abas:has(.encaminhavel.aberta)
+    :is(.area:not(.aberta), .topo nav, .opcoes, .filtros, footer, .botoes) {
     display: none;
   }
 
-  .com-abas:has(#relatorio.aberta) {
+  .com-abas:has(.encaminhavel.aberta) {
     font-size: 0.875rem;
     print-color-adjust: exact;
   }
 
-  .com-abas:has(#relatorio.aberta) .largura {
+  .com-abas:has(.encaminhavel.aberta) .largura {
     padding-inline: 0;
   }
 
-  .com-abas:has(#relatorio.aberta) .topo .largura {
+  .com-abas:has(.encaminhavel.aberta) .topo .largura {
     padding-inline: 1rem;
   }
 
@@ -1187,6 +1290,18 @@ footer p {
     width: auto;
     max-width: 100%;
     max-height: 70mm;
+  }
+
+  .de-produto {
+    grid-template-columns: minmax(0, 1fr) 45mm;
+  }
+
+  .de-produto .retrato {
+    order: 0;
+  }
+
+  .de-produto .retrato img {
+    width: 100%;
   }
 
   .chamado :is(header, figure, .tecnico),

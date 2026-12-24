@@ -27,7 +27,7 @@ Tudo começa no pop-up, que só quem vende vê. Os detalhes ficam no painel:
 
 O painel é uma vitrine: cada produto fica na prateleira do que ele tem de mais urgente, e o detalhe abre ao lado, com o que acontece e o que fazer.
 
-Para quem conserta, há um relatório técnico: os passos para repetir cada erro, o que era esperado, o que aconteceu e a prova. Dá para copiar ou salvar em PDF.
+Para encaminhar, há um relatório para cada setor. O de desenvolvimento traz os passos para repetir cada erro e a prova. O de produtos traz o que mudar em preço, frete, fotos e descrição, com os números da comparação. Dá para copiar, salvar em PDF e baixar em planilha.
 
 ## Como sei que ele acerta
 

@@ -2,7 +2,13 @@ import { somarDias } from "../datas.ts";
 import { REGRAS } from "../regras.ts";
 import type { ErroEncontrado, Gravidade } from "../robo/tipos.ts";
 import type { Diagnostico } from "../vendas/diagnostico.ts";
-import { CONSERTO, passoDaPista, passoSemPista } from "./textos.ts";
+import {
+  CONSERTO,
+  passoDaPista,
+  passoSemPista,
+  SETOR_DA_PISTA,
+  type Setor,
+} from "./textos.ts";
 
 export interface Acao {
   /** 1 é o mais importante. */
@@ -10,6 +16,8 @@ export interface Acao {
   origem:
     | { erro: ErroEncontrado; diagnostico?: undefined }
     | { diagnostico: Diagnostico; erro?: undefined };
+  /** Vazio nos erros que só o desenvolvimento resolve. */
+  setor: Setor | null;
   oQueFazer: string;
   porQue: string;
   /** Vazio quando basta rodar a análise de novo depois do conserto. */
@@ -29,19 +37,25 @@ export function montarPlano(
     ordenarPorAlcance(erros.filter((e) => e.gravidade === gravidade)).map(
       (erro) => ({
         origem: { erro },
+        // Além de consertar o endereço, alguém pode ter que refazer a foto.
+        setor: erro.tipo === "foto-quebrada" ? ("conteudo" as const) : null,
         oQueFazer: CONSERTO[erro.tipo].fazer,
         porQue: `${erro.descricao}. ${CONSERTO[erro.tipo].porque}`,
         conferirEm: null,
       }),
     );
   const deParados = diagnosticos.flatMap((diagnostico) => {
-    const passos = diagnostico.pistas.map((p) => passoDaPista(p, diagnostico));
+    const passos = diagnostico.pistas.map((p) => ({
+      ...passoDaPista(p, diagnostico),
+      setor: SETOR_DA_PISTA[p],
+    }));
     // Com um erro grave, qualquer outra mudança só faz sentido depois dele.
     if (diagnostico.erroGrave || passos.length === 0) {
-      passos.unshift(passoSemPista(diagnostico));
+      passos.unshift({ ...passoSemPista(diagnostico), setor: "comercial" });
     }
-    return passos.map(({ fazer, porque }) => ({
+    return passos.map(({ fazer, porque, setor }) => ({
       origem: { diagnostico },
+      setor,
       oQueFazer: fazer,
       porQue: porque,
       conferirEm: somarDias(hoje, REGRAS.vendas.diasParaConferir),

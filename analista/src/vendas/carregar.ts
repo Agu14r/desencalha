@@ -35,7 +35,7 @@ export async function carregarDados(banco: PrismaClient): Promise<DadosDaLoja> {
     [
       banco.produto.findMany({
         include: {
-          categoria: { select: { slug: true } },
+          categoria: { select: { nome: true } },
           variacoes: { select: { estoque: true } },
           fotos: { select: { endereco: true }, orderBy: { ordem: "asc" } },
         },
@@ -103,7 +103,7 @@ export async function carregarDados(banco: PrismaClient): Promise<DadosDaLoja> {
       id: p.id,
       slug: p.slug,
       nome: p.nome,
-      categoria: p.categoria.slug,
+      categoria: p.categoria.nome,
       precoCentavos: p.precoCentavos,
       custoCentavos: p.custoCentavos,
       freteCentavos: p.freteCentavos,

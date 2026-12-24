@@ -33,7 +33,7 @@ O vermelho perde a força se aparecer em tudo. Por isso, ele nunca é enfeite.
 
 Os produtos ficam em prateleiras, e a ordem delas é a ordem da urgência: o que impede a compra, o que está parado, o que dá para arrumar depois e o que vai bem. A etiqueta fica embaixo da foto, nunca por cima do produto. O detalhe abre ao lado, para ninguém perder o lugar na prateleira.
 
-O relatório é a única área escrita para outra pessoa, a que conserta. Nele entram os termos técnicos que ficam fora do resto do painel. O que veio do navegador, como código e endereços, aparece em letra de máquina.
+Os relatórios são escritos para outra pessoa, a que vai resolver. No de desenvolvimento entram os termos técnicos que ficam fora do resto do painel. O que veio do navegador, como código e endereços, aparece em letra de máquina.
 
 ![O relatório de um erro, com os passos, a foto e os dados técnicos](imagens/relatorio.png)
 
