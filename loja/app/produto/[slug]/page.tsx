@@ -35,7 +35,12 @@ export default async function PaginaDoProduto(props: Props) {
   return (
     <>
       <article className="produto">
-        <GaleriaDeFotos slug={slug} nome={produto.nome} fotos={produto.fotos} />
+        <GaleriaDeFotos
+          slug={slug}
+          nome={produto.nome}
+          fotos={produto.fotos}
+          esticada={temDefeito("foto-esticada", slug)}
+        />
         <div className="produto-dados">
           <Link
             href={`/categoria/${produto.categoria.slug}`}

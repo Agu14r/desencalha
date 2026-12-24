@@ -19,12 +19,47 @@ export const testeDeCategoria = (categoria: string): Teste => ({
     const { pagina, cadastro } = execucao;
     const caminho = mapa.caminhoDaCategoria(categoria);
     const naLoja = new Set<string>();
+    const repetidos = new Set<string>();
     const anotar = async () => {
-      for (const { slug } of await lerCartoes(execucao)) naLoja.add(slug);
+      for (const { slug } of await lerCartoes(execucao)) {
+        if (naLoja.has(slug)) repetidos.add(slug);
+        naLoja.add(slug);
+      }
     };
     // Uma página que não abre é outro erro. Sem ela, não dá para comparar.
     if (!(await execucao.abrir(caminho))?.ok()) return;
     await anotar();
+    const doCadastro = [...cadastro.values()].filter(
+      (p) => p.categoria === categoria,
+    );
+    const nomeCerto = doCadastro[0]?.nomeDaCategoria;
+    // Sem título nenhum, o erro é outro, e a visita à página o conta.
+    const [titulo] = await mapa.titulo(pagina).allInnerTexts();
+    if (nomeCerto && titulo && titulo.trim() !== nomeCerto) {
+      await execucao.registrar({
+        chave: `nome-da-categoria:${categoria}`,
+        tipo: "ficha-errada",
+        descricao: `A categoria ${nomeCerto} aparece como "${titulo}"`,
+        esperado: `O título é "${nomeCerto}"`,
+        aconteceu: `O título é "${titulo}"`,
+        pagina: caminho,
+        produto: null,
+      });
+    }
+    const contagem = mapa.contagem.exec(
+      await pagina.locator("main").innerText(),
+    )?.[1];
+    if (contagem && Number(contagem) !== doCadastro.length) {
+      await execucao.registrar({
+        chave: "contagem:categoria",
+        tipo: "contagem-errada",
+        descricao: `A categoria diz ter ${contagem} produtos, e tem ${doCadastro.length}`,
+        esperado: `Está escrito ${doCadastro.length}`,
+        aconteceu: `Está escrito ${contagem}`,
+        pagina: caminho,
+        produto: null,
+      });
+    }
     const outras = await mapa
       .paginas(pagina)
       .evaluateAll((links) => links.map((a) => a.getAttribute("href") ?? ""));
@@ -32,6 +67,18 @@ export const testeDeCategoria = (categoria: string): Teste => ({
       if (!href || href === caminho) continue;
       if (!(await execucao.abrir(href))?.ok()) return;
       await anotar();
+    }
+    const [repetido] = repetidos;
+    if (repetido) {
+      await execucao.registrar({
+        chave: `repetidos:${categoria}`,
+        tipo: "produto-repetido",
+        descricao: "As páginas da categoria repetem produtos",
+        esperado: "Cada produto aparece uma vez",
+        aconteceu: `${contar(repetidos.size, "produto se repete", "produtos se repetem")}`,
+        pagina: caminho,
+        produto: null,
+      });
     }
     for (const { slug, situacao } of compararCategoria(
       cadastro,

@@ -44,6 +44,17 @@ export const NOME_DO_ERRO: Record<TipoDeErro, string> = {
   "quantidade-nao-muda": "Quantidade que não muda",
   "pagina-lenta": "Página lenta",
   "pagina-cortada": "Página cortada no celular",
+  "secao-vazia": "Área vazia",
+  "clique-coberto": "Clique que não chega",
+  "passo-lento": "Passo demorado",
+  "aviso-ausente": "Falta um aviso",
+  "busca-errada": "Busca com resultado errado",
+  "contagem-errada": "Contagem errada",
+  "produto-repetido": "Produto repetido na lista",
+  "link-errado": "Link que leva ao lugar errado",
+  "foto-deformada": "Foto deformada",
+  "elemento-sem-nome": "Falta o nome para leitores de tela",
+  "arquivo-com-erro": "Arquivo que não carrega",
   "erro-de-codigo": "Erro de código",
 };
 
@@ -202,6 +213,50 @@ export const CONSERTO: Record<TipoDeErro, { fazer: string; porque: string }> = {
   "pagina-cortada": {
     fazer: "Ajuste a página para caber na tela do celular",
     porque: "No celular, parte do conteúdo fica fora da tela.",
+  },
+  "secao-vazia": {
+    fazer: "Preencha a área ou tire-a da página",
+    porque: "O cliente vê um título sem nada embaixo.",
+  },
+  "clique-coberto": {
+    fazer: "Tire o que está na frente",
+    porque: "O cliente clica, e outro elemento recebe o clique.",
+  },
+  "passo-lento": {
+    fazer: "Deixe este passo mais rápido",
+    porque: "Quem espera demais acha que a loja quebrou.",
+  },
+  "aviso-ausente": {
+    fazer: "Avise o cliente quando algo não dá certo",
+    porque: "Sem aviso, o cliente não sabe o que corrigir.",
+  },
+  "busca-errada": {
+    fazer: "Corrija os resultados da busca",
+    porque: "O cliente não acha o que procurou.",
+  },
+  "contagem-errada": {
+    fazer: "Mostre o número certo de produtos",
+    porque: "O número não bate com o que aparece na lista.",
+  },
+  "produto-repetido": {
+    fazer: "Mostre cada produto uma vez só",
+    porque: "O produto repetido ocupa o lugar de outro.",
+  },
+  "link-errado": {
+    fazer: "Corrija o destino do link",
+    porque: "O cliente clica em uma coisa e abre outra.",
+  },
+  "foto-deformada": {
+    fazer: "Mostre a foto na proporção certa",
+    porque: "Esticada, a foto não mostra como o produto é.",
+  },
+  "elemento-sem-nome": {
+    fazer: "Dê um nome ao elemento",
+    porque: "Quem não enxerga não sabe para que ele serve.",
+  },
+  "arquivo-com-erro": {
+    fazer: "Corrija o endereço do arquivo",
+    porque: "Sem ele, parte da página pode não funcionar.",
   },
   "erro-de-codigo": {
     fazer: "Peça para quem cuida do site ver este erro",

@@ -68,6 +68,8 @@ export class Execucao {
   readonly #passos: string[] = [];
   /** As respostas da loja com erro, como "GET /api/frete: 500". */
   readonly respostasComErro: string[] = [];
+  /** Os códigos, estilos e letras que a loja não entregou. */
+  readonly arquivosComErro = new Set<string>();
   /** O que a loja deveria mostrar. */
   readonly cadastro: Cadastro;
   /** Pela mensagem, para o mesmo erro contar uma vez só. */
@@ -99,6 +101,9 @@ export class Execucao {
       if (resposta.status() < 400) return;
       if (new URL(resposta.url()).origin !== loja.origin) return;
       this.respostasComErro.push(this.descreverResposta(resposta));
+      const tipo = resposta.request().resourceType();
+      if (["script", "stylesheet", "font"].includes(tipo))
+        this.arquivosComErro.add(new URL(resposta.url()).pathname);
     });
   }
 

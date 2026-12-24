@@ -58,6 +58,9 @@ test("compara as medidas pelos números", () => {
   expect(compararMedidas(medidas, tabela)).toBeNull();
   expect(compararMedidas(null, null)).toBeNull();
   expect(compararMedidas(medidas, "P\t96 cm")).toMatch(/não é a do cadastro/);
+  expect(compararMedidas(medidas, "Tamanho\n24,5 cm\n38 25 cm")).toMatch(
+    /não mostra o tamanho 37/,
+  );
   expect(compararMedidas(medidas, null)).toMatch(/não aparece/);
   expect(compararMedidas(null, tabela)).toMatch(/não está no cadastro/);
 });
@@ -67,6 +70,10 @@ test("diz quem falta e quem sobra na categoria", () => {
     nome: "",
     descricao: "",
     medidas: null,
+    nomeDaCategoria: "",
+    freteCentavos: 0,
+    prazoDias: 1,
+    fotos: [],
     precoCentavos: 1,
     categoria,
     foto: null,

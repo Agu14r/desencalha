@@ -3,6 +3,7 @@ import { Categorias } from "@/componentes/categorias";
 import { GradeDeProdutos } from "@/componentes/grade-de-produtos";
 import { lerBusca } from "@/lib/busca";
 import { buscarProdutos } from "@/lib/consultas";
+import { estaLigado } from "@/lib/defeitos";
 
 export const metadata: Metadata = { title: "Busca" };
 
@@ -28,7 +29,8 @@ export default async function PaginaDeBusca({
       <h1>Resultados para “{busca}”</h1>
       <p className="contagem">
         {produtos.length === 0
-          ? "Nenhum produto encontrado. Tente uma palavra mais curta ou veja as categorias."
+          ? !estaLigado("busca-sem-aviso") &&
+            "Nenhum produto encontrado. Tente uma palavra mais curta ou veja as categorias."
           : produtos.length === 1
             ? "1 produto"
             : `${produtos.length} produtos`}

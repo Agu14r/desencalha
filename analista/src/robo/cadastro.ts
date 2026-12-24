@@ -9,8 +9,13 @@ export interface ProdutoDoCadastro {
   precoCentavos: number;
   /** O slug da categoria. */
   categoria: string;
+  nomeDaCategoria: string;
+  freteCentavos: number;
+  prazoDias: number;
   /** O endereço da foto principal. */
   foto: string | null;
+  /** Todas, na ordem, com a principal primeiro. */
+  fotos: readonly string[];
   /** Quantas peças há de cada tamanho. */
   estoque: ReadonlyMap<string, number>;
 }
@@ -40,6 +45,9 @@ export function compararEstoque(
   }
   if (total === 0) return "O produto está à venda sem estoque";
   if (tamanhos.size === 0) return null;
+  const aMais = [...tamanhos.keys()].find((t) => !estoque.has(t));
+  if (aMais)
+    return `A página vende o tamanho ${aMais}, que não existe no cadastro`;
   for (const [tamanho, quantas] of estoque) {
     const disponivel = tamanhos.get(tamanho);
     if (disponivel === undefined && quantas > 0)
@@ -70,9 +78,15 @@ export function compararMedidas(
   }
   if (naLoja === null) return "A tabela de medidas não aparece na página";
   const ler = (texto: string) => (texto.match(NUMERO_DE_MEDIDA) ?? []).join();
-  return ler(cadastro) === ler(naLoja)
-    ? null
-    : "A tabela de medidas não é a do cadastro";
+  if (ler(cadastro) !== ler(naLoja))
+    return "A tabela de medidas não é a do cadastro";
+  // "P: busto 88 cm | M: ..." começa cada parte com o tamanho.
+  const palavras = new Set(naLoja.split(/\s+/));
+  const falta = cadastro
+    .split("|")
+    .map((parte) => parte.split(":")[0]!.trim())
+    .find((tamanho) => !palavras.has(tamanho));
+  return falta ? `A tabela de medidas não mostra o tamanho ${falta}` : null;
 }
 
 /** Quem falta e quem sobra em uma categoria. */
@@ -89,7 +103,8 @@ export function compararCategoria(
 }
 
 /** O que um programa escreve quando faltou um dado. */
-const ESTRANHO = /\bNaN\b|\bundefined\b|\bnull\b|\[object Object\]/;
+const ESTRANHO =
+  /\bNaN\b|\bundefined\b|\bnull\b|\[object Object\]|\bInfinity\b|Invalid Date|\{\{|\$\{|&[a-z]+;|\uFFFD|Ã[£§¡©³ª]|lorem ipsum/i;
 
 /** A primeira linha com um texto que não era para o cliente ver. */
 export const acharTextoEstranho = (texto: string): string | null =>

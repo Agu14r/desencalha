@@ -3,6 +3,7 @@ import { Categorias } from "@/componentes/categorias";
 import { GradeDeProdutos } from "@/componentes/grade-de-produtos";
 import { IconeCamiseta, IconeCerto, IconeEntrega } from "@/componentes/icones";
 import { listarMaisVendidos, listarNovidades } from "@/lib/consultas";
+import { estaLigado } from "@/lib/defeitos";
 
 export default async function PaginaInicial() {
   const novidades = await listarNovidades();
@@ -17,7 +18,9 @@ export default async function PaginaInicial() {
       </section>
       <section className="secao">
         <h2>Mais vendidos</h2>
-        <GradeDeProdutos produtos={maisVendidos} />
+        <GradeDeProdutos
+          produtos={estaLigado("vitrine-vazia") ? [] : maisVendidos}
+        />
       </section>
       <ul className="garantias">
         <li>

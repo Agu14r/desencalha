@@ -16,6 +16,11 @@ export const REGRAS = {
     esperaEmMilissegundos: 10_000,
     /** Abaixo disto, a cor do texto some no fundo. O recomendado é 4,5. */
     contrasteMinimo: 2,
+    /** Letras menores do que isto, em pixels, quase ninguém lê. */
+    letraMinima: 9,
+    /** Um erro igual em tantos produtos, e nesta parte da loja, vira um só. */
+    minimoDeEspalhados: 5,
+    parteDosEspalhados: 0.25,
     /** Metade do processador, sem ocupar o computador inteiro. */
     testesAoMesmoTempo: Math.min(
       Math.max(Math.floor(availableParallelism() / 2), 4),

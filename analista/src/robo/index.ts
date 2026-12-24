@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { chromium, type Browser } from "playwright";
 import { REGRAS } from "../regras.ts";
 import {
+  juntarEspalhados,
   juntarFalhas,
   julgar,
   type FalhaVista,
@@ -16,7 +17,7 @@ import {
 } from "./execucao.ts";
 import type { Cadastro } from "./cadastro.ts";
 import { Fila } from "./fila.ts";
-import { ehPrimeiraPaginaDeCategoria, slugDoProduto } from "./mapa.ts";
+import { ehPrimeiraPaginaDeCategoria, mapa, slugDoProduto } from "./mapa.ts";
 import {
   ARGUMENTOS_DO_NAVEGADOR,
   validarEndereco,
@@ -38,6 +39,13 @@ import {
   testeDeLimite,
   testeDoCarrinho,
 } from "./testes-da-loja.ts";
+import {
+  testeDaBuscaGeral,
+  testeDeEnderecoErrado,
+  testeDeEnganos,
+  testeDeFotos,
+  testeSemTamanho,
+} from "./testes-de-uso.ts";
 import {
   GRAVIDADES,
   type Andamento,
@@ -130,6 +138,21 @@ class Robo {
     this.#testes.push(
       ...[...categorias].map((c) => this.#enfileirar(testeDeCategoria(c))),
     );
+    // A palavra que mais se repete nos nomes, como "Vestido".
+    const palavras = Map.groupBy(
+      [...this.#cadastro.values()].map((p) => p.nome.split(" ")[0]!),
+      (palavra) => palavra,
+    );
+    const [comum] = [...palavras].sort(([, a], [, b]) => b.length - a.length);
+    if (comum) this.#testes.push(this.#enfileirar(testeDaBuscaGeral(comum[0])));
+    // Nenhum link leva à busca, então ela não entra na visita.
+    for (const caminho of mapa.buscasParaOlhar(comum?.[0] ?? "")) {
+      this.#testes.push(
+        this.#enfileirar(testeDePagina(caminho, "computador")),
+        this.#enfileirar(testeDePagina(caminho, "celular")),
+      );
+    }
+    this.#testes.push(this.#enfileirar(testeDeEnderecoErrado()));
     this.#avisar({
       etapa: "testando",
       total: this.#testes.length,
@@ -151,6 +174,7 @@ class Robo {
     await this.#apagarRepeticoes();
 
     const abertas = this.#paginas.filter((p) => p.status < 400);
+    const slugs = abertas.flatMap((p) => slugDoProduto(p.caminho) ?? []);
     const { computador, celular } = TAMANHOS_DE_TELA;
     return {
       ambiente: {
@@ -160,14 +184,10 @@ class Robo {
           celular: `${celular.width} x ${celular.height}`,
         },
       },
-      erros,
+      erros: juntarEspalhados(erros, slugs.length),
       inconclusos: [...this.#inconclusos],
       paginasTestadas: this.#paginas.length,
-      visibilidade: medirVisibilidade(
-        abertas,
-        abertas.flatMap((p) => slugDoProduto(p.caminho) ?? []),
-        erros,
-      ),
+      visibilidade: medirVisibilidade(abertas, slugs, erros),
     };
   }
 
@@ -191,6 +211,19 @@ class Robo {
     const [um, outro] = bons;
     if (!um) return;
     this.#testes.push(this.#enfileirar(testeDoCarrinho(um)));
+    // Com duas peças de um tamanho, dá para aumentar e diminuir.
+    for (const slug of bons) {
+      const estoque = [...this.#cadastro.get(slug)!.estoque];
+      const farto = estoque.find(([, pecas]) => pecas > 1);
+      if (!farto) continue;
+      this.#testes.push(this.#enfileirar(testeDeEnganos(slug, farto[0])));
+      break;
+    }
+    const comTamanhos = bons.find(
+      (slug) => this.#cadastro.get(slug)!.estoque.size > 1,
+    );
+    if (comTamanhos)
+      this.#testes.push(this.#enfileirar(testeSemTamanho(comTamanhos)));
     // Quanto menos peças, menos cliques até passar do limite.
     const [menor] = bons
       .flatMap((slug) =>
@@ -284,6 +317,7 @@ class Robo {
             ? [testeDeOrdem(caminho)]
             : []),
         ];
+    if (slug) testes.push(testeDeFotos(slug));
     if (slug || caminho === "/") testes.push(testeDeBotoes(caminho));
     this.#testes.push(...testes.map((teste) => this.#enfileirar(teste)));
 

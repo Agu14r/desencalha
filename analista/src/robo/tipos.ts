@@ -33,6 +33,17 @@ export const GRAVIDADES = {
   "parte-escondida": "medio",
   "pagina-lenta": "medio",
   "pagina-cortada": "medio",
+  "secao-vazia": "medio",
+  "clique-coberto": "medio",
+  "passo-lento": "medio",
+  "aviso-ausente": "medio",
+  "busca-errada": "medio",
+  "contagem-errada": "medio",
+  "produto-repetido": "medio",
+  "link-errado": "medio",
+  "foto-deformada": "medio",
+  "elemento-sem-nome": "leve",
+  "arquivo-com-erro": "leve",
   "erro-de-codigo": "leve",
 } as const satisfies Record<string, Gravidade>;
 

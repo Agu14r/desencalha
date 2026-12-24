@@ -46,7 +46,10 @@ export default async function PaginaDoCarrinho() {
               )}
               <div className="carrinho-item">
                 <Link href={`/produto/${linha.slug}`}>{linha.nome}</Link>
-                {linha.tamanho && <span>Tamanho {linha.tamanho}</span>}
+                {linha.tamanho &&
+                  !temDefeito("carrinho-sem-tamanho", linha.slug) && (
+                    <span>Tamanho {linha.tamanho}</span>
+                  )}
                 <span>{formatarPreco(linha.precoCentavos)} cada</span>
                 <form action={removerDoCarrinho}>
                   <input

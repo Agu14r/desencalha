@@ -238,9 +238,10 @@ Depois de ver o MVP funcionando, a forma de usar mudou: de um comando que gera u
 - [x] 19.3 Apertar cada botão e exigir que algo mude
 - [x] 19.4 Contar um travamento como erro, com o último passo
 - [x] 19.5 Fazer a quarta rodada, com os 14 erros que sobraram do sorteio: 10 de 14
-- [ ] 19.6 Conferir no pagamento o frete e o tamanho do carrinho, e acusar passos lentos
+- [x] 19.6 Conferir no pagamento o frete e o tamanho do carrinho, e acusar passos lentos
+- [x] 19.7 Fazer a quinta e a sexta rodadas, com trechos do código quebrados por sorteio: 7 de 24 e 12 de 30
 
-**Pronto quando:** os 28 defeitos sutis são encontrados, e nada é acusado na loja que funciona.
+**Pronto quando:** os 36 defeitos sutis são encontrados, e nada é acusado na loja que funciona.
 
 ## Ideias para depois
 

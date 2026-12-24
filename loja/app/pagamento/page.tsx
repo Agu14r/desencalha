@@ -6,13 +6,20 @@ import { BotaoDeFinalizar } from "@/componentes/botao-de-finalizar";
 import { PassosDaCompra } from "@/componentes/passos-da-compra";
 import { finalizarPedido } from "@/lib/acoes";
 import { obterCarrinho } from "@/lib/carrinho-atual";
-import { estaLigado } from "@/lib/defeitos";
+import { estaLigado, temDefeito } from "@/lib/defeitos";
 import { formatarPreco } from "@/lib/formatos";
 
 export const metadata: Metadata = { title: "Pagamento" };
 
 export default async function PaginaDePagamento() {
-  const { linhas, totalCentavos, frete } = await obterCarrinho();
+  const { linhas, totalCentavos, frete: certo } = await obterCarrinho();
+  const maior = linhas.some((l) =>
+    temDefeito("frete-maior-no-pagamento", l.slug),
+  );
+  const frete = {
+    ...certo,
+    valorCentavos: certo.valorCentavos + (maior ? 1000 : 0),
+  };
   if (linhas.length === 0) redirect("/carrinho");
 
   return (
