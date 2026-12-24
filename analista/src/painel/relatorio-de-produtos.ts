@@ -12,7 +12,7 @@ import type {
 import { Html, html } from "./html.ts";
 import { escolherRelatorio, linha, quandoFoi } from "./relatorio-comum.ts";
 
-const SETOR = { comercial: "Comercial", conteudo: "Conteúdo" } as const;
+export const SETOR = { comercial: "Comercial", conteudo: "Conteúdo" } as const;
 const SETORES = Object.keys(SETOR) as Setor[];
 const { vendas: regras } = REGRAS;
 

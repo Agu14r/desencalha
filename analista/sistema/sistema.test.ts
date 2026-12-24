@@ -4,6 +4,7 @@ import { existsSync } from "node:fs";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { conectar } from "@desencalha/banco";
 import { defeitos, parados } from "@desencalha/banco/gabarito";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
@@ -198,6 +199,19 @@ describe.concurrent("sistema completo", () => {
       expect(pagina).toContain(`id="relatorio-${slug}"`);
       const { diagnostico } = painel.produtos.find((p) => p.slug === slug)!;
       expect(diagnostico!.comparadoCom).toHaveLength(diagnostico!.parecidos);
+    }
+
+    // A gestão cabe em uma folha.
+    const navegador = await chromium.launch();
+    try {
+      const folha = await navegador.newPage();
+      await folha.goto(`${pathToFileURL(caminho)}#relatorio-de-gestao`);
+      const pdf = await folha.pdf({ preferCSSPageSize: true });
+      expect(pdf.toString("latin1").match(/\/Type\s*\/Page\b/g)).toHaveLength(
+        1,
+      );
+    } finally {
+      await navegador.close();
     }
 
     const guardada = await banco.analise.findUniqueOrThrow({
