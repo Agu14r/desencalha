@@ -9,6 +9,8 @@ export interface FalhaVista {
 
 export interface Suspeita extends FalhaVista {
   telas: Tela[];
+  /** Aconteceu com mais de um produto, então não é culpa de nenhum deles. */
+  geral: boolean;
 }
 
 /**
@@ -24,6 +26,9 @@ export function juntarFalhas(vistas: FalhaVista[]): Suspeita[] {
     (iguais) => ({
       ...iguais.reduce((a, b) => (nota(b) > nota(a) ? b : a)),
       telas: [...new Set(iguais.map((v) => v.teste.tela))],
+      geral:
+        iguais.every((v) => v.falha.podeSerGeral) &&
+        new Set(iguais.map((v) => v.falha.produto)).size > 1,
     }),
   );
 }

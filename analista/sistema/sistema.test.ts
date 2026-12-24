@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { conectar } from "@desencalha/banco";
-import { defeitos, parados } from "@desencalha/banco/gabarito";
+import { defeitos, defeitosSutis, parados } from "@desencalha/banco/gabarito";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { chromium } from "playwright";
 import { analisar } from "../src/analisar.ts";
@@ -170,7 +170,7 @@ describe.concurrent("sistema completo", () => {
     );
     expect(origens.size).toBe(defeitos.length + parados.length);
 
-    // Todo erro tem uma foto, e só os que impedem a compra têm vídeo.
+    // Todo erro tem uma foto, e só os que estragam a compra têm vídeo.
     const pagina = await readFile(caminho, "utf8");
     for (const { foto, video, gravidade } of painel.listaDeErros) {
       expect(video !== null, foto).toBe(gravidade === "grave");
@@ -234,6 +234,26 @@ describe.concurrent("sistema completo", () => {
     expect(resultado.robo.erros).toEqual([]);
     expect(diagnosticosDe(resultado)).toEqual(gabaritoDosParados);
   });
+});
+
+// Depois dos outros, para três robôs não disputarem o mesmo computador.
+test("com a loja funcionando, mas entregando a coisa errada, acha tudo", async () => {
+  const { robo } = await analisarLoja(3984, "sutis");
+  expect(robo.inconclusos).toEqual([]);
+  // Na busca e na ordem, qualquer endereço com o problema serve.
+  const resumir = (
+    lista: { gravidade: string; produto: string | null; pagina: string }[],
+  ) =>
+    lista
+      .map((e) =>
+        [
+          e.gravidade,
+          e.produto,
+          e.pagina.replace(/^(\/busca|\/categoria).*/, "$1"),
+        ].join(" "),
+      )
+      .sort();
+  expect(resumir(robo.erros)).toEqual(resumir(defeitosSutis));
 });
 
 test("nenhum pedido foi criado", async () => {

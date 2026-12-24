@@ -233,7 +233,7 @@ h3 { margin: 20px 0 2px; font-size: 1.05rem; font-weight: 800; }
   ) => `${n} ${n === 1 ? um : varios}`;
 
   const GRAVIDADE = {
-    grave: "Impede a compra",
+    grave: "Estraga a compra",
     medio: "Atrapalha a compra",
     leve: "Não atrapalha a compra",
   };
@@ -262,7 +262,7 @@ h3 { margin: 20px 0 2px; font-size: 1.05rem; font-weight: 800; }
     // Ele diz o nome uma vez por visita.
     const oi = tela.aberto && !tela.conhecido ? "Oi! Eu sou o Navigg. " : "";
     if (dados.graves > 0) {
-      return `${oi}${contar(dados.graves, "erro está impedindo", "erros estão impedindo")} compras.`;
+      return `${oi}${contar(dados.graves, "erro estraga", "erros estragam")} a compra.`;
     }
     if (dados.parados > 0) {
       return `${oi}${contar(dados.parados, "produto está parado", "produtos estão parados")}.`;

@@ -18,7 +18,7 @@ export interface Prioridade {
   quem: string;
 }
 
-/** Os erros que impedem a compra e, depois, onde há mais dinheiro parado. */
+/** Os erros que estragam a compra e, depois, onde há mais dinheiro parado. */
 export function escolherPrioridades(p: Painel): Prioridade[] {
   const vistas = new Set<string>();
   // Um produto com várias ações ocupa um lugar só, com a mais importante.
@@ -33,7 +33,7 @@ export function escolherPrioridades(p: Painel): Prioridade[] {
     ...primeiras("agora").map((a) => ({
       fazer: a.fazer,
       lugar: a.lugar,
-      impacto: "Impede a compra",
+      impacto: "Estraga a compra",
       quem: "Desenvolvimento",
     })),
     ...primeiras("semana").map((a) => {
@@ -80,7 +80,7 @@ const dizerQuedas = (quedas: ReturnType<typeof acharQuedas>) =>
 export function concluirGestao(p: Painel): string {
   const problemas = [
     p.graves > 0 &&
-      `${contar(p.graves, "erro impede", "erros impedem")} a compra`,
+      `${contar(p.graves, "erro estraga", "erros estragam")} a compra`,
     p.graves === 0 &&
       p.parados > 0 &&
       `${emReais(p.valorParadoCentavos)} estão parados no estoque`,
@@ -89,7 +89,7 @@ export function concluirGestao(p: Painel): string {
     p.periodo.anterior.vendas > 0
       ? concluirMes(p.periodo)
       : `A loja fez ${contar(p.periodo.atual.vendas, "venda", "vendas")} em 30 dias`;
-  return [mes, problemas[0] ?? "nada impede a compra"].join(", e ");
+  return [mes, problemas[0] ?? "nada estraga a compra"].join(", e ");
 }
 
 const COMO_ESTIMA =
@@ -132,7 +132,7 @@ function resumir(p: Painel): [valor: string, nome: string, detalhe: string][] {
     ],
     [
       String(p.graves),
-      p.graves === 1 ? "erro impede a compra" : "erros impedem a compra",
+      p.graves === 1 ? "erro estraga a compra" : "erros estragam a compra",
       `de ${contar(p.erros, "erro encontrado", "erros encontrados")}`,
     ],
   ];

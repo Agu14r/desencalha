@@ -1,5 +1,5 @@
 // Onde ficam as coisas na loja. Para testar outra loja, é aqui que se mexe.
-import type { Page, Request } from "playwright";
+import type { Locator, Page, Request } from "playwright";
 
 export const mapa = {
   caminhoDoPagamento: "/pagamento",
@@ -23,6 +23,27 @@ export const mapa = {
   calcularFrete: (p: Page) => p.getByRole("button", { name: "Calcular" }),
   irParaPagamento: (p: Page) =>
     p.getByRole("link", { name: "Ir para o pagamento" }),
+  // O que o robô lê para conferir a compra.
+  preco: (p: Page) => p.locator("main article .produto-preco"),
+  linhaDoCarrinho: (p: Page, slug: string) =>
+    p.locator("main li", { has: p.locator(`a[href="/produto/${slug}"]`) }),
+  quantidade: (linha: Locator) => linha.locator("output"),
+  aumentar: (linha: Locator) => linha.getByRole("button", { name: "Aumentar" }),
+  frete: (p: Page) => p.getByRole("region", { name: "Frete" }),
+  resumoDoPagamento: (p: Page) => p.locator("main dl"),
+  nomes: {
+    tamanho: /tamanho (\S+)/i,
+    frete: /Frete, em até \d+ dias? úte?is/,
+    totalDoCarrinho: /Total com frete/,
+    totalDoPagamento: /Total(?=\s*R\$)/,
+  },
+  // As listas de produtos.
+  ordenar: (p: Page) => p.getByLabel("Ordenar por"),
+  jaOrdenou: (url: URL) => url.searchParams.has("ordem"),
+  precosDaLista: (p: Page) => p.locator("main .cartao-preco"),
+  segundaPagina: (p: Page) =>
+    p.getByRole("link", { name: "Página 2", exact: true }),
+
   // O robô só confere se este botão existe. Ele nunca é clicado.
   finalizar: (p: Page) => p.getByRole("button", { name: "Finalizar pedido" }),
   busca: (p: Page) => p.getByRole("searchbox"),

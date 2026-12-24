@@ -6,9 +6,9 @@ import { html } from "./html.ts";
 import { escolherRelatorio, linha, quandoFoi } from "./relatorio-comum.ts";
 
 const GRAVIDADE = {
-  grave: "Impede a compra",
+  grave: "Estraga a compra",
   medio: "Atrapalha a compra",
-  leve: "Não impede a compra",
+  leve: "Não atrapalha a compra",
 } as const satisfies Record<ErroDoPainel["gravidade"], string>;
 
 const codigo = ({ id }: ErroDoPainel) => `NAV-${id}`;
@@ -69,7 +69,7 @@ export function relatorio(p: Painel) {
         ${
           erros.length === 0
             ? "O robô não achou nenhum erro nesta análise."
-            : `${p.graves === 0 ? "Nenhum impede" : contar(p.graves, "impede", "impedem")} a compra. Cada erro vem com o que é preciso para repetir e consertar.`
+            : `${p.graves === 0 ? "Nenhum estraga" : contar(p.graves, "estraga", "estragam")} a compra. Cada erro vem com o que é preciso para repetir e consertar.`
         }
       </p>
       ${

@@ -56,6 +56,7 @@ export default async function PaginaDoProduto(props: Props) {
             }}
             tamanhos={produto.tamanhos}
             escondido={temDefeito("botao-escondido-no-celular", slug)}
+            coberto={temDefeito("botao-coberto", slug)}
           />
           {temDefeito("erro-de-codigo", slug) && <ErroDeCodigo />}
           {produto.tabelaMedidas && (

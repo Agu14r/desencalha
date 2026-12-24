@@ -3,7 +3,19 @@
 import { setTimeout as esperar } from "node:timers/promises";
 import type { Page } from "playwright";
 import { REGRAS } from "../regras.ts";
-import { descreverElemento, explicarSumico } from "./elementos.ts";
+import { emReais } from "../formatos.ts";
+import {
+  acharForaDeOrdem,
+  conferirTotal,
+  lerReais,
+  lerValorDe,
+  semAcentos,
+} from "./compra.ts";
+import {
+  acharOQueCobre,
+  descreverElemento,
+  explicarSumico,
+} from "./elementos.ts";
 import { apareceu, type Execucao, type Teste } from "./execucao.ts";
 import { mapa, slugDoProduto } from "./mapa.ts";
 import type { Tela } from "./tipos.ts";
@@ -248,13 +260,30 @@ export const testeDeBusca = (slug: string, nome: string): Teste => ({
   semFotos: true,
   executar: async (execucao) => {
     const { pagina } = execucao;
+    const buscar = async (texto: string) => {
+      execucao.passo(`Buscar por "${texto}"`);
+      await mapa.busca(pagina).fill(texto);
+      await mapa.busca(pagina).press("Enter");
+      await pagina.waitForURL(`**${mapa.caminhoDaBusca}?*`);
+      await mapa.titulo(pagina).filter({ hasText: texto }).waitFor();
+      return mapa.linkDoProduto(pagina, slug).isVisible();
+    };
     await execucao.abrir(mapa.caminhoDaBusca);
-    execucao.passo(`Buscar por "${nome}"`);
-    await mapa.busca(pagina).fill(nome);
-    await mapa.busca(pagina).press("Enter");
-    await pagina.waitForURL(`**${mapa.caminhoDaBusca}?*`);
-    await mapa.titulo(pagina).filter({ hasText: nome }).waitFor();
-    if (await mapa.linkDoProduto(pagina, slug).isVisible()) return;
+    if (await buscar(nome)) {
+      const simples = semAcentos(nome);
+      if (simples === nome || (await buscar(simples))) return;
+      await execucao.registrar({
+        chave: "busca-sem-acento",
+        podeSerGeral: true,
+        tipo: "busca-sem-acento",
+        descricao: `A busca acha "${nome}", mas não acha "${simples}"`,
+        esperado: "A busca acha o produto com ou sem acento",
+        aconteceu: "Sem o acento, o produto não está nos resultados",
+        pagina: pagina.url().slice(execucao.loja.origin.length),
+        produto: slug,
+      });
+      return;
+    }
     await execucao.registrar({
       chave: `busca:${slug}`,
       tipo: "busca-incompleta",
@@ -270,6 +299,182 @@ export const testeDeBusca = (slug: string, nome: string): Teste => ({
     });
   },
 });
+
+/** Escolhe cada ordem por preço e confere os preços das duas primeiras páginas. */
+export const testeDeOrdem = (caminho: string): Teste => ({
+  nome: `ordem por preço em ${caminho}`,
+  fazendo: "Ordenando por preço",
+  produto: null,
+  tela: "computador",
+  semFotos: true,
+  executar: async (execucao) => {
+    const { pagina } = execucao;
+    const lerPrecos = async () =>
+      (await mapa.precosDaLista(pagina).allInnerTexts()).flatMap(
+        (texto) => lerReais(texto) ?? [],
+      );
+    for (const ordem of ["menor", "maior"] as const) {
+      await execucao.abrir(caminho);
+      const opcao = mapa
+        .ordenar(pagina)
+        .locator("option", { hasText: new RegExp(`${ordem} preço`, "i") });
+      if ((await opcao.count()) === 0) continue;
+      const nome = await opcao.innerText();
+      execucao.passo(`Ordenar por "${nome}"`);
+      await mapa.ordenar(pagina).selectOption({ label: nome });
+      // Se o endereço não mudar, os preços abaixo mostram que nada aconteceu.
+      await pagina
+        .waitForURL(mapa.jaOrdenou, {
+          timeout: REGRAS.robo.esperaEmMilissegundos,
+        })
+        .catch(() => {});
+      const endereco = pagina.url().slice(execucao.loja.origin.length);
+
+      const precos = await lerPrecos();
+      let trocados = acharForaDeOrdem(precos, ordem);
+      const seguinte = mapa.segundaPagina(pagina);
+      // Se a primeira página já está errada, é ela que a foto precisa mostrar.
+      if (!trocados && (await seguinte.count()) > 0) {
+        const href = (await seguinte.getAttribute("href"))!;
+        const resposta = await execucao.abrir(href, "Abrir a página 2");
+        // Uma página 2 que não abre é outro erro, e outro teste o conta.
+        if (resposta?.ok()) precos.push(...(await lerPrecos()));
+        trocados = acharForaDeOrdem(precos, ordem);
+      }
+      if (!trocados) continue;
+      const [antes, depois] = trocados;
+      await execucao.registrar({
+        chave: `ordem:${ordem}`,
+        tipo: "ordem-errada",
+        descricao: `Ordenar por "${nome}" não põe os preços em ordem`,
+        esperado:
+          ordem === "menor"
+            ? "Os preços vão do menor para o maior"
+            : "Os preços vão do maior para o menor",
+        aconteceu: `${emReais(antes)} vem antes de ${emReais(depois)}`,
+        dados: [["Preços na ordem da loja", precos.map(emReais).join(", ")]],
+        pagina: endereco,
+        produto: null,
+      });
+    }
+  },
+});
+
+/**
+ * Compara o que está no carrinho com o que o cliente escolheu na página e
+ * devolve o preço e a quantidade, para conferir o total depois.
+ */
+async function conferirCarrinho(
+  execucao: Execucao,
+  slug: string,
+  pedido: { precoCentavos: number | null; tamanho: string },
+) {
+  const { pagina } = execucao;
+  const linha = mapa.linhaDoCarrinho(pagina, slug).first();
+  const comum = { pagina: mapa.caminhoDoCarrinho, produto: slug };
+  const texto = await linha.innerText();
+  const precoCentavos = lerReais(texto);
+  const tamanho = mapa.nomes.tamanho.exec(texto)?.[1];
+
+  if (pedido.tamanho && tamanho && tamanho !== pedido.tamanho) {
+    await execucao.registrar(
+      {
+        ...comum,
+        chave: `tamanho-trocado:${slug}`,
+        tipo: "tamanho-trocado",
+        descricao: `O cliente escolhe o tamanho ${pedido.tamanho}, e o carrinho guarda o ${tamanho}`,
+        esperado: `O carrinho tem o tamanho ${pedido.tamanho}`,
+        aconteceu: `O carrinho tem o tamanho ${tamanho}`,
+      },
+      linha,
+    );
+  }
+  if (
+    pedido.precoCentavos !== null &&
+    precoCentavos !== null &&
+    precoCentavos !== pedido.precoCentavos
+  ) {
+    const [naPagina, noCarrinho] = [pedido.precoCentavos, precoCentavos].map(
+      emReais,
+    );
+    await execucao.registrar(
+      {
+        ...comum,
+        chave: `preco-no-carrinho:${slug}`,
+        tipo: "valor-errado",
+        descricao: `O produto custa ${naPagina} na página e ${noCarrinho} no carrinho`,
+        esperado: `O carrinho cobra ${naPagina}, o preço da página`,
+        aconteceu: `O carrinho cobra ${noCarrinho}`,
+      },
+      linha,
+    );
+  }
+
+  // Uma tela basta: o carrinho é o mesmo nas duas.
+  const aumentar = mapa.aumentar(linha);
+  if (
+    execucao.tela === "computador" &&
+    (await aumentar.count()) > 0 &&
+    (await aumentar.isEnabled())
+  ) {
+    execucao.passo("Aumentar a quantidade para 2");
+    await aumentar.click();
+    const duas = mapa.quantidade(linha).filter({ hasText: /^2$/ });
+    if (!(await apareceu(duas, REGRAS.robo.esperaEmMilissegundos / 2))) {
+      await execucao.registrar(
+        {
+          ...comum,
+          chave: "quantidade",
+          podeSerGeral: true,
+          tipo: "quantidade-nao-muda",
+          descricao: "O botão de aumentar a quantidade não funciona",
+          esperado: "A quantidade passa de 1 para 2",
+          aconteceu: `A quantidade ficou em ${await mapa.quantidade(linha).innerText()}`,
+          dados: [["Botão", await descreverElemento(aumentar)]],
+        },
+        linha,
+      );
+    }
+  }
+  const quantidade = Number(await mapa.quantidade(linha).innerText());
+  return { precoCentavos, quantidade };
+}
+
+/** Refaz a conta do total. Os números vêm da própria tela. */
+async function conferirConta(
+  execucao: Execucao,
+  slug: string,
+  compra: { precoCentavos: number | null; quantidade: number },
+  onde: "carrinho" | "pagamento",
+) {
+  const { pagina } = execucao;
+  const noCarrinho = onde === "carrinho";
+  const area = noCarrinho ? mapa.frete(pagina) : mapa.resumoDoPagamento(pagina);
+  const texto = await area.innerText();
+  const errado = conferirTotal({
+    ...compra,
+    freteCentavos: lerValorDe(texto, mapa.nomes.frete),
+    totalCentavos: lerValorDe(
+      texto,
+      noCarrinho ? mapa.nomes.totalDoCarrinho : mapa.nomes.totalDoPagamento,
+    ),
+  });
+  if (!errado) return;
+  await execucao.registrar(
+    {
+      ...errado,
+      chave: `total:${onde}`,
+      podeSerGeral: true,
+      tipo: "valor-errado",
+      descricao: noCarrinho
+        ? "O total do carrinho não bate com os produtos mais o frete"
+        : "O total do pagamento não bate com o carrinho",
+      pagina: noCarrinho ? mapa.caminhoDoCarrinho : mapa.caminhoDoPagamento,
+      produto: slug,
+    },
+    area,
+  );
+}
 
 /**
  * Olha a página do produto, faz o caminho da compra e para na tela de pagamento.
@@ -308,6 +513,35 @@ export const testeDeProduto = (
       return;
     }
 
+    /** Se algo cobre o botão, o clique do cliente não chega nele. */
+    const estaCoberto = async () => {
+      const cobre = await acharOQueCobre(botao);
+      if (cobre === null) return false;
+      await execucao.registrar(
+        {
+          chave: `coberto:${slug}`,
+          tipo: "botao-coberto",
+          descricao: "Algo cobre o botão de comprar, e o clique não chega nele",
+          esperado:
+            'Clicar em "Adicionar ao carrinho" põe o produto no carrinho',
+          aconteceu: "Outro elemento está na frente e recebe o clique",
+          dados: [
+            ["O que cobre", cobre],
+            ["Botão", await descreverElemento(botao)],
+          ],
+          pagina: caminho,
+          produto: slug,
+        },
+        botao,
+      );
+      return true;
+    };
+    // Algo na página inteira também cobriria os tamanhos, que vêm antes.
+    if ((await botao.isVisible()) && (await estaCoberto())) return;
+
+    const preco = mapa.preco(pagina);
+    const precoCentavos =
+      (await preco.count()) > 0 ? lerReais(await preco.innerText()) : null;
     const tamanhos = await mapa.tamanhos(pagina).all();
     let bom: (typeof tamanhos)[number] | undefined;
     let nomeDoBom = "";
@@ -317,8 +551,11 @@ export const testeDeProduto = (
       const nome = (await rotulo.innerText()).trim();
       await tamanho.click();
       if (await tamanho.isChecked()) {
-        bom = tamanho;
-        nomeDoBom = nome;
+        // Cada tela compra um tamanho: o primeiro no celular, o último no computador.
+        if (!bom || tela === "computador") {
+          bom = tamanho;
+          nomeDoBom = nome;
+        }
         continue;
       }
       execucao.passo(`Clicar no tamanho ${nome}`);
@@ -366,6 +603,7 @@ export const testeDeProduto = (
       );
       return;
     }
+    if (await estaCoberto()) return;
     execucao.passo('Clicar em "Adicionar ao carrinho"');
     await botao.click();
     const foiParaOCarrinho = await apareceu(mapa.carrinhoComItem(pagina));
@@ -388,6 +626,10 @@ export const testeDeProduto = (
       return;
     }
 
+    const compra = await conferirCarrinho(execucao, slug, {
+      precoCentavos,
+      tamanho: nomeDoBom,
+    });
     await mapa.campoDeCep(pagina).fill(mapa.cepDeTeste);
     const respostaDoFrete = pagina
       .waitForResponse((r) => r.url().includes("frete"))
@@ -421,14 +663,18 @@ export const testeDeProduto = (
           pagina: mapa.caminhoDoCarrinho,
           produto: slug,
         },
-        pagina.getByRole("region", { name: "Frete" }),
+        mapa.frete(pagina),
       );
       return;
     }
 
+    await conferirConta(execucao, slug, compra, "carrinho");
     execucao.passo('Clicar em "Ir para o pagamento"');
     await mapa.irParaPagamento(pagina).click();
-    if (await apareceu(mapa.finalizar(pagina))) return;
+    if (await apareceu(mapa.finalizar(pagina))) {
+      await conferirConta(execucao, slug, compra, "pagamento");
+      return;
+    }
     await execucao.registrar({
       chave: `pagamento:${slug}`,
       tipo: "pagamento-com-erro",

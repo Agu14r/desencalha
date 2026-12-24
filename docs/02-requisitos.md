@@ -38,9 +38,10 @@ Compara visitas, ida ao carrinho, compras, preço, fotos e descrição com os pr
 
 Um robô navega por todas as páginas, com ou sem vendas, e procura:
 
-- **Compra:** tamanho que não seleciona, carrinho, frete ou pagamento com erro
+- **Compra:** tamanho que não seleciona, botão coberto, carrinho, frete ou pagamento com erro
+- **Compra errada:** preço ou tamanho diferente do escolhido, quantidade que não muda, total que não bate com a soma
 - **Conteúdo:** imagem quebrada, preço ausente, link que leva a página inexistente
-- **Funcionamento:** erros de código na página, busca com defeito, lentidão
+- **Funcionamento:** erros de código na página, busca que não acha o produto ou exige acento, ordem por preço errada, lentidão
 - **Celular:** botão escondido ou página cortada em tela pequena
 
 O robô para na tela de pagamento e nunca conclui uma compra.
@@ -49,13 +50,13 @@ O robô para na tela de pagamento e nunca conclui uma compra.
 
 ### R6. Confirmar e provar
 
-O robô repete o teste antes de registrar um erro e guarda uma prova: vídeo nos erros que impedem a compra, foto nos outros.
+O robô repete o teste antes de registrar um erro e guarda uma prova: vídeo nos erros que estragam a compra, foto nos outros.
 
 **Pronto quando:** uma falha que acontece só uma vez não é registrada como erro, e cada erro tem uma prova que abre pelo relatório.
 
 ### R7. Dar gravidade aos erros
 
-- **Grave:** impede a compra.
+- **Grave:** estraga a compra, porque ela não termina ou sai errada.
 - **Médio:** atrapalha a compra.
 - **Leve:** não atrapalha a compra.
 
@@ -119,7 +120,7 @@ Um relatório para quem cuida dos produtos, com a causa mais provável, o que fa
 
 ### R16. Resumir a loja para quem decide
 
-Uma folha com a conclusão, cinco números (faturamento estimado, vendas, conversão, dinheiro parado e erros que impedem a compra), até seis prioridades com quem resolve cada uma, as vendas por semana e quem mais perdeu vendas.
+Uma folha com a conclusão, cinco números (faturamento estimado, vendas, conversão, dinheiro parado e erros que estragam a compra), até seis prioridades com quem resolve cada uma, as vendas por semana e quem mais perdeu vendas.
 
 **Pronto quando:** cabe em uma folha impressa e leva aos relatórios com os detalhes.
 

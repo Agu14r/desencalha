@@ -40,7 +40,7 @@ const painel = (listaDeErros: ErroDoPainel[]) =>
 
 test("o texto copiado basta para repetir o erro", () => {
   const texto = escreverErro(frete, painel([frete]));
-  expect(texto).toContain("NAV-2 · Frete com erro · Impede a compra\n");
+  expect(texto).toContain("NAV-2 · Frete com erro · Estraga a compra\n");
   expect(texto).toContain("Página: http://localhost:3000/carrinho\n");
   expect(texto).toContain(
     "Telas: Computador (1280 x 800) e celular (390 x 844)\n",

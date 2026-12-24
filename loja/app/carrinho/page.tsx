@@ -6,6 +6,7 @@ import { PassosDaCompra } from "@/componentes/passos-da-compra";
 import { Horizonte } from "@/componentes/sol";
 import { mudarQuantidade, removerDoCarrinho } from "@/lib/acoes";
 import { obterCarrinho } from "@/lib/carrinho-atual";
+import { estaLigado } from "@/lib/defeitos";
 import { formatarPreco } from "@/lib/formatos";
 
 export const metadata: Metadata = { title: "Carrinho" };
@@ -78,7 +79,9 @@ export default async function PaginaDoCarrinho() {
                 <button
                   type="submit"
                   name="quantidade"
-                  value={linha.quantidade + 1}
+                  value={
+                    linha.quantidade + (estaLigado("quantidade-parada") ? 0 : 1)
+                  }
                   disabled={linha.noLimite}
                   aria-label="Aumentar"
                 >
@@ -96,6 +99,7 @@ export default async function PaginaDoCarrinho() {
       <CalculoDeFrete
         key={linhas.map((l) => l.variacaoId).join()}
         totalCentavos={totalCentavos}
+        semFrete={estaLigado("total-sem-frete")}
       />
     </div>
   );

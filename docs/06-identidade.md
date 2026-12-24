@@ -31,7 +31,7 @@ O vermelho perde a força se aparecer em tudo. Por isso, ele nunca é enfeite.
 
 ## O painel
 
-Os produtos ficam em prateleiras, e a ordem delas é a ordem da urgência: o que impede a compra, o que está parado, o que dá para arrumar depois e o que vai bem. A etiqueta fica embaixo da foto, nunca por cima do produto. O detalhe abre ao lado, para ninguém perder o lugar na prateleira.
+Os produtos ficam em prateleiras, e a ordem delas é a ordem da urgência: o que estraga a compra, o que está parado, o que dá para arrumar depois e o que vai bem. A etiqueta fica embaixo da foto, nunca por cima do produto. O detalhe abre ao lado, para ninguém perder o lugar na prateleira.
 
 Os relatórios são escritos para outra pessoa, a que vai resolver. No de desenvolvimento entram os termos técnicos que ficam fora do resto do painel. O que veio do navegador, como código e endereços, aparece em letra de máquina.
 
@@ -47,7 +47,7 @@ Quando o teste começa, a janela se recolhe para dentro dele, e ele sai com a la
 
 ![O pop-up com a primeira tarefa e com um erro](imagens/pop-up.png)
 
-Nas fotos dos produtos, o robô fica apagado no canto de baixo, para não disputar com o produto. Ele ganha cor com o mouse por cima, e um ponto vermelho marca quem impede a compra ou está parado. A ficha abre pela conclusão e cresce de onde está, sem trocar de página.
+Nas fotos dos produtos, o robô fica apagado no canto de baixo, para não disputar com o produto. Ele ganha cor com o mouse por cima, e um ponto vermelho marca quem estraga a compra ou está parado. A ficha abre pela conclusão e cresce de onde está, sem trocar de página.
 
 ![A ficha de um produto, pequena e expandida](imagens/ficha.png)
 
