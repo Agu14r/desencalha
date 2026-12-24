@@ -193,6 +193,13 @@ describe.concurrent("sistema completo", () => {
     expect(dadosDe("link-quebrado")).toMatch(/: 404/);
     expect(dadosDe("botao-escondido")).toContain("display: none");
 
+    // Todo parado está no relatório de produtos, com quem ele foi comparado.
+    for (const { slug } of parados) {
+      expect(pagina).toContain(`id="relatorio-${slug}"`);
+      const { diagnostico } = painel.produtos.find((p) => p.slug === slug)!;
+      expect(diagnostico!.comparadoCom).toHaveLength(diagnostico!.parecidos);
+    }
+
     const guardada = await banco.analise.findUniqueOrThrow({
       where: { id },
       include: {

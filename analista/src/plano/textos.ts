@@ -40,6 +40,21 @@ const NOME_DA_PISTA: Record<Pista, string> = {
   "entrega-demorada": "Entrega demorada",
 };
 
+/** Quem cuida de cada assunto na loja. */
+export type Setor = "comercial" | "conteudo";
+
+export const SETOR_DA_PISTA: Record<Pista, Setor> = {
+  "fora-da-busca": "comercial",
+  "fora-da-primeira-pagina": "comercial",
+  "poucos-tamanhos": "comercial",
+  "poucas-fotos": "conteudo",
+  "preco-alto": "comercial",
+  "sem-tabela-de-medidas": "conteudo",
+  "descricao-curta": "conteudo",
+  "frete-caro": "comercial",
+  "entrega-demorada": "comercial",
+};
+
 export const NOME_DA_CAUSA: Record<Causa, string> = {
   ...NOME_DO_ERRO,
   ...NOME_DA_PISTA,

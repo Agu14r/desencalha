@@ -42,6 +42,7 @@ export type Confianca = "alta" | "media" | "baixa";
 /** O valor do meio entre os produtos parecidos. */
 export interface Parecidos {
   quantidade: number;
+  nomes: string[];
   visitas: number;
   taxaDeCarrinho: number;
   precoCentavos: number;

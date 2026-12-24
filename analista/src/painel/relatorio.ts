@@ -3,17 +3,13 @@
 import { contar } from "../formatos.ts";
 import type { ErroDoPainel, Painel } from "./dados.ts";
 import { html } from "./html.ts";
+import { escolherRelatorio, linha, quandoFoi } from "./relatorio-comum.ts";
 
 const GRAVIDADE = {
   grave: "Impede a compra",
   medio: "Atrapalha a compra",
   leve: "Não impede a compra",
 } as const satisfies Record<ErroDoPainel["gravidade"], string>;
-
-const quandoFoi = new Intl.DateTimeFormat("pt-BR", {
-  dateStyle: "long",
-  timeStyle: "short",
-});
 
 const codigo = ({ id }: ErroDoPainel) => `NAV-${id}`;
 
@@ -55,8 +51,13 @@ export function escreverErro(e: ErroDoPainel, p: Painel): string {
 export function relatorio(p: Painel) {
   const erros = p.listaDeErros;
   const quando = quandoFoi.format(new Date(p.feitaEm));
-  return html`<section class="area largura" id="relatorio">
+  return html`<section
+    class="area largura encaminhavel"
+    id="relatorio"
+    data-titulo="Navigg, relatório para o desenvolvimento"
+  >
     <header class="abertura">
+      ${escolherRelatorio("relatorio")}
       <h1>
         ${
           erros.length === 0
@@ -112,12 +113,6 @@ export function relatorio(p: Painel) {
     ${erros.map((e) => item(e, p))}
   </section>`;
 }
-
-const linha = (nome: string, valor: string | number) =>
-  html`<div>
-    <dt>${nome}</dt>
-    <dd>${valor}</dd>
-  </div>`;
 
 const selo = ({ gravidade }: ErroDoPainel) =>
   html`<span class="selo ${gravidade}">${GRAVIDADE[gravidade]}</span>`;

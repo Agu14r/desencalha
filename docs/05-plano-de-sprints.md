@@ -185,6 +185,25 @@ Depois de ver o MVP funcionando, a forma de usar mudou: de um comando que gera u
 
 **Pronto quando:** os 8 erros da loja quebrada saem com passos, resultado esperado e prova.
 
+## Sprint 15: relatório de produtos
+
+**Objetivo:** comercial e conteúdo sabem o que mudar em cada produto, e por quê.
+
+- [x] 15.1 Dizer de que setor é cada ação e com quais produtos cada um foi comparado
+- [x] 15.2 Criar o relatório, com um filtro por setor
+- [x] 15.3 Baixar os números em uma planilha
+- [x] 15.4 Deixar à vista, no robô, o botão que envia um erro para o desenvolvimento
+
+**Pronto quando:** os 5 produtos parados saem com ação, setor e comparação.
+
+## Sprint 16: relatório de gestão
+
+**Objetivo:** quem decide entende a loja em uma página.
+
+- [ ] 16.1 Reunir dinheiro parado, vendas, erros graves e prioridades em uma folha
+
+**Pronto quando:** o relatório cabe em uma folha e leva aos outros dois.
+
 ## Ideias para depois
 
 Ideias guardadas, sem compromisso:

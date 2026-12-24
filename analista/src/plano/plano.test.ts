@@ -39,6 +39,7 @@ const diagnostico = (mudancas: Partial<Diagnostico> = {}): Diagnostico => ({
   resultado: { etapa: "carrinho", falta: null },
   parecidos: {
     quantidade: 3,
+    nomes: [],
     visitas: 290,
     taxaDeCarrinho: 0.06,
     precoCentavos: 11900,

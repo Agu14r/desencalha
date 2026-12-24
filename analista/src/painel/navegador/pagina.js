@@ -2,7 +2,9 @@
 // O painel funciona sem isto, com tudo em uma página só. Aqui entram as áreas, a
 // escolha do produto, os filtros, a ordem da tabela e as marcas do plano.
 {
-  const areas = [...document.querySelectorAll(".area")];
+  /** @type {NodeListOf<HTMLElement>} */
+  const areasNaPagina = document.querySelectorAll(".area");
+  const areas = [...areasNaPagina];
   const abas = [...document.querySelectorAll(".topo nav a")];
   const lateral = document.querySelector(".detalhes");
   /** @type {NodeListOf<HTMLElement>} */
@@ -46,11 +48,11 @@
     const alvo = document.getElementById(
       decodeURIComponent(location.hash.slice(1)),
     );
-    const area = alvo?.closest(".area") ?? areas[0];
+    const area = areas.find((a) => a.contains(alvo)) ?? areas[0];
     if (!area) return;
     for (const outra of areas) outra.classList.toggle("aberta", outra === area);
     for (const aba of abas) {
-      if (aba.getAttribute("href") === `#${area.id}`) {
+      if (aba.getAttribute("href") === `#${area.dataset.aba ?? area.id}`) {
         aba.setAttribute("aria-current", "page");
       } else {
         aba.removeAttribute("aria-current");
@@ -114,52 +116,98 @@
     else foto.addEventListener("error", esconder);
   }
 
-  // Copiar e salvar o relatório.
-  /** @type {NodeListOf<HTMLButtonElement>} */
-  const copiadores = document.querySelectorAll(
-    "[data-copiar], [data-copiar-tudo]",
-  );
-  const avisoDaCopia = document.createElement("p");
-  avisoDaCopia.className = "so-leitor";
-  avisoDaCopia.setAttribute("role", "status");
-  document.querySelector("#relatorio")?.append(avisoDaCopia);
-  const textos = [...copiadores].flatMap(({ dataset }) => dataset.copiar ?? []);
-  for (const botao of copiadores) {
-    const nome = botao.textContent;
-    const { copiar, copiarTudo } = botao.dataset;
-    /** @type {ReturnType<typeof setTimeout> | undefined} */
-    let volta;
-    botao.hidden = false;
-    botao.addEventListener("click", async () => {
-      const texto =
-        copiar ?? [copiarTudo, ...textos].join("\n\n----------\n\n");
+  // Copiar, salvar e filtrar os relatórios.
+  /** @type {NodeListOf<HTMLElement>} */
+  const relatorios = document.querySelectorAll(".encaminhavel");
+  for (const relatorio of relatorios) {
+    let setor = "todos";
+    const aviso = document.createElement("p");
+    aviso.className = "so-leitor";
+    aviso.setAttribute("role", "status");
+    relatorio.append(aviso);
+
+    /** Liga os botões que têm este dado. Sem scripts, eles ficam escondidos. */
+    const ligar = (
+      /** @type {string} */ seletor,
+      /** @type {(botao: HTMLButtonElement) => void} */ aoClicar,
+    ) => {
+      /** @type {NodeListOf<HTMLButtonElement>} */
+      const botoes = relatorio.querySelectorAll(seletor);
+      for (const botao of botoes) {
+        botao.hidden = false;
+        botao.addEventListener("click", () => aoClicar(botao));
+      }
+    };
+    const textoDe = (/** @type {HTMLElement} */ { dataset }) =>
+      (setor === "comercial" && dataset.copiarComercial) ||
+      (setor === "conteudo" && dataset.copiarConteudo) ||
+      dataset.copiar;
+
+    /** @type {Map<Element, ReturnType<typeof setTimeout>>} */
+    const voltas = new Map();
+    const copiar = async (
+      /** @type {HTMLButtonElement} */ botao,
+      /** @type {string} */ texto,
+    ) => {
       let resultado = "Copiado";
       try {
         await navigator.clipboard.writeText(texto);
       } catch {
         resultado = "Não deu para copiar";
       }
+      const nome = (botao.dataset.nome ??= botao.textContent ?? "");
       botao.textContent = resultado;
-      avisoDaCopia.textContent = resultado;
-      clearTimeout(volta);
-      volta = setTimeout(() => {
-        botao.textContent = nome;
-        avisoDaCopia.textContent = "";
-      }, 2500);
+      aviso.textContent = resultado;
+      clearTimeout(voltas.get(botao));
+      voltas.set(
+        botao,
+        setTimeout(() => {
+          botao.textContent = nome;
+          aviso.textContent = "";
+        }, 2500),
+      );
+    };
+    ligar("[data-copiar]", (botao) => void copiar(botao, textoDe(botao) ?? ""));
+    ligar("[data-copiar-tudo]", (botao) => {
+      /** @type {NodeListOf<HTMLElement>} */
+      const itens = relatorio.querySelectorAll(
+        ".chamado:not([hidden]) [data-copiar]",
+      );
+      const textos = [botao.dataset.copiarTudo, ...[...itens].map(textoDe)];
+      void copiar(botao, textos.join("\n\n----------\n\n"));
     });
-  }
-  /** @type {HTMLButtonElement | null} */
-  const imprimir = document.querySelector("[data-imprimir]");
-  if (imprimir) {
-    imprimir.hidden = false;
-    imprimir.addEventListener("click", () => print());
+    ligar("[data-imprimir]", () => print());
+    ligar("[data-planilha]", ({ dataset }) => {
+      const link = document.createElement("a");
+      // A marca no começo faz o Excel ler os acentos.
+      const arquivo = new Blob(["\ufeff", dataset.planilha ?? ""], {
+        type: "text/csv",
+      });
+      link.href = URL.createObjectURL(arquivo);
+      link.download = dataset.arquivo ?? "navigg.csv";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    });
+
+    relatorio.querySelector(".filtros")?.removeAttribute("hidden");
+    ligar("[data-setor]", (escolhido) => {
+      setor = escolhido.dataset.setor ?? "todos";
+      for (const outro of relatorio.querySelectorAll("[data-setor]")) {
+        outro.setAttribute("aria-pressed", String(outro === escolhido));
+      }
+      /** @type {NodeListOf<HTMLElement>} */
+      const partes = relatorio.querySelectorAll("[data-setores]");
+      for (const parte of partes) {
+        parte.hidden = !parte.dataset.setores?.split(" ").includes(setor);
+      }
+    });
   }
   // O navegador sugere o título da página como nome do PDF.
   const tituloDaPagina = document.title;
   addEventListener("beforeprint", () => {
-    if (document.querySelector("#relatorio.aberta")) {
-      document.title = "Navigg, relatório para o desenvolvimento";
-    }
+    /** @type {HTMLElement | null} */
+    const aberto = document.querySelector(".encaminhavel.aberta");
+    document.title = aberto?.dataset.titulo ?? tituloDaPagina;
   });
   addEventListener("afterprint", () => {
     document.title = tituloDaPagina;

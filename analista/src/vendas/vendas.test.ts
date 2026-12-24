@@ -53,6 +53,7 @@ const queVende = (mudancas: Partial<ProdutoDaLoja> = {}) =>
   });
 const parecidos: Parecidos = {
   quantidade: 3,
+  nomes: [],
   visitas: 290,
   taxaDeCarrinho: 0.06,
   precoCentavos: 10000,
