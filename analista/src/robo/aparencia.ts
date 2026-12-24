@@ -17,6 +17,8 @@ type Problema =
   | "deformada"
   | "sem-nome"
   | "sem-desenho"
+  | "sem-opcoes"
+  | "sem-coluna"
   | "sem-destino";
 
 interface Achado {
@@ -174,17 +176,27 @@ function olharAparencia(
 
   for (const e of todos("a, button")) {
     if (!nomeDe(e)) anotar(e, "sem-nome");
-    // Um nome só para leitores de tela não ajuda quem olha.
+    // Um nome só para leitores de tela não ajuda quem olha. O desenho também
+    // pode vir do estilo, como um fundo ou um "×" posto antes do texto.
+    const temEstilo = [e, ...e.querySelectorAll("*")].some(
+      (parte) =>
+        getComputedStyle(parte).backgroundImage !== "none" ||
+        ["::before", "::after"].some(
+          (lado) =>
+            !["none", "normal"].includes(getComputedStyle(parte, lado).content),
+        ),
+    );
     const desenhos = [...e.querySelectorAll("svg")];
     const nadaDesenhado = desenhos.every((svg) => {
       const { width, height } = svg.getBBox();
       return width === 0 && height === 0;
     });
     if (
-      desenhos.length > 0 &&
+      nomeDe(e) &&
       nadaDesenhado &&
+      !temEstilo &&
       !(e as HTMLElement).innerText.trim() &&
-      !e.querySelector("img")
+      !e.querySelector("img, video, canvas, picture, object")
     )
       anotar(e, "sem-desenho");
     if (e.localName !== "a") continue;
@@ -203,6 +215,25 @@ function olharAparencia(
     if (!temNome) anotar(campo, "sem-nome");
   }
   for (const img of todos("img:not([alt])")) anotar(img, "sem-nome");
+
+  for (const lista of todos("select:enabled") as HTMLSelectElement[]) {
+    if ([...lista.options].every((o) => !o.text.trim()))
+      anotar(lista, "sem-opcoes");
+  }
+
+  // Uma coluna com dados e sem título. O canto de cima pode ficar vazio.
+  for (const tabela of todos("table") as HTMLTableElement[]) {
+    const titulos = [...(tabela.tHead?.rows[0]?.cells ?? [])];
+    const linhas = [...tabela.tBodies].flatMap((corpo) => [...corpo.rows]);
+    const todas = [...titulos, ...linhas.flatMap((l) => [...l.cells])];
+    if (todas.some((c) => c.colSpan > 1 || c.rowSpan > 1)) continue;
+    for (const [i, titulo] of titulos.entries()) {
+      const temDados = linhas.some((l) => l.cells[i]?.innerText.trim());
+      if (i === 0 || !temDados || nomeDe(titulo)) continue;
+      if (!titulo.querySelector("img, svg, input"))
+        anotar(titulo, "sem-coluna");
+    }
+  }
 
   // Por último, porque rola a página.
   const antes = window.scrollY;
@@ -294,6 +325,18 @@ const RELATOS: Record<Problema, Relatado> = {
     descricao: (nome) => `O botão "${nome}" aparece vazio`,
     esperado: "O botão mostra um texto ou um ícone",
     aconteceu: () => "O ícone não tem nenhum desenho",
+  },
+  "sem-opcoes": {
+    tipo: "secao-vazia",
+    descricao: () => "Uma lista de opções não tem nada para escolher",
+    esperado: "A lista mostra as opções",
+    aconteceu: () => "A lista abre vazia",
+  },
+  "sem-coluna": {
+    tipo: "secao-vazia",
+    descricao: () => "Uma coluna da tabela não tem título",
+    esperado: "Cada coluna diz o que os números dela querem dizer",
+    aconteceu: () => "A coluna tem dados, mas o título está vazio",
   },
   "sem-destino": {
     tipo: "botao-parado",

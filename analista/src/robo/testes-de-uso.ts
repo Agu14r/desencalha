@@ -1,8 +1,10 @@
 // O que acontece quando o cliente erra, muda de ideia ou procura outra coisa.
+import { setTimeout as esperar } from "node:timers/promises";
 import { contar } from "../formatos.ts";
 import { juntarEspacos } from "./cadastro.ts";
+import { conferirAparencia } from "./aparencia.ts";
 import { semAcentos } from "./compra.ts";
-import { lerCartoes } from "./conferencias.ts";
+import { contarErrosDeCodigo, lerCartoes } from "./conferencias.ts";
 import { apareceu, type Teste } from "./execucao.ts";
 import { mapa } from "./mapa.ts";
 
@@ -124,7 +126,16 @@ export const testeDeEnderecoErrado = (): Teste => ({
   executar: async (execucao) => {
     for (const caminho of mapa.enderecosErrados) {
       const status = (await execucao.abrir(caminho))?.status() ?? 0;
-      if (status === 404) continue;
+      if (status === 404) {
+        // Quem se perdeu precisa de uma página inteira, com um caminho de volta.
+        // Ela pode chegar certa do servidor e quebrar logo depois, no navegador.
+        const lugar = { pagina: caminho, produto: null };
+        await execucao.pagina.waitForLoadState("networkidle");
+        await esperar(300);
+        await contarErrosDeCodigo(execucao, lugar);
+        await conferirAparencia(execucao, lugar);
+        continue;
+      }
       await execucao.registrar({
         chave: `endereco-errado:${caminho}`,
         tipo: "aviso-ausente",
@@ -164,6 +175,17 @@ export const testeDaBuscaGeral = (palavra: string): Teste => ({
     const contagem = mapa.contagem.exec(
       await pagina.locator("main").innerText(),
     )?.[1];
+    if (!contagem && slugs.length > 0) {
+      await execucao.registrar({
+        chave: "contagem:busca",
+        tipo: "contagem-errada",
+        descricao: "A busca não diz quantos produtos achou",
+        esperado: `Está escrito ${contar(slugs.length, "produto", "produtos")}`,
+        aconteceu: "A contagem não aparece, ou está sem a palavra",
+        pagina: caminho,
+        produto: null,
+      });
+    }
     if (contagem && Number(contagem) !== slugs.length) {
       await execucao.registrar({
         chave: "contagem:busca",

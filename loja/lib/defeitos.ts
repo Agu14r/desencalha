@@ -55,6 +55,9 @@ export const DEFEITOS_SUTIS = {
   "foto-esticada": "vestido-preto-basico",
   "busca-sem-aviso": null,
   "carrinho-sem-tamanho": "vestido-floral",
+  "perdido-sem-saida": null,
+  "coluna-sem-titulo": null,
+  "contagem-sem-palavra": null,
 } as const;
 
 const TODOS = { ...DEFEITOS, ...DEFEITOS_SUTIS };

@@ -1,3 +1,4 @@
+import { estaLigado } from "@/lib/defeitos";
 import { lerMedidas } from "@/lib/medidas";
 
 export function TabelaDeMedidas({ texto }: { texto: string }) {
@@ -10,7 +11,7 @@ export function TabelaDeMedidas({ texto }: { texto: string }) {
           <th scope="col">Tamanho</th>
           {colunas.map((coluna) => (
             <th key={coluna} scope="col">
-              {coluna}
+              {!estaLigado("coluna-sem-titulo") && coluna}
             </th>
           ))}
         </tr>
