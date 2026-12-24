@@ -3,6 +3,7 @@ import {
   acharTextoEstranho,
   compararCategoria,
   compararEstoque,
+  compararMedidas,
   type Cadastro,
 } from "./cadastro.ts";
 
@@ -51,9 +52,21 @@ describe("compararEstoque", () => {
   });
 });
 
+test("compara as medidas pelos números", () => {
+  const medidas = "37: 24,5 cm | 38: 25 cm";
+  const tabela = "Tamanho Comprimento\n37\t24,5 cm\n38\t25 cm";
+  expect(compararMedidas(medidas, tabela)).toBeNull();
+  expect(compararMedidas(null, null)).toBeNull();
+  expect(compararMedidas(medidas, "P\t96 cm")).toMatch(/não é a do cadastro/);
+  expect(compararMedidas(medidas, null)).toMatch(/não aparece/);
+  expect(compararMedidas(null, tabela)).toMatch(/não está no cadastro/);
+});
+
 test("diz quem falta e quem sobra na categoria", () => {
   const produto = (categoria: string) => ({
     nome: "",
+    descricao: "",
+    medidas: null,
     precoCentavos: 1,
     categoria,
     foto: null,

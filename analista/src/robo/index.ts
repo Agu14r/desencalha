@@ -31,7 +31,13 @@ import {
   type Link,
   type PaginaVista,
 } from "./testes.ts";
-import { testeDeCategoria, testeDeDoisProdutos } from "./testes-da-loja.ts";
+import {
+  testeDeBotoes,
+  testeDeCategoria,
+  testeDeDoisProdutos,
+  testeDeLimite,
+  testeDoCarrinho,
+} from "./testes-da-loja.ts";
 import {
   GRAVIDADES,
   type Andamento,
@@ -130,7 +136,7 @@ class Robo {
     });
     await Promise.all(this.#noComputador);
     this.#acabouNoComputador = true;
-    this.#comprarDois();
+    this.#testarCompras();
     this.#confirmarProntas();
     await Promise.all(this.#testes);
 
@@ -165,8 +171,8 @@ class Robo {
     };
   }
 
-  /** Junta dois produtos que, sozinhos, dão para comprar. */
-  #comprarDois() {
+  /** Os testes do carrinho, com produtos que, sozinhos, dão para comprar. */
+  #testarCompras() {
     const comErro = new Set(
       this.#vistas
         .filter(({ falha }) => !falha.podeSerGeral)
@@ -176,13 +182,26 @@ class Robo {
       const estoque = this.#cadastro.get(slug)?.estoque;
       return !!estoque && [...estoque.values()].some((n) => n > 0);
     };
-    const [um, outro] = this.#paginas.flatMap(({ caminho, status }) => {
+    const bons = this.#paginas.flatMap(({ caminho, status }) => {
       const slug = slugDoProduto(caminho);
       const serve =
         slug && status < 400 && !comErro.has(slug) && temEstoque(slug);
       return serve ? slug : [];
     });
-    if (!um || !outro) return;
+    const [um, outro] = bons;
+    if (!um) return;
+    this.#testes.push(this.#enfileirar(testeDoCarrinho(um)));
+    // Quanto menos peças, menos cliques até passar do limite.
+    const [menor] = bons
+      .flatMap((slug) =>
+        [...this.#cadastro.get(slug)!.estoque].map(
+          ([tamanho, pecas]) => [slug, tamanho, pecas] as const,
+        ),
+      )
+      .filter(([, , pecas]) => pecas > 0)
+      .sort(([, , a], [, , b]) => a - b);
+    if (menor) this.#testes.push(this.#enfileirar(testeDeLimite(...menor)));
+    if (!outro) return;
     const nomeDe = (slug: string) => this.#cadastro.get(slug)?.nome ?? slug;
     this.#testes.push(
       this.#enfileirar(testeDeDoisProdutos([um, outro], nomeDe)),
@@ -255,14 +274,17 @@ class Robo {
 
     const { caminho, titulo } = vista;
     const slug = slugDoProduto(caminho);
+    // Quem busca digita o nome de verdade, mesmo que a página mostre outro.
+    const nome = (slug && this.#cadastro.get(slug)?.nome) || titulo;
     const testes = slug
-      ? [testeDeProduto(slug, "celular"), testeDeBusca(slug, titulo)]
+      ? [testeDeProduto(slug, "celular"), testeDeBusca(slug, nome)]
       : [
           testeDePagina(caminho, "celular"),
           ...(ehPrimeiraPaginaDeCategoria(caminho)
             ? [testeDeOrdem(caminho)]
             : []),
         ];
+    if (slug || caminho === "/") testes.push(testeDeBotoes(caminho));
     this.#testes.push(...testes.map((teste) => this.#enfileirar(teste)));
 
     const novos = vista.links.filter((novo) => {

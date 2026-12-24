@@ -7,6 +7,14 @@ export const mapa = {
   caminhoDaBusca: "/busca",
   caminhoDaCategoria: (slug: string) => `/categoria/${slug}`,
   cepDeTeste: "01310-100",
+  /** Um de cada região, além do que é usado nas compras. */
+  cepsDasRegioes: [
+    ["Rio de Janeiro", "20040-002"],
+    ["Salvador", "40020-000"],
+    ["Manaus", "69010-001"],
+    ["Brasília", "70040-010"],
+    ["Porto Alegre", "90010-150"],
+  ] as const,
 
   titulo: (p: Page) => p.getByRole("heading", { level: 1 }),
   // Só o produto da página, sem as sugestões que vêm depois dele.
@@ -29,6 +37,8 @@ export const mapa = {
   // O que o robô lê para conferir a compra.
   preco: (p: Page) => p.locator("main article .produto-preco"),
   fotoPrincipal: (p: Page) => p.locator("main article .galeria-lupa img"),
+  medidas: (p: Page) => p.locator("main article table"),
+  selo: /esgotado/i,
   remover: (linha: Locator) => linha.getByRole("button", { name: /^Remover/ }),
   linhaDoCarrinho: (p: Page, slug: string) =>
     p.locator("main li", { has: p.locator(`a[href="/produto/${slug}"]`) }),
@@ -42,6 +52,14 @@ export const mapa = {
     totalDoCarrinho: /Total com frete/,
     totalDoPagamento: /Total(?=\s*R\$)/,
   },
+  // Os botões que os testes gerais apertam. Os da compra têm testes próprios.
+  botoes: (p: Page) =>
+    p
+      .getByRole("button", { disabled: false })
+      .filter({ hasNotText: /Adicionar ao carrinho|Finalizar pedido/ })
+      // O que já está escolhido não muda mesmo.
+      .and(p.locator(':not([aria-pressed="true"])')),
+
   // As listas de produtos.
   ordenar: (p: Page) => p.getByLabel("Ordenar por"),
   jaOrdenou: (url: URL) => url.searchParams.has("ordem"),

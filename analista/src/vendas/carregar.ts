@@ -101,6 +101,8 @@ export async function carregarDados(banco: PrismaClient): Promise<DadosDaLoja> {
         p.slug,
         {
           nome: p.nome,
+          descricao: p.descricao,
+          medidas: p.tabelaMedidas,
           precoCentavos: p.precoCentavos,
           categoria: p.categoria.slug,
           foto: p.fotos[0]?.endereco ?? null,

@@ -15,6 +15,7 @@ import {
 import {
   conferirCabecalho,
   conferirCartoes,
+  conferirMidia,
   conferirProduto,
   conferirTexto,
   contarErrosDeCodigo,
@@ -60,32 +61,13 @@ const medirAparecimento = (pagina: Page) =>
 const emSegundos = (ms: number) =>
   `${(ms / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} s`;
 
-const lerLinks = (pagina: Page): Promise<Link[]> =>
+export const lerLinks = (pagina: Page): Promise<Link[]> =>
   pagina.evaluate(() =>
     [...document.querySelectorAll<HTMLAnchorElement>("a[href]")]
       .map((a) => ({ url: new URL(a.href), texto: a.innerText.trim() }))
       .filter(({ url }) => url.origin === location.origin)
       .map(({ url, texto }) => ({ caminho: url.pathname + url.search, texto })),
   );
-
-/** Carrega todas as imagens, até as que ficam fora da tela, e lista as quebradas. */
-const lerFotosQuebradas = (pagina: Page): Promise<string[]> =>
-  pagina.evaluate(async () => {
-    const imagens = [...document.images];
-    for (const imagem of imagens) imagem.loading = "eager";
-    await Promise.all(
-      imagens.map(
-        (imagem) =>
-          imagem.complete ||
-          new Promise((pronto) => {
-            imagem.onload = imagem.onerror = pronto;
-          }),
-      ),
-    );
-    return imagens
-      .filter((imagem) => imagem.naturalWidth === 0)
-      .map((imagem) => imagem.getAttribute("src") ?? "");
-  });
 
 /** Abre uma página e procura problemas que não dependem de clicar em nada. */
 export async function inspecionar(
@@ -123,26 +105,7 @@ export async function inspecionar(
     }
   }
 
-  for (const foto of await lerFotosQuebradas(pagina)) {
-    await execucao.registrar(
-      {
-        ...comum,
-        chave: `foto:${foto}`,
-        tipo: "foto-quebrada",
-        descricao: "Uma foto não carrega",
-        esperado: "A foto aparece",
-        aconteceu: "O navegador não conseguiu mostrar a imagem",
-        dados: [
-          ["Endereço da foto", foto],
-          ...execucao.respostasComErro
-            .filter((r) => r.includes(foto))
-            .slice(0, 1)
-            .map((r): [string, string] => ["Resposta", r]),
-        ],
-      },
-      pagina.locator(`img[src=${JSON.stringify(foto)}]`).first(),
-    );
-  }
+  await conferirMidia(execucao, comum);
 
   if (produto && !/R\$\s*\d/.test(await mapa.produto(pagina).innerText())) {
     await execucao.registrar({
@@ -159,24 +122,6 @@ export async function inspecionar(
   await conferirCartoes(execucao, caminho);
   await conferirTexto(execucao, comum);
   if (caminho === "/") await conferirCabecalho(execucao, caminho);
-
-  if (tela === "celular") {
-    const sobra = await pagina.evaluate(
-      () =>
-        document.documentElement.scrollWidth -
-        document.documentElement.clientWidth,
-    );
-    if (sobra > 1) {
-      await execucao.registrar({
-        ...comum,
-        chave: `cortada:${caminho}`,
-        tipo: "pagina-cortada",
-        descricao: `No celular, a página passa ${sobra} pixels da largura da tela`,
-        esperado: "A página cabe na largura da tela",
-        aconteceu: `Sobram ${sobra} pixels para o lado`,
-      });
-    }
-  }
 
   await espera;
   await contarErrosDeCodigo(execucao, comum);
@@ -624,6 +569,25 @@ export const testeDeProduto = (
       return;
     }
     if (await estaCoberto()) return;
+    if (!(await botao.isEnabled())) {
+      // Pode ser só um instante, enquanto a página termina de se montar.
+      await esperar(1000);
+      if (!(await botao.isEnabled())) {
+        await execucao.registrar(
+          {
+            ...lugar,
+            chave: `desativado:${slug}`,
+            tipo: "compra-travada",
+            descricao: "O botão de comprar está desativado",
+            esperado: "Com o tamanho escolhido, o botão pode ser clicado",
+            aconteceu: "O botão aparece, mas não aceita o clique",
+            dados: [["Botão", await descreverElemento(botao)]],
+          },
+          botao,
+        );
+        return;
+      }
+    }
     execucao.passo('Clicar em "Adicionar ao carrinho"');
     await botao.click();
     const foiParaOCarrinho = await apareceu(mapa.carrinhoComItem(pagina));
@@ -690,6 +654,7 @@ export const testeDeProduto = (
 
     const noCarrinho = { pagina: mapa.caminhoDoCarrinho, produto: slug };
     await conferirTexto(execucao, noCarrinho);
+    await conferirMidia(execucao, { ...noCarrinho, produto: null });
     await conferirConta(execucao, slug, compra, "carrinho");
     execucao.passo('Clicar em "Ir para o pagamento"');
     await mapa.irParaPagamento(pagina).click();
@@ -698,6 +663,7 @@ export const testeDeProduto = (
       // Se a compra parou antes, o erro que a parou já foi contado.
       const noPagamento = { pagina: mapa.caminhoDoPagamento, produto: slug };
       await conferirTexto(execucao, noPagamento);
+      await conferirMidia(execucao, { ...noPagamento, produto: null });
       await contarErrosDeCodigo(execucao, noPagamento);
       return;
     }

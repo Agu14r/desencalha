@@ -22,7 +22,11 @@ export const NOME_DO_ERRO: Record<TipoDeErro, string> = {
   "valor-errado": "Valor errado na compra",
   "frete-com-erro": "Frete com erro",
   "pagamento-com-erro": "Pagamento não abre",
-  "estoque-errado": "Estoque errado na página",
+  "estoque-errado": "Estoque errado na loja",
+  "compra-travada": "Compra que trava",
+  "ficha-errada": "Informação diferente do cadastro",
+  "botao-parado": "Botão que não faz nada",
+  "passo-travado": "Página que trava",
   "carrinho-perde-produto": "Carrinho perde produto",
   "remover-nao-funciona": "Remover não funciona",
   "preco-diferente": "Preço diferente na lista",
@@ -112,12 +116,28 @@ export const CONSERTO: Record<TipoDeErro, { fazer: string; porque: string }> = {
     porque: "O cliente desiste no último passo da compra.",
   },
   "estoque-errado": {
-    fazer: "Faça a página mostrar o estoque certo",
+    fazer: "Faça a loja respeitar o estoque",
     porque: "O cliente não compra o que existe, ou compra o que acabou.",
   },
+  "compra-travada": {
+    fazer: "Destrave a compra neste ponto",
+    porque: "O cliente chega até aqui e não consegue continuar.",
+  },
+  "ficha-errada": {
+    fazer: "Corrija a informação do produto na loja",
+    porque: "O cliente decide com base em uma informação errada.",
+  },
+  "botao-parado": {
+    fazer: "Conserte ou retire o botão",
+    porque: "O cliente clica, e nada acontece.",
+  },
+  "passo-travado": {
+    fazer: "Destrave a página neste ponto",
+    porque: "O cliente tenta, e a página não responde.",
+  },
   "carrinho-perde-produto": {
-    fazer: "Faça o carrinho guardar mais de um produto",
-    porque: "Quem escolhe dois produtos leva só um.",
+    fazer: "Faça o carrinho guardar tudo que o cliente escolheu",
+    porque: "O cliente perde o que escolheu e pode não voltar.",
   },
   "remover-nao-funciona": {
     fazer: "Conserte o botão de remover do carrinho",
