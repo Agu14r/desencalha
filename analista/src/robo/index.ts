@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { chromium, type Browser } from "playwright";
 import { REGRAS } from "../regras.ts";
 import {
+  juntarEspalhados,
   juntarFalhas,
   julgar,
   type FalhaVista,
@@ -166,6 +167,7 @@ class Robo {
     await this.#apagarRepeticoes();
 
     const abertas = this.#paginas.filter((p) => p.status < 400);
+    const slugs = abertas.flatMap((p) => slugDoProduto(p.caminho) ?? []);
     const { computador, celular } = TAMANHOS_DE_TELA;
     return {
       ambiente: {
@@ -175,14 +177,10 @@ class Robo {
           celular: `${celular.width} x ${celular.height}`,
         },
       },
-      erros,
+      erros: juntarEspalhados(erros, slugs.length),
       inconclusos: [...this.#inconclusos],
       paginasTestadas: this.#paginas.length,
-      visibilidade: medirVisibilidade(
-        abertas,
-        abertas.flatMap((p) => slugDoProduto(p.caminho) ?? []),
-        erros,
-      ),
+      visibilidade: medirVisibilidade(abertas, slugs, erros),
     };
   }
 

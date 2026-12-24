@@ -13,6 +13,7 @@ import {
   lerValorDe,
   semAcentos,
 } from "./compra.ts";
+import { conferirAparencia } from "./aparencia.ts";
 import {
   conferirCabecalho,
   conferirCartoes,
@@ -346,6 +347,20 @@ async function conferirCarrinho(
   const precoCentavos = lerReais(texto);
   const tamanho = mapa.nomes.tamanho.exec(texto)?.[1];
 
+  if (pedido.tamanho && !tamanho) {
+    await execucao.registrar(
+      {
+        ...comum,
+        chave: "sem-tamanho-no-carrinho",
+        podeSerGeral: true,
+        tipo: "ficha-errada",
+        descricao: "O carrinho não mostra o tamanho escolhido",
+        esperado: `O carrinho mostra o tamanho ${pedido.tamanho}`,
+        aconteceu: "Nenhum tamanho aparece",
+      },
+      linha,
+    );
+  }
   if (pedido.tamanho && tamanho && tamanho !== pedido.tamanho) {
     await execucao.registrar(
       {
@@ -447,7 +462,11 @@ async function conferirCarrinho(
       mapa.frete(pagina),
     );
   }
-  if (!(await apareceu(mapa.carrinhoCom(pagina, quantidade), 3000))) {
+  const icone = mapa.carrinhoCom(pagina, quantidade);
+  if (
+    !(await apareceu(icone, 3000)) ||
+    (await icone.innerText()).trim() !== String(quantidade)
+  ) {
     await execucao.registrar({
       ...comum,
       chave: "contador",
@@ -455,7 +474,7 @@ async function conferirCarrinho(
       tipo: "contagem-errada",
       descricao: "O número no ícone do carrinho está errado",
       esperado: `O ícone mostra ${quantidade}`,
-      aconteceu: "O ícone mostra outro número",
+      aconteceu: "O ícone mostra outro número, ou nenhum",
     });
   }
   if (certo) {
@@ -683,9 +702,13 @@ async function conferirConfirmacao(
   const texto = juntarEspacos(await area.innerText());
   const preco = lerReais(texto);
   const mostraTamanho = mapa.nomes.tamanho.exec(texto)?.[1];
+  // O aviso é uma parte nova da página, com textos e botões próprios.
+  await conferirAparencia(execucao, comum, mapa.areaDaConfirmacao);
   const errados: string[] = [];
   if (!texto.includes(certo.nome)) errados.push("o nome");
   if (tamanho && mostraTamanho !== tamanho) errados.push("o tamanho");
+  if (certo.foto && !(await area.locator("img").count()))
+    errados.push("a foto");
   if (preco !== null && preco !== certo.precoCentavos) errados.push("o preço");
   if (errados.length === 0) return;
   await execucao.registrar(

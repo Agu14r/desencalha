@@ -51,8 +51,9 @@ export const mapa = {
   quantidade: (linha: Locator) => linha.locator("output"),
   aumentar: (linha: Locator) => linha.getByRole("button", { name: "Aumentar" }),
   diminuir: (linha: Locator) => linha.getByRole("button", { name: "Diminuir" }),
+  areaDaConfirmacao: ".adicionado",
   /** O que a página diz depois de pôr um produto no carrinho. */
-  confirmacao: (p: Page) => p.locator(".adicionado"),
+  confirmacao: (p: Page) => p.locator(mapa.areaDaConfirmacao),
   avisoDeErro: (p: Page) =>
     p.locator("main [aria-live] .aviso, main [role=alert]").first(),
   itensDoPagamento: (p: Page) => p.locator("main dl > div"),

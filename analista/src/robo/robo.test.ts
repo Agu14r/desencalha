@@ -1,11 +1,11 @@
 import { describe, expect, test } from "vitest";
-import { juntarFalhas, julgar } from "./confirmar.ts";
+import { juntarEspalhados, juntarFalhas, julgar } from "./confirmar.ts";
 import type { Teste } from "./execucao.ts";
 import { Fila } from "./fila.ts";
 import { nomeDaProva } from "./index.ts";
 import { ehPrimeiraPaginaDeCategoria, slugDoProduto } from "./mapa.ts";
 import { validarEndereco } from "./seguranca.ts";
-import type { Falha, Tela } from "./tipos.ts";
+import type { ErroEncontrado, Falha, Tela } from "./tipos.ts";
 
 describe("validarEndereco", () => {
   test.each(["http://localhost:3000", "http://127.0.0.1:3991/"])(
@@ -114,4 +114,28 @@ test("nomeDaProva serve para nome de arquivo", () => {
   expect(nomeDaProva({ chave: "tamanho:vestido-azul:Único" }, "webm")).toBe(
     "tamanho-vestido-azul-unico.webm",
   );
+});
+
+test("juntarEspalhados faz um erro só do que quebra em vários produtos", () => {
+  const erro = (produto: string | null): ErroEncontrado => ({
+    chave: `carrinho:${produto}`,
+    tipo: "carrinho-com-erro",
+    descricao: "O produto não entra no carrinho",
+    pagina: `/produto/${produto}`,
+    produto,
+    gravidade: "grave",
+    situacao: "confirmado",
+    telas: ["computador"],
+    vezes: 3,
+    prova: "a.webm",
+    tecnico: { passos: [], esperado: "", aconteceu: "", dados: [] },
+  });
+  const seis = ["a", "b", "c", "d", "e", "f"].map(erro);
+  const [junto, ...resto] = juntarEspalhados(seis, 20);
+  expect(resto).toEqual([]);
+  expect(junto?.produto).toBeNull();
+  expect(junto?.descricao).toContain("6 produtos");
+  // Poucos, ou uma parte pequena de uma loja grande, continuam separados.
+  expect(juntarEspalhados(seis.slice(0, 4), 20)).toHaveLength(4);
+  expect(juntarEspalhados(seis, 100)).toHaveLength(6);
 });

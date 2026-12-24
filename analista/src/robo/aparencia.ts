@@ -9,6 +9,7 @@ import type { TipoDeErro } from "./tipos.ts";
 
 type Problema =
   | "vazia"
+  | "incompleto"
   | "apagado"
   | "pequeno"
   | "sobreposto"
@@ -29,13 +30,15 @@ interface Limites {
   letra: number;
   /** O que já tem uma conferência própria. */
   menos: string;
+  /** Só olha dentro disto. */
+  dentro: string;
 }
 
 const MARCA = "data-navigg-achado";
 
 /** Roda dentro da página, então não pode usar nada de fora dela. */
 function olharAparencia(
-  { contraste, letra, menos }: Limites,
+  { contraste, letra, menos, dentro }: Limites,
   medir: (elemento: Element) => number | null,
 ): Achado[] {
   const achados: Achado[] = [];
@@ -64,7 +67,9 @@ function olharAparencia(
     );
   };
   const todos = (seletor: string) =>
-    [...document.querySelectorAll(seletor)].filter(aparece);
+    [...document.querySelectorAll(seletor)].filter(
+      (e) => e.closest(dentro) && aparece(e),
+    );
 
   // Uma área com título e mais nada, ou uma lista sem itens.
   const temConteudo = (area: Element) => {
@@ -81,6 +86,32 @@ function olharAparencia(
   }
   if (!temConteudo(document.querySelector("main") ?? document.body))
     anotar(document.querySelector("main") ?? document.body, "vazia");
+
+  // Em uma lista, quem não tem uma parte que todos os outros têm.
+  const partesDe = (item: Element) =>
+    new Set(
+      [item, ...item.querySelectorAll("*")]
+        .filter((e) => !e.closest("svg") || e.localName === "svg")
+        .flatMap((e) => {
+          const temTexto = [...e.childNodes].some(
+            (n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim(),
+          );
+          return temTexto
+            ? [e.localName, `${e.localName} com texto`]
+            : e.localName;
+        }),
+    );
+  for (const lista of todos("main ul, main ol, main tbody")) {
+    const itens = [...lista.children].map((e) => ({ e, partes: partesDe(e) }));
+    if (itens.length < 3) continue;
+    const partes = new Set(itens.flatMap((i) => [...i.partes]));
+    for (const parte of partes) {
+      const sem = itens.filter((i) => !i.partes.has(parte));
+      if (sem.length !== 1) continue;
+      anotar(sem[0]!.e, "incompleto", parte);
+      break;
+    }
+  }
 
   // Quem tem um texto próprio, e não só o dos filhos.
   const textos = todos("body *").filter(
@@ -186,6 +217,12 @@ const RELATOS: Record<Problema, Relatado> = {
     esperado: "Uma área com título tem alguma coisa dentro",
     aconteceu: () => "Só o título aparece",
   },
+  incompleto: {
+    tipo: "secao-vazia",
+    descricao: (nome) => `Falta uma parte em "${nome}"`,
+    esperado: "Os itens de uma lista têm as mesmas partes",
+    aconteceu: (medida) => `Só este item não tem: ${medida}`,
+  },
   apagado: {
     tipo: "texto-invisivel",
     descricao: (nome) =>
@@ -231,13 +268,14 @@ const RELATOS: Record<Problema, Relatado> = {
   },
 };
 
-const lerAparencia = (pagina: Page) =>
+const lerAparencia = (pagina: Page, dentro: string) =>
   // Como texto, a página recebe as duas funções de uma vez.
   pagina.evaluate<Achado[]>(
     `(${olharAparencia})(${JSON.stringify({
       contraste: REGRAS.robo.contrasteMinimo,
       letra: REGRAS.robo.letraMinima,
       menos: mapa.temConferenciaPropria,
+      dentro,
     } satisfies Limites)}, ${calcularContraste})`,
   );
 
@@ -245,9 +283,10 @@ const lerAparencia = (pagina: Page) =>
 export async function conferirAparencia(
   execucao: Execucao,
   lugar: { pagina: string; produto: string | null },
+  dentro = "body",
 ) {
   const { pagina } = execucao;
-  const achados = await lerAparencia(pagina);
+  const achados = await lerAparencia(pagina, dentro);
   const contados = new Set<string>();
   for (const [i, { problema, nome, medida }] of achados.entries()) {
     const { tipo, descricao, esperado, aconteceu } = RELATOS[problema];

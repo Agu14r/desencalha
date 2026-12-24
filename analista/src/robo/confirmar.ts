@@ -1,6 +1,6 @@
 import { REGRAS } from "../regras.ts";
 import type { Teste } from "./execucao.ts";
-import type { Falha, Tela } from "./tipos.ts";
+import type { ErroEncontrado, Falha, Tela } from "./tipos.ts";
 
 export interface FalhaVista {
   falha: Falha;
@@ -43,4 +43,42 @@ export function julgar(
   // Lenta em 2 de 3 vezes quer dizer que a mediana passou do limite.
   if (falha.tipo === "pagina-lenta") return "confirmado";
   return vezes >= tentativas ? "confirmado" : "instavel";
+}
+
+/**
+ * O mesmo tipo de erro em boa parte dos produtos tem uma causa só. Um aviso para
+ * a loja toda diz mais do que vinte iguais.
+ */
+export function juntarEspalhados(
+  erros: ErroEncontrado[],
+  produtos: number,
+): ErroEncontrado[] {
+  const { minimoDeEspalhados, parteDosEspalhados } = REGRAS.robo;
+  return [...Map.groupBy(erros, (e) => e.tipo).values()].flatMap((iguais) => {
+    const deProduto = iguais.filter((e) => e.produto !== null);
+    const quantos = new Set(deProduto.map((e) => e.produto)).size;
+    const [primeiro] = deProduto;
+    if (
+      !primeiro ||
+      quantos < minimoDeEspalhados ||
+      quantos < produtos * parteDosEspalhados
+    )
+      return iguais;
+    return [
+      ...iguais.filter((e) => e.produto === null),
+      {
+        ...primeiro,
+        produto: null,
+        descricao: `${primeiro.descricao}. Acontece em ${quantos} produtos`,
+        telas: [...new Set(deProduto.flatMap((e) => e.telas))],
+        tecnico: {
+          ...primeiro.tecnico,
+          dados: [
+            ...primeiro.tecnico.dados,
+            ["Produtos", deProduto.map((e) => e.produto).join(", ")],
+          ],
+        },
+      },
+    ];
+  });
 }

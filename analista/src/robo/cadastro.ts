@@ -78,9 +78,15 @@ export function compararMedidas(
   }
   if (naLoja === null) return "A tabela de medidas não aparece na página";
   const ler = (texto: string) => (texto.match(NUMERO_DE_MEDIDA) ?? []).join();
-  return ler(cadastro) === ler(naLoja)
-    ? null
-    : "A tabela de medidas não é a do cadastro";
+  if (ler(cadastro) !== ler(naLoja))
+    return "A tabela de medidas não é a do cadastro";
+  // "P: busto 88 cm | M: ..." começa cada parte com o tamanho.
+  const palavras = new Set(naLoja.split(/\s+/));
+  const falta = cadastro
+    .split("|")
+    .map((parte) => parte.split(":")[0]!.trim())
+    .find((tamanho) => !palavras.has(tamanho));
+  return falta ? `A tabela de medidas não mostra o tamanho ${falta}` : null;
 }
 
 /** Quem falta e quem sobra em uma categoria. */

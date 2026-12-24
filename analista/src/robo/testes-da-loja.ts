@@ -67,15 +67,16 @@ export const testeDeCategoria = (categoria: string): Teste => ({
       if (!(await execucao.abrir(href))?.ok()) return;
       await anotar();
     }
-    for (const slug of repetidos) {
+    const [repetido] = repetidos;
+    if (repetido) {
       await execucao.registrar({
-        chave: `repetido:/produto/${slug}`,
+        chave: `repetidos:${categoria}`,
         tipo: "produto-repetido",
-        descricao: "O produto aparece em mais de uma página da categoria",
+        descricao: "As páginas da categoria repetem produtos",
         esperado: "Cada produto aparece uma vez",
-        aconteceu: "Ele se repete em outra página",
+        aconteceu: `${contar(repetidos.size, "produto se repete", "produtos se repetem")}`,
         pagina: caminho,
-        produto: slug,
+        produto: null,
       });
     }
     for (const { slug, situacao } of compararCategoria(
