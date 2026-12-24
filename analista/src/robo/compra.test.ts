@@ -19,7 +19,10 @@ test("lê o valor que vem depois do nome, e não o anterior", () => {
 });
 
 describe("conferirTotal", () => {
-  const conta = { precoCentavos: 5000, quantidade: 2, freteCentavos: 1500 };
+  const conta = {
+    produtos: [{ precoCentavos: 5000, quantidade: 2 }],
+    freteCentavos: 1500,
+  };
 
   test("a conta que fecha não é erro", () => {
     expect(conferirTotal({ ...conta, totalCentavos: 11500 })).toBeNull();
@@ -31,7 +34,22 @@ describe("conferirTotal", () => {
     expect(erro?.aconteceu).toMatch(/100,00/);
   });
 
+  test("soma mais de um produto", () => {
+    const produtos = [
+      ...conta.produtos,
+      { precoCentavos: 3000, quantidade: 1 },
+    ];
+    const total = (totalCentavos: number) =>
+      conferirTotal({ ...conta, produtos, totalCentavos });
+    expect(total(14500)).toBeNull();
+    expect(total(11500)?.esperado).toMatch(/2 × .*50,00 \+ 1 × .*30,00/);
+  });
+
   test("sem um dos números, não acusa", () => {
+    const semPreco = [{ precoCentavos: null, quantidade: 1 }];
+    expect(
+      conferirTotal({ ...conta, produtos: semPreco, totalCentavos: 1 }),
+    ).toBeNull();
     expect(conferirTotal({ ...conta, totalCentavos: null })).toBeNull();
   });
 });

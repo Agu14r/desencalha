@@ -84,13 +84,17 @@ Quando algo falha, o robô testa mais duas vezes:
 
 ### Gravidade
 
-| Gravidade                    | Exemplos                                                                                                                                           |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Grave: estraga a compra      | tamanho em estoque que não seleciona; carrinho, frete ou pagamento com erro; botão de comprar escondido ou coberto; preço, tamanho ou total errado |
-| Médio: atrapalha a compra    | foto principal quebrada; preço ausente; link que não abre; busca com defeito; ordem por preço errada; quantidade que não muda; página lenta        |
-| Leve: não atrapalha a compra | desalinhamento visual; erro de código sem efeito visível                                                                                           |
+| Gravidade                    | Exemplos                                                                                                                                                    |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Grave: estraga a compra      | tamanho em estoque que não seleciona; carrinho, frete ou pagamento com erro; botão de comprar escondido ou coberto; preço, tamanho, estoque ou total errado |
+| Médio: atrapalha a compra    | foto principal quebrada; preço ausente; link que não abre; busca com defeito; ordem por preço errada; quantidade que não muda; página lenta                 |
+| Leve: não atrapalha a compra | desalinhamento visual; erro de código sem efeito visível                                                                                                    |
 
 **Contas da compra:** o robô compara o preço e o tamanho da página com os do carrinho e refaz o total: preço × quantidade + frete. Se algum desses números não aparece, ele não acusa nada. Quando o mesmo problema aparece em mais de um produto, o erro é da loja toda.
+
+**Cadastro:** o preço, a foto principal, o estoque de cada tamanho e a categoria vêm do banco, e o que o cliente vê precisa ser igual.
+
+**Texto que não dá para ler:** o contraste com o fundo é menor que 2 para 1. O recomendado para leitura é 4,5, mas abaixo de 2 o texto some. Se o fundo é uma imagem, o robô não mede.
 
 **Página lenta:** o conteúdo principal leva mais de 4 segundos para aparecer, na mediana de 3 carregamentos.
 

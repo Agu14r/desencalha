@@ -213,9 +213,21 @@ Depois de ver o MVP funcionando, a forma de usar mudou: de um comando que gera u
 - [x] 17.2 Acusar o que cobre o botão de comprar
 - [x] 17.3 Testar a busca sem acento e a ordem por preço
 - [x] 17.4 Criar os defeitos sutis, com gabarito, para os testes
-- [ ] 17.5 Repetir o teste às cegas com erros novos
+- [x] 17.5 Repetir o teste às cegas com erros novos: 5 de 14
 
 **Pronto quando:** os 7 defeitos sutis são encontrados, e nada é acusado na loja que funciona.
+
+## Sprint 18: comparar a loja com o cadastro
+
+**Objetivo:** achar diferenças em que ninguém pensou, em vez de aprender um erro por vez.
+
+- [x] 18.1 Comparar preço, foto, estoque e categoria com o cadastro
+- [x] 18.2 Comprar dois produtos, conferir a soma e remover um
+- [x] 18.3 Vigiar erros de código e textos de programa até o pagamento
+- [x] 18.4 Conferir se o preço dá para ler e se o menu aparece no celular
+- [ ] 18.5 Fazer a terceira rodada do teste às cegas
+
+**Pronto quando:** os 17 defeitos sutis são encontrados, e nada é acusado na loja que funciona.
 
 ## Ideias para depois
 

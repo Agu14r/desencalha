@@ -86,6 +86,8 @@ Isto serve para uma loja no próprio computador. Para uma loja real, a chave pre
 
 **O analista nunca lê o gabarito nem a configuração de defeitos.** Só os testes leem, para comparar com o que foi encontrado. Sem isso, o sistema estaria colando na prova.
 
+O robô recebe o cadastro (preço, foto, estoque e categoria), que é o que quem vende também sabe. Os defeitos ficam na loja, nunca no cadastro, e por isso ele vê a diferença.
+
 ## Tabelas
 
 ### Loja

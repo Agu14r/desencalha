@@ -10,7 +10,12 @@ export interface Tamanho {
   travado: boolean;
 }
 
-export function EscolhaDeTamanho({ tamanhos }: { tamanhos: Tamanho[] }) {
+interface Props {
+  tamanhos: Tamanho[];
+  falhaAoClicar: boolean;
+}
+
+export function EscolhaDeTamanho({ tamanhos, falhaAoClicar }: Props) {
   const [escolhido, setEscolhido] = useState<number | null>(null);
   const nome = tamanhos.find((t) => t.id === escolhido)?.nome;
 
@@ -28,6 +33,7 @@ export function EscolhaDeTamanho({ tamanhos }: { tamanhos: Tamanho[] }) {
               disabled={!tamanho.disponivel}
               onChange={() => {
                 if (!tamanho.travado) setEscolhido(tamanho.id);
+                if (falhaAoClicar) throw new Error("medidas is not defined");
               }}
             />
             <span>{tamanho.nome}</span>

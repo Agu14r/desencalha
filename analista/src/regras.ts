@@ -14,6 +14,8 @@ export const REGRAS = {
     lentidaoEmMilissegundos: 4000,
     /** Quanto o robô espera algo aparecer antes de dizer que falhou. */
     esperaEmMilissegundos: 10_000,
+    /** Abaixo disto, a cor do texto some no fundo. O recomendado é 4,5. */
+    contrasteMinimo: 2,
     /** Metade do processador, sem ocupar o computador inteiro. */
     testesAoMesmoTempo: Math.min(
       Math.max(Math.floor(availableParallelism() / 2), 4),

@@ -77,7 +77,8 @@ export async function adicionarAoCarrinho(
       texto: "Você já tem no carrinho o máximo disponível deste item.",
     };
   }
-  await guardar(definirQuantidade(itens, variacaoId, quantidade));
+  const guardados = estaLigado("carrinho-de-um-so") ? [] : itens;
+  await guardar(definirQuantidade(guardados, variacaoId, quantidade));
   return { tipo: "certo", texto: "Adicionado ao carrinho." };
 }
 
@@ -98,7 +99,7 @@ export async function mudarQuantidade(formulario: FormData) {
 
 export async function removerDoCarrinho(formulario: FormData) {
   const variacaoId = lerInteiro(formulario.get("variacao"));
-  if (!variacaoId) return;
+  if (!variacaoId || estaLigado("remover-parado")) return;
   await guardar(definirQuantidade(await lerItensDoCookie(), variacaoId, 0));
 }
 

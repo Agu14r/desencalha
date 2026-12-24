@@ -73,7 +73,8 @@ export async function analisar({
   pastaDosRelatorios,
   aoAvancar,
 }: Opcoes) {
-  const { hoje, produtos, dias, diasDoProduto } = await carregarDados(banco);
+  const { hoje, produtos, dias, diasDoProduto, cadastro } =
+    await carregarDados(banco);
   const analise = await banco.analise.create({
     data: { dataDeReferencia: hoje },
   });
@@ -81,7 +82,12 @@ export async function analisar({
   try {
     const nomeDaPasta = pastaDaAnalise(analise);
     const pasta = join(pastaDosRelatorios, nomeDaPasta);
-    const robo = await testarLoja(loja, join(pasta, "provas"), aoAvancar);
+    const robo = await testarLoja(
+      loja,
+      join(pasta, "provas"),
+      cadastro,
+      aoAvancar,
+    );
     const diagnosticos = diagnosticar(produtos, hoje, robo);
     const dados: DadosDaAnalise = {
       hoje,

@@ -17,6 +17,8 @@ interface Props {
   escondido: boolean;
   /** Defeito de propósito: algo invisível fica na frente do botão. */
   coberto: boolean;
+  /** Defeito de propósito: escolher um tamanho gera um erro de código. */
+  falhaAoClicar: boolean;
 }
 
 export function FormularioDeCompra({
@@ -24,6 +26,7 @@ export function FormularioDeCompra({
   tamanhos,
   escondido,
   coberto,
+  falhaAoClicar,
 }: Props) {
   const [aviso, adicionar, enviando] = useActionState(
     adicionarAoCarrinho,
@@ -50,7 +53,7 @@ export function FormularioDeCompra({
       {unico ? (
         <input type="hidden" name="variacao" value={unico.id} />
       ) : (
-        <EscolhaDeTamanho tamanhos={tamanhos} />
+        <EscolhaDeTamanho tamanhos={tamanhos} falhaAoClicar={falhaAoClicar} />
       )}
       {esgotado ? (
         <p className="aviso">Este produto está esgotado.</p>

@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import { abrirBanco } from "./banco";
 import { combina } from "./busca";
 import {
+  DEFEITOS_SUTIS,
   demorarSeLento,
   estaLigado,
   fotoPrincipal,
@@ -145,6 +146,9 @@ export async function buscarCategoria(
       slug: true,
       _count: { select: { produtos: true } },
       produtos: {
+        where: estaLigado("fora-da-categoria")
+          ? { slug: { not: DEFEITOS_SUTIS["fora-da-categoria"] } }
+          : {},
         select: CAMPOS_DO_CARTAO,
         orderBy:
           NA_ORDEM[
@@ -200,7 +204,7 @@ export async function buscarProduto(slug: string) {
     tamanhos: variacoes.map(({ id, tamanho, estoque }) => ({
       id,
       nome: tamanho,
-      disponivel: estoque > 0,
+      disponivel: estoque > 0 && !temDefeito("esgotado-com-estoque", slug),
       travado: tamanhoTravado(slug, tamanho),
     })),
   };

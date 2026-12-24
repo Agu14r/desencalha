@@ -11,7 +11,7 @@ import { Marca } from "@/componentes/sol";
 import { TAMANHO_MAXIMO_DA_BUSCA } from "@/lib/busca";
 import { obterCarrinho } from "@/lib/carrinho-atual";
 import { listarCategorias } from "@/lib/consultas";
-import { enderecoDasTrocas } from "@/lib/defeitos";
+import { enderecoDasTrocas, estaLigado } from "@/lib/defeitos";
 import "./estilos.css";
 
 export const metadata: Metadata = {
@@ -27,7 +27,13 @@ export default async function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="pt-BR">
       <body>
-        <header className="cabecalho">
+        <header
+          className={
+            estaLigado("menu-escondido-no-celular")
+              ? "cabecalho sem-menu"
+              : "cabecalho"
+          }
+        >
           <Link href="/" className="marca">
             <Marca />
           </Link>

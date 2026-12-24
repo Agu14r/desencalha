@@ -26,6 +26,16 @@ export const DEFEITOS_SUTIS = {
   "quantidade-parada": null,
   "busca-exige-acento": null,
   "ordem-invertida": null,
+  "preco-diferente-na-lista": "tenis-de-corrida",
+  "esgotado-com-estoque": "bolsa-tote-de-lona",
+  "fora-da-categoria": "camiseta-branca-lisa",
+  "foto-trocada": "tenis-branco-casual",
+  "frete-sem-numero": "tenis-de-lona",
+  "erro-ao-clicar": "camiseta-canelada",
+  "preco-invisivel": "vestido-longo-verde",
+  "carrinho-de-um-so": null,
+  "remover-parado": null,
+  "menu-escondido-no-celular": null,
 } as const;
 
 const TODOS = { ...DEFEITOS, ...DEFEITOS_SUTIS };
@@ -34,7 +44,7 @@ export type Defeito = keyof typeof TODOS;
 
 const TAMANHO_COM_DEFEITO = "M";
 const DEMORA_EM_MILISSEGUNDOS = 5000;
-const DIFERENCA_NO_CARRINHO = 1000;
+const DIFERENCA_DE_PRECO = 1000;
 
 export function lerDefeitos(texto: string | undefined): Set<Defeito> {
   const conhecidos = Object.keys(TODOS) as Defeito[];
@@ -68,17 +78,24 @@ export const temDefeito = (defeito: Defeito, slug: string) =>
 
 export const precoNoCarrinho = (slug: string, precoCentavos: number) =>
   temDefeito("preco-diferente-no-carrinho", slug)
-    ? precoCentavos + DIFERENCA_NO_CARRINHO
+    ? precoCentavos + DIFERENCA_DE_PRECO
     : precoCentavos;
 
 export const tamanhoTravado = (slug: string, tamanho: string) =>
   tamanho === TAMANHO_COM_DEFEITO && temDefeito("tamanho-nao-seleciona", slug);
 
-/** O endereço da foto principal, que aponta para o nada quando há defeito. */
+export const precoNaLista = (slug: string, precoCentavos: number) =>
+  temDefeito("preco-diferente-na-lista", slug)
+    ? precoCentavos - DIFERENCA_DE_PRECO
+    : precoCentavos;
+
+/** O endereço da foto principal, que aponta para o nada ou para outro produto quando há defeito. */
 export const fotoPrincipal = (slug: string, endereco: string) =>
   temDefeito("foto-quebrada", slug)
     ? endereco.replace(".webp", "-antiga.webp")
-    : endereco;
+    : temDefeito("foto-trocada", slug)
+      ? "/fotos/mochila-urbana-1.webp"
+      : endereco;
 
 export const enderecoDasTrocas = () =>
   estaLigado("link-quebrado") ? "/trocas-e-devolucoes" : "/trocas";
