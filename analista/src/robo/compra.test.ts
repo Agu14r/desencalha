@@ -64,3 +64,9 @@ test("acha preços fora de ordem, e aceita iguais", () => {
 test("tira acentos sem mudar o resto", () => {
   expect(semAcentos("Tênis de corrida")).toBe("Tenis de corrida");
 });
+
+test("não lê o valor da linha seguinte quando falta o primeiro", () => {
+  const texto = "Frete, em até 5 dias úteis\nR$ NaN\nTotal com frete\nR$ 95,00";
+  expect(lerValorDe(texto, /Frete, em até \d+ dias úteis/)).toBeNull();
+  expect(lerValorDe(texto, /Total com frete/)).toBe(9500);
+});

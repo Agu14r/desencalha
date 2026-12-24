@@ -1,13 +1,14 @@
 // O que o robô sabe testar. Cada função faz o que um cliente faria e registra o
 // que der errado.
 import { setTimeout as esperar } from "node:timers/promises";
-import type { Page } from "playwright";
+import type { Locator, Page } from "playwright";
 import { REGRAS } from "../regras.ts";
 import { emReais } from "../formatos.ts";
-import { compararEstoque } from "./cadastro.ts";
+import { compararEstoque, juntarEspacos } from "./cadastro.ts";
 import {
   acharForaDeOrdem,
   conferirTotal,
+  lerTodosOsReais,
   lerReais,
   lerValorDe,
   semAcentos,
@@ -15,8 +16,10 @@ import {
 import {
   conferirCabecalho,
   conferirCartoes,
+  conferirLinksDeCategoria,
   conferirMidia,
   conferirProduto,
+  conferirRepetidos,
   conferirTexto,
   contarErrosDeCodigo,
   lerCartoes,
@@ -86,6 +89,35 @@ export async function inspecionar(
   const produto = slugDoProduto(caminho);
   const comum = { pagina: caminho, produto };
 
+  const { pathname } = new URL(pagina.url());
+  if (pathname !== caminho.split("?")[0]) {
+    await execucao.registrar({
+      ...comum,
+      chave: `desvio:${caminho}`,
+      tipo: "link-errado",
+      descricao: `O endereço ${caminho} abre outra página`,
+      esperado: "O link abre a página que promete",
+      aconteceu: `Quem abre ${caminho} vai parar em ${pathname}`,
+    });
+    return { ...vista, links: await lerLinks(pagina) };
+  }
+  const titulo = juntarEspacos(
+    (await mapa.titulo(pagina).allInnerTexts()).join(" "),
+  );
+  // No produto, o nome vazio é uma diferença com o cadastro.
+  if (!produto && (!titulo || !(await pagina.title()))) {
+    await execucao.registrar({
+      ...comum,
+      chave: `sem-titulo:${caminho.split("?")[0]}`,
+      tipo: "elemento-sem-nome",
+      descricao: "A página não tem título",
+      esperado: "A página diz onde o cliente está",
+      aconteceu: titulo
+        ? "O título da aba está vazio"
+        : "Não há um título principal na página",
+    });
+  }
+
   if (tela === "computador") {
     const { tempo, resposta } = await medirAparecimento(pagina);
     if (tempo > REGRAS.robo.lentidaoEmMilissegundos) {
@@ -121,14 +153,16 @@ export async function inspecionar(
   if (produto) await conferirProduto(execucao, { pagina: caminho, produto });
   await conferirCartoes(execucao, caminho);
   await conferirTexto(execucao, comum);
-  if (caminho === "/") await conferirCabecalho(execucao, caminho);
+  await conferirRepetidos(execucao, caminho);
+  await conferirLinksDeCategoria(execucao, caminho);
+  await conferirCabecalho(execucao, caminho);
 
   await espera;
   await contarErrosDeCodigo(execucao, comum);
 
   return {
     ...vista,
-    titulo: await mapa.titulo(pagina).first().innerText(),
+    titulo,
     links: await lerLinks(pagina),
   };
 }
@@ -375,7 +409,315 @@ async function conferirCarrinho(
     }
   }
   const quantidade = Number(await mapa.quantidade(linha).innerText());
-  return { precoCentavos, quantidade };
+  const certo = execucao.cadastro.get(slug);
+  const subtotal = lerTodosOsReais(await linha.innerText()).at(-1);
+  if (precoCentavos !== null && subtotal !== precoCentavos * quantidade) {
+    await execucao.registrar(
+      {
+        ...comum,
+        chave: "subtotal",
+        podeSerGeral: true,
+        tipo: "valor-errado",
+        descricao: "No carrinho, o valor do produto não bate com a quantidade",
+        esperado: `${quantidade} × ${emReais(precoCentavos)} = ${emReais(quantidade * precoCentavos)}`,
+        aconteceu: `O valor mostrado é ${subtotal === undefined ? "nenhum" : emReais(subtotal)}`,
+      },
+      linha,
+    );
+  }
+  const totalDosProdutos = lerValorDe(
+    await mapa.frete(pagina).innerText(),
+    mapa.nomes.totalDosProdutos,
+  );
+  if (
+    precoCentavos !== null &&
+    totalDosProdutos !== null &&
+    totalDosProdutos !== precoCentavos * quantidade
+  ) {
+    await execucao.registrar(
+      {
+        ...comum,
+        chave: "total-dos-produtos",
+        podeSerGeral: true,
+        tipo: "valor-errado",
+        descricao: "O total dos produtos não é a soma do que está no carrinho",
+        esperado: `O total é ${emReais(quantidade * precoCentavos)}`,
+        aconteceu: `O total mostrado é ${emReais(totalDosProdutos)}`,
+      },
+      mapa.frete(pagina),
+    );
+  }
+  if (!(await apareceu(mapa.carrinhoCom(pagina, quantidade), 3000))) {
+    await execucao.registrar({
+      ...comum,
+      chave: "contador",
+      podeSerGeral: true,
+      tipo: "contagem-errada",
+      descricao: "O número no ícone do carrinho está errado",
+      esperado: `O ícone mostra ${quantidade}`,
+      aconteceu: "O ícone mostra outro número",
+    });
+  }
+  if (certo) {
+    const nome = juntarEspacos(
+      await mapa.linkDoProduto(pagina, slug).innerText(),
+    );
+    if (nome !== juntarEspacos(certo.nome)) {
+      await execucao.registrar(
+        {
+          ...comum,
+          chave: "nome-no-carrinho",
+          podeSerGeral: true,
+          tipo: "ficha-errada",
+          descricao: `O carrinho chama o produto de "${nome}"`,
+          esperado: `O nome é "${certo.nome}"`,
+          aconteceu: `O nome é "${nome}"`,
+        },
+        linha,
+      );
+    }
+    await conferirFotoDaCompra(execucao, slug, linha, comum.pagina);
+  }
+  const doCarrinho = mapa.nomes.tamanho.exec(await linha.innerText())?.[1];
+  return { precoCentavos, quantidade, tamanho: doCarrinho };
+}
+
+/** A foto pequena do carrinho e do pagamento é a do produto. */
+async function conferirFotoDaCompra(
+  execucao: Execucao,
+  slug: string,
+  onde: Locator,
+  caminho: string,
+) {
+  const certa = execucao.cadastro.get(slug)?.foto;
+  const imagem = onde.locator("img").first();
+  if (!certa) return;
+  const endereco =
+    (await imagem.count()) > 0
+      ? await imagem.evaluate(async (img: HTMLImageElement) => {
+          await img.decode().catch(() => {});
+          // A que não carrega já é contada como quebrada.
+          return img.naturalWidth === 0 ? null : new URL(img.src).pathname;
+        })
+      : "nenhuma";
+  if (endereco === null || endereco === certa) return;
+  await execucao.registrar(
+    {
+      // A mesma da página do produto: é a mesma foto errada.
+      chave: `foto-trocada:${slug}`,
+      tipo: "foto-trocada",
+      descricao: "A foto da compra não é a do produto",
+      esperado: `A foto é ${certa}`,
+      aconteceu: `A foto é ${endereco}`,
+      pagina: caminho,
+      produto: slug,
+    },
+    onde,
+  );
+}
+
+interface CompraNoCarrinho {
+  precoCentavos: number | null;
+  quantidade: number;
+  tamanho: string | undefined;
+}
+
+/** O frete e o prazo que o carrinho mostra, contra os do cadastro. */
+async function conferirFrete(execucao: Execucao, slug: string) {
+  const area = mapa.frete(execucao.pagina);
+  const texto = await area.innerText();
+  const valor = lerValorDe(texto, mapa.nomes.frete);
+  const prazo = Number(mapa.nomes.prazo.exec(texto)?.[1]);
+  const certo = execucao.cadastro.get(slug);
+  const comum = {
+    podeSerGeral: true as const,
+    pagina: mapa.caminhoDoCarrinho,
+    produto: slug,
+  };
+  if (certo && valor !== null && valor !== certo.freteCentavos) {
+    await execucao.registrar(
+      {
+        ...comum,
+        chave: "frete-do-cadastro",
+        tipo: "valor-errado",
+        descricao: `O frete cobrado é ${emReais(valor)}, e no cadastro é ${emReais(certo.freteCentavos)}`,
+        esperado: `O frete é ${emReais(certo.freteCentavos)}`,
+        aconteceu: `O frete é ${emReais(valor)}`,
+      },
+      area,
+    );
+  }
+  if (certo && prazo && prazo !== certo.prazoDias) {
+    await execucao.registrar(
+      {
+        ...comum,
+        chave: "prazo-do-cadastro",
+        tipo: "ficha-errada",
+        descricao: `O carrinho promete a entrega em ${prazo} dias, e o cadastro diz ${certo.prazoDias}`,
+        esperado: `O prazo é de ${certo.prazoDias} dias`,
+        aconteceu: `O prazo é de ${prazo} dias`,
+      },
+      area,
+    );
+  }
+  return valor;
+}
+
+/** O pagamento cobra o que o carrinho mostrou, item por item. */
+async function conferirPagamento(
+  execucao: Execucao,
+  slug: string,
+  compra: CompraNoCarrinho,
+  freteDoCarrinho: number | null,
+) {
+  const { pagina } = execucao;
+  const area = mapa.resumoDoPagamento(pagina);
+  const comum = {
+    podeSerGeral: true as const,
+    pagina: mapa.caminhoDoPagamento,
+    produto: slug,
+  };
+  const frete = lerValorDe(await area.innerText(), mapa.nomes.frete);
+  if (frete !== freteDoCarrinho && freteDoCarrinho !== null) {
+    const mostrado = frete === null ? "nenhum" : emReais(frete);
+    await execucao.registrar(
+      {
+        ...comum,
+        chave: "frete-no-pagamento",
+        tipo: "valor-errado",
+        descricao: `O frete era ${emReais(freteDoCarrinho)} no carrinho e virou ${mostrado} no pagamento`,
+        esperado: `O frete continua ${emReais(freteDoCarrinho)}`,
+        aconteceu: `O frete no pagamento é ${mostrado}`,
+      },
+      area,
+    );
+  }
+
+  const linha = mapa.itensDoPagamento(pagina).first();
+  const texto = await linha.innerText();
+  const [, quantos, nome, tamanho] =
+    mapa.nomes.itemDoPagamento.exec(texto) ?? [];
+  const valor = lerReais(texto);
+  const certo = execucao.cadastro.get(slug);
+  if (compra.tamanho !== tamanho && nome) {
+    await execucao.registrar(
+      {
+        ...comum,
+        chave: "tamanho-no-pagamento",
+        tipo: "tamanho-trocado",
+        descricao: `O carrinho tem o tamanho ${compra.tamanho ?? "único"}, e o pagamento mostra ${tamanho ?? "nenhum"}`,
+        esperado: "O pagamento mostra o mesmo tamanho do carrinho",
+        aconteceu: `O pagamento mostra ${tamanho ?? "nenhum"}`,
+      },
+      linha,
+    );
+  }
+  const errados: string[] = [];
+  if (!nome) errados.push("não mostra o produto");
+  else if (certo && juntarEspacos(nome) !== juntarEspacos(certo.nome))
+    errados.push(`mostra "${nome}"`);
+  if (quantos && Number(quantos) !== compra.quantidade)
+    errados.push(`mostra ${quantos} em vez de ${compra.quantidade}`);
+  if (
+    compra.precoCentavos !== null &&
+    valor !== compra.precoCentavos * compra.quantidade
+  )
+    errados.push(`cobra ${valor === null ? "nada" : emReais(valor)}`);
+  if (errados.length > 0) {
+    await execucao.registrar(
+      {
+        ...comum,
+        chave: "item-no-pagamento",
+        tipo: "valor-errado",
+        descricao: `O pagamento não repete o que está no carrinho: ${errados.join(", ")}`,
+        esperado: `${compra.quantidade} × ${certo?.nome ?? slug}, com o valor do carrinho`,
+        aconteceu: juntarEspacos(texto),
+      },
+      linha,
+    );
+  }
+  await conferirFotoDaCompra(execucao, slug, linha, comum.pagina);
+
+  const botao = mapa.finalizar(pagina);
+  const cobre = await acharOQueCobre(botao);
+  if (cobre === null && (await botao.isEnabled())) return;
+  await execucao.registrar(
+    {
+      ...comum,
+      chave: "finalizar-travado",
+      tipo: "compra-travada",
+      descricao: "O botão de finalizar o pedido não aceita o clique",
+      esperado: "O botão pode ser clicado",
+      aconteceu: cobre ? "Outro elemento está na frente" : "Está desativado",
+      dados: cobre ? [["O que cobre", cobre]] : [],
+    },
+    botao,
+  );
+}
+
+/** O aviso que aparece quando o produto entra no carrinho. */
+async function conferirConfirmacao(
+  execucao: Execucao,
+  slug: string,
+  tamanho: string,
+) {
+  const certo = execucao.cadastro.get(slug);
+  const area = mapa.confirmacao(execucao.pagina);
+  if (!certo) return;
+  const comum = {
+    podeSerGeral: true as const,
+    pagina: `/produto/${slug}`,
+    produto: slug,
+  };
+  if (!(await apareceu(area, 3000))) {
+    await execucao.registrar({
+      ...comum,
+      chave: "sem-confirmacao",
+      tipo: "aviso-ausente",
+      descricao: "A loja não avisa que o produto entrou no carrinho",
+      esperado: "Uma confirmação aparece depois do clique",
+      aconteceu: "Só o número do carrinho muda",
+    });
+    return;
+  }
+  const texto = juntarEspacos(await area.innerText());
+  const preco = lerReais(texto);
+  const mostraTamanho = mapa.nomes.tamanho.exec(texto)?.[1];
+  const errados: string[] = [];
+  if (!texto.includes(certo.nome)) errados.push("o nome");
+  if (tamanho && mostraTamanho !== tamanho) errados.push("o tamanho");
+  if (preco !== null && preco !== certo.precoCentavos) errados.push("o preço");
+  if (errados.length === 0) return;
+  await execucao.registrar(
+    {
+      ...comum,
+      chave: "confirmacao",
+      tipo: "ficha-errada",
+      descricao: `O aviso de "adicionado ao carrinho" mostra errado: ${errados.join(", ")}`,
+      esperado: `${certo.nome}${tamanho && `, tamanho ${tamanho}`}, ${emReais(certo.precoCentavos)}`,
+      aconteceu: texto,
+    },
+    area,
+  );
+}
+
+/** Um passo que funciona, mas demora demais. */
+async function conferirDemora(
+  execucao: Execucao,
+  passo: { nome: string; pagina: string; produto: string; inicio: number },
+) {
+  const demorou = performance.now() - passo.inicio;
+  if (demorou <= REGRAS.robo.lentidaoEmMilissegundos) return;
+  await execucao.registrar({
+    chave: `lento:${passo.nome}`,
+    podeSerGeral: true,
+    tipo: "passo-lento",
+    descricao: `${passo.nome} demora ${emSegundos(demorou)}`,
+    esperado: `A loja responde em até ${emSegundos(REGRAS.robo.lentidaoEmMilissegundos)}`,
+    aconteceu: `A resposta levou ${emSegundos(demorou)}`,
+    pagina: passo.pagina,
+    produto: passo.produto,
+  });
 }
 
 /** Refaz a conta do total. Os números vêm da própria tela. */
@@ -591,8 +933,17 @@ export const testeDeProduto = (
       }
     }
     execucao.passo('Clicar em "Adicionar ao carrinho"');
+    const cliqueNoBotao = performance.now();
     await botao.click();
     const foiParaOCarrinho = await apareceu(mapa.carrinhoComItem(pagina));
+    if (foiParaOCarrinho) {
+      await conferirDemora(execucao, {
+        ...lugar,
+        nome: "Pôr no carrinho",
+        inicio: cliqueNoBotao,
+      });
+      await conferirConfirmacao(execucao, slug, nomeDoBom);
+    }
     if (foiParaOCarrinho) await execucao.abrir(mapa.caminhoDoCarrinho);
     if (
       !foiParaOCarrinho ||
@@ -621,6 +972,7 @@ export const testeDeProduto = (
       .waitForResponse((r) => r.url().includes("frete"))
       .catch(() => null);
     execucao.passo(`Digitar o CEP ${mapa.cepDeTeste} e clicar em "Calcular"`);
+    const cliqueNoFrete = performance.now();
     await mapa.calcularFrete(pagina).click();
     const resposta = await respostaDoFrete;
     const freteCerto = resposta?.ok() ?? false;
@@ -655,6 +1007,12 @@ export const testeDeProduto = (
     }
 
     const noCarrinho = { pagina: mapa.caminhoDoCarrinho, produto: slug };
+    await conferirDemora(execucao, {
+      ...noCarrinho,
+      nome: "Calcular o frete",
+      inicio: cliqueNoFrete,
+    });
+    const frete = await conferirFrete(execucao, slug);
     await conferirTexto(execucao, noCarrinho);
     await conferirMidia(execucao, { ...noCarrinho, produto: null });
     await conferirConta(execucao, slug, compra, "carrinho");
@@ -662,6 +1020,7 @@ export const testeDeProduto = (
     await mapa.irParaPagamento(pagina).click();
     if (await apareceu(mapa.finalizar(pagina))) {
       await conferirConta(execucao, slug, compra, "pagamento");
+      await conferirPagamento(execucao, slug, compra, frete);
       // Se a compra parou antes, o erro que a parou já foi contado.
       const noPagamento = { pagina: mapa.caminhoDoPagamento, produto: slug };
       await conferirTexto(execucao, noPagamento);

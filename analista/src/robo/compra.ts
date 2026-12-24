@@ -10,10 +10,19 @@ export function lerReais(texto: string): number | null {
   return valor ? Number(valor.replace(/\D/g, "")) : null;
 }
 
+/** Todos os valores em reais do texto, na ordem. */
+export const lerTodosOsReais = (texto: string): number[] =>
+  [...texto.matchAll(new RegExp(VALOR, "g"))].map(([valor]) =>
+    Number(valor.replace(/\D/g, "")),
+  );
+
 /** O valor que vem logo depois de um nome, como em "Total com frete R$ 95,00". */
 export function lerValorDe(texto: string, nome: RegExp): number | null {
   const achado = nome.exec(texto);
-  return achado && lerReais(texto.slice(achado.index + achado[0].length));
+  if (!achado) return null;
+  // Se o valor não vem logo em seguida, como em "R$ NaN", ele não existe.
+  const resto = texto.slice(achado.index + achado[0].length).trimStart();
+  return VALOR.exec(resto)?.index === 0 ? lerReais(resto) : null;
 }
 
 export interface ContaDaCompra {

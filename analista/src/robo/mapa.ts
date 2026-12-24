@@ -20,6 +20,9 @@ export const mapa = {
   // Só o produto da página, sem as sugestões que vêm depois dele.
   produto: (p: Page) => p.locator("main article").first(),
   tamanhos: (p: Page) => p.getByRole("radio"),
+  tamanhoEscolhido: (p: Page) => p.getByRole("radio", { checked: true }),
+  opcaoDeTamanho: (p: Page, nome: string) =>
+    p.getByRole("radio", { name: nome, exact: true }),
   // Pelo texto, e não pela função, para achar o botão mesmo quando escondido.
   botaoDeComprar: (p: Page) =>
     p.locator("button", { hasText: "Adicionar ao carrinho" }),
@@ -37,6 +40,9 @@ export const mapa = {
   // O que o robô lê para conferir a compra.
   preco: (p: Page) => p.locator("main article .produto-preco"),
   fotoPrincipal: (p: Page) => p.locator("main article .galeria-lupa img"),
+  miniaturas: (p: Page) => p.locator("main article .galeria-miniaturas button"),
+  categoriaDoProduto: (p: Page) =>
+    p.locator('main article a[href^="/categoria/"]'),
   medidas: (p: Page) => p.locator("main article table"),
   selo: /esgotado/i,
   remover: (linha: Locator) => linha.getByRole("button", { name: /^Remover/ }),
@@ -44,11 +50,20 @@ export const mapa = {
     p.locator("main li", { has: p.locator(`a[href="/produto/${slug}"]`) }),
   quantidade: (linha: Locator) => linha.locator("output"),
   aumentar: (linha: Locator) => linha.getByRole("button", { name: "Aumentar" }),
+  diminuir: (linha: Locator) => linha.getByRole("button", { name: "Diminuir" }),
+  /** O que a página diz depois de pôr um produto no carrinho. */
+  confirmacao: (p: Page) => p.locator(".adicionado"),
+  avisoDeErro: (p: Page) =>
+    p.locator("main [aria-live] .aviso, main [role=alert]").first(),
+  itensDoPagamento: (p: Page) => p.locator("main dl > div"),
   frete: (p: Page) => p.getByRole("region", { name: "Frete" }),
   resumoDoPagamento: (p: Page) => p.locator("main dl"),
   nomes: {
     tamanho: /tamanho (\S+)/i,
     frete: /Frete, em até \d+ dias? úte?is/,
+    prazo: /Frete, em até (\d+)/,
+    totalDosProdutos: /Total dos produtos/,
+    itemDoPagamento: /^\s*(\d+) × (.+?)(?:, tamanho (\S+))?\s*$/m,
     totalDoCarrinho: /Total com frete/,
     totalDoPagamento: /Total(?=\s*R\$)/,
   },
@@ -68,6 +83,14 @@ export const mapa = {
     p.getByRole("navigation", { name: "Páginas" }).getByRole("link"),
   segundaPagina: (p: Page) =>
     p.getByRole("link", { name: "Página 2", exact: true }),
+
+  contagem: /(\d+) produtos?\b/,
+  semResultado: /nenhum|não encontr|não ach/i,
+  palavraQueNaoExiste: "xyzqwk",
+  enderecosErrados: ["/produto/nao-existe-mesmo", "/categoria/nao-existe"],
+  /** O que as conferências do produto já olham, com o nome dele no aviso. */
+  temConferenciaPropria:
+    "main article h1, main article .produto-preco, main article form button[type=submit]",
 
   // O que o cliente usa para se achar na loja.
   botaoDoMenu: (p: Page) => p.getByRole("button", { name: /menu/i }),

@@ -2,6 +2,7 @@
 import type { Locator, Page } from "playwright";
 import { contar, emReais } from "../formatos.ts";
 import { REGRAS } from "../regras.ts";
+import { conferirAparencia } from "./aparencia.ts";
 import {
   acharTextoEstranho,
   compararMedidas,
@@ -116,7 +117,21 @@ export async function conferirMidia(execucao: Execucao, comum: Lugar) {
     );
   }
 
-  if (tela === "celular") {
+  for (const arquivo of execucao.arquivosComErro) {
+    await execucao.registrar({
+      ...comum,
+      chave: `arquivo:${arquivo}`,
+      podeSerGeral: true,
+      tipo: "arquivo-com-erro",
+      descricao: "Um arquivo que a página usa não carrega",
+      esperado: "A loja entrega todos os arquivos da página",
+      aconteceu: "O servidor respondeu com erro",
+      dados: [["Arquivo", arquivo]],
+    });
+  }
+  await conferirAparencia(execucao, comum);
+
+  {
     const sobra = await pagina.evaluate(
       () =>
         document.documentElement.scrollWidth -
@@ -127,7 +142,7 @@ export async function conferirMidia(execucao: Execucao, comum: Lugar) {
         ...comum,
         chave: `cortada:${comum.pagina}`,
         tipo: "pagina-cortada",
-        descricao: `No celular, a página passa ${sobra} pixels da largura da tela`,
+        descricao: `No ${tela}, a página passa ${sobra} pixels da largura da tela`,
         esperado: "A página cabe na largura da tela",
         aconteceu: `Sobram ${sobra} pixels para o lado`,
       });
@@ -223,6 +238,41 @@ export async function conferirProduto(
       },
       (await onde.count()) > 0 ? onde : undefined,
     );
+  }
+
+  const categoria = mapa.categoriaDoProduto(pagina).first();
+  if (certo && (await categoria.count()) > 0) {
+    const href = await categoria.getAttribute("href");
+    const nome = juntarEspacos(await categoria.innerText());
+    if (
+      href !== mapa.caminhoDaCategoria(certo.categoria) ||
+      nome !== certo.nomeDaCategoria
+    ) {
+      await execucao.registrar(
+        {
+          ...comum,
+          chave: "categoria-do-produto",
+          podeSerGeral: true,
+          tipo: "ficha-errada",
+          descricao: "A página mostra a categoria errada do produto",
+          esperado: `Um link "${certo.nomeDaCategoria}" para ${mapa.caminhoDaCategoria(certo.categoria)}`,
+          aconteceu: `O link "${nome}" vai para ${href}`,
+        },
+        categoria,
+      );
+    }
+  }
+  const aba = await pagina.title();
+  if (certo && !aba.includes(certo.nome)) {
+    await execucao.registrar({
+      ...comum,
+      chave: "nome-na-aba",
+      podeSerGeral: true,
+      tipo: "ficha-errada",
+      descricao: "O nome do produto não está no título da aba",
+      esperado: `O título da aba tem "${certo.nome}"`,
+      aconteceu: `O título da aba é "${aba}"`,
+    });
   }
 
   const foto = mapa.fotoPrincipal(pagina);
@@ -368,6 +418,91 @@ export async function lerCartoes({ pagina }: Execucao) {
     const slug = slugDoProduto(caminho);
     return slug ? { slug, texto, foto, preco: lerReais(texto) } : [];
   });
+}
+
+/** Um link com o nome de uma categoria precisa abrir essa categoria. */
+export async function conferirLinksDeCategoria(
+  execucao: Execucao,
+  caminho: string,
+) {
+  const categorias = new Map(
+    [...execucao.cadastro.values()].map((p) => [
+      p.nomeDaCategoria,
+      mapa.caminhoDaCategoria(p.categoria),
+    ]),
+  );
+  const links = await execucao.pagina.locator("a[href]").evaluateAll((todos) =>
+    todos.map((a) => ({
+      texto: (a as HTMLElement).innerText.trim(),
+      href: new URL((a as HTMLAnchorElement).href).pathname,
+    })),
+  );
+  const naoVistos = new Set(categorias.keys());
+  for (const { texto, href } of links) {
+    const certo = categorias.get(texto);
+    if (!certo) continue;
+    naoVistos.delete(texto);
+    if (href === certo) continue;
+    await execucao.registrar(
+      {
+        chave: `link-errado:${texto}`,
+        tipo: "link-errado",
+        descricao: `O link "${texto}" leva a outro lugar`,
+        esperado: `O link abre ${certo}`,
+        aconteceu: `O link abre ${href}`,
+        pagina: caminho,
+        produto: null,
+      },
+      execucao.pagina
+        .locator("a[href]", { hasText: texto })
+        .filter({ visible: true })
+        .first(),
+    );
+  }
+  // Só na página inicial, onde todas precisam estar à mão.
+  if (caminho !== "/") return;
+  const [falta] = naoVistos;
+  if (!falta) return;
+  await execucao.registrar({
+    chave: "categoria-sem-link",
+    tipo: "parte-escondida",
+    descricao: `Nenhum link leva à categoria ${falta}`,
+    esperado: "A página inicial leva a todas as categorias",
+    aconteceu: `Falta ${[...naoVistos].join(", ")}`,
+    pagina: caminho,
+    produto: null,
+  });
+}
+
+/** O mesmo produto duas vezes na mesma lista. */
+export async function conferirRepetidos(execucao: Execucao, caminho: string) {
+  const repetido = await mapa.cartoes(execucao.pagina).evaluateAll((todos) => {
+    const vistos = new Set<string>();
+    return todos.flatMap((a) => {
+      const lista = a.closest("ul, ol, section");
+      const irmaos = [
+        ...document.querySelectorAll("main ul, main ol, main section"),
+      ];
+      const chave = `${lista ? irmaos.indexOf(lista) : -1} ${(a as HTMLAnchorElement).pathname}`;
+      if (vistos.has(chave)) return [(a as HTMLAnchorElement).pathname];
+      vistos.add(chave);
+      return [];
+    });
+  });
+  const [primeiro] = repetido;
+  if (!primeiro) return;
+  await execucao.registrar(
+    {
+      chave: `repetido:${primeiro}`,
+      tipo: "produto-repetido",
+      descricao: "O produto aparece duas vezes na mesma lista",
+      esperado: "Cada produto aparece uma vez",
+      aconteceu: `${contar(repetido.length, "produto repetido", "produtos repetidos")}`,
+      pagina: caminho,
+      produto: slugDoProduto(primeiro),
+    },
+    execucao.pagina.locator(`main a[href="${primeiro}"]`).last(),
+  );
 }
 
 /** O que precisa estar à mão em qualquer tela. */
