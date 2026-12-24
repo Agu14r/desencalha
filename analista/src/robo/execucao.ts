@@ -165,6 +165,8 @@ export class Execucao {
       path: join(this.#gravacao.pasta, capaDoVideo(this.#gravacao.arquivo)),
       type: "jpeg",
       quality: 70,
+      // Pula para o fim das animações, para nada sair meio apagado.
+      animations: "disabled",
     });
     if (this.#gravacao.comVideo) await this.pagina.waitForTimeout(2000);
     throw new FimDaGravacao();

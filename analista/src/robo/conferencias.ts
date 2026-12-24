@@ -45,15 +45,20 @@ export async function conferirTexto(execucao: Execucao, lugar: Lugar) {
   const area = execucao.pagina.locator("body");
   const estranho = acharTextoEstranho(await area.innerText());
   if (!estranho) return;
-  await execucao.registrar({
-    ...lugar,
-    chave: `texto:${lugar.produto ?? lugar.pagina}`,
-    tipo: "texto-estranho",
-    descricao: `A página mostra "${estranho.slice(0, 80)}"`,
-    esperado: "O cliente só lê textos e valores de verdade",
-    aconteceu: "Faltou um dado, e o código o escreveu mesmo assim",
-    dados: [["Texto", estranho.slice(0, 300)]],
-  });
+  const achado = area.getByText(estranho).first();
+  await execucao.registrar(
+    {
+      ...lugar,
+      chave: `texto:${lugar.produto ?? lugar.pagina}`,
+      tipo: "texto-estranho",
+      descricao: `A página mostra "${estranho.slice(0, 80)}"`,
+      esperado: "O cliente só lê textos e valores de verdade",
+      aconteceu: "Faltou um dado, e o código o escreveu mesmo assim",
+      dados: [["Texto", estranho.slice(0, 300)]],
+    },
+    // Um texto dividido em vários elementos não é achado, e fica sem marca.
+    (await achado.count()) > 0 ? achado : undefined,
+  );
 }
 
 /** O preço, a foto e a aparência da página do produto. */
