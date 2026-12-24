@@ -38,7 +38,7 @@ A loja é falsa e foi feita para isso: tem 8 defeitos que ligam e desligam e 5 p
 A cada mudança no código, um [teste do sistema completo](analista/sistema/sistema.test.ts) confere que:
 
 - com os defeitos ligados, os 8 são encontrados, e cada diagnóstico bate com o gabarito;
-- com 36 defeitos mais sutis, em que a loja funciona mas entrega a coisa errada, todos são encontrados;
+- com 39 defeitos mais sutis, em que a loja funciona mas entrega a coisa errada, todos são encontrados;
 - com os defeitos desligados, nenhum erro é acusado;
 - nenhum pedido é criado.
 

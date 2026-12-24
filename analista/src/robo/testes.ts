@@ -708,6 +708,7 @@ async function conferirConfirmacao(
   // O aviso é uma parte nova da página, com textos e botões próprios.
   await conferirAparencia(execucao, comum, mapa.areaDaConfirmacao);
   const errados: string[] = [];
+  if (!mapa.tituloDaConfirmacao.test(texto)) errados.push("o título");
   if (!texto.includes(certo.nome)) errados.push("o nome");
   if (tamanho && mostraTamanho !== tamanho) errados.push("o tamanho");
   if (certo.foto && !(await area.locator("img").count()))

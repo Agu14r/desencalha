@@ -419,4 +419,25 @@ export const defeitosSutis: DefeitoPlantado[] = [
     pagina: "/carrinho",
     oQueAcontece: "o carrinho não mostra o tamanho escolhido",
   },
+  {
+    nome: "perdido-sem-saida",
+    gravidade: "medio",
+    produto: null,
+    pagina: "/produto/nao-existe-mesmo",
+    oQueAcontece: "o botão da página não encontrada não leva a lugar nenhum",
+  },
+  {
+    nome: "coluna-sem-titulo",
+    gravidade: "medio",
+    produto: null,
+    pagina: "/produto",
+    oQueAcontece: "a tabela de medidas não diz o que é cada coluna",
+  },
+  {
+    nome: "contagem-sem-palavra",
+    gravidade: "medio",
+    produto: null,
+    pagina: "/categoria",
+    oQueAcontece: "a categoria mostra um número sem dizer que são produtos",
+  },
 ];

@@ -49,6 +49,17 @@ export const testeDeCategoria = (categoria: string): Teste => ({
     const contagem = mapa.contagem.exec(
       await pagina.locator("main").innerText(),
     )?.[1];
+    if (!contagem && naLoja.size > 0) {
+      await execucao.registrar({
+        chave: "contagem:categoria",
+        tipo: "contagem-errada",
+        descricao: "A categoria não diz quantos produtos tem",
+        esperado: `Está escrito ${contar(doCadastro.length, "produto", "produtos")}`,
+        aconteceu: "A contagem não aparece, ou está sem a palavra",
+        pagina: caminho,
+        produto: null,
+      });
+    }
     if (contagem && Number(contagem) !== doCadastro.length) {
       await execucao.registrar({
         chave: "contagem:categoria",

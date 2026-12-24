@@ -59,6 +59,8 @@ export const mapa = {
   areaDaConfirmacao: ".adicionado",
   /** O que a página diz depois de pôr um produto no carrinho. */
   confirmacao: (p: Page) => p.locator(mapa.areaDaConfirmacao),
+  /** O que o aviso diz, além de mostrar o produto. */
+  tituloDaConfirmacao: /adicionad/i,
   avisoDeErro: (p: Page) =>
     p.locator("main [aria-live] .aviso, main [role=alert]").first(),
   itensDoPagamento: (p: Page) => p.locator("main dl > div"),

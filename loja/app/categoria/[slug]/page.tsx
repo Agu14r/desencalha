@@ -5,6 +5,7 @@ import { GradeDeProdutos } from "@/componentes/grade-de-produtos";
 import { OrdenarPor } from "@/componentes/ordenar-por";
 import { Paginacao } from "@/componentes/paginacao";
 import { buscarCategoria } from "@/lib/consultas";
+import { estaLigado } from "@/lib/defeitos";
 import { lerOrdem } from "@/lib/ordem";
 import { lerPagina } from "@/lib/paginacao";
 
@@ -35,7 +36,10 @@ export default async function PaginaDaCategoria(props: Props) {
     <>
       <header className="titulo-da-lista">
         <h1>{categoria.nome}</h1>
-        <p>{categoria.total} produtos</p>
+        <p>
+          {categoria.total}
+          {!estaLigado("contagem-sem-palavra") && " produtos"}
+        </p>
         <OrdenarPor endereco={endereco} ordem={ordem} />
       </header>
       <GradeDeProdutos produtos={categoria.produtos} />
