@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import type { Painel } from "./dados.ts";
+import { estimarFaturamento, type Painel } from "./dados.ts";
 import {
   acharQuedas,
   concluirGestao,
@@ -37,6 +37,7 @@ const painel = {
   parados: 1,
   valorParadoCentavos: 100000,
   periodo: { atual: totais(80), anterior: totais(100) },
+  faturamentoCentavos: { atual: 900000, anterior: 1000000 },
   vendasPorSemana: [],
   historico: [],
   listaDeErros: [],
@@ -86,8 +87,34 @@ test("o resumo copiado traz os números e quem resolve", () => {
   expect(texto).toContain(
     "80 vendas em 30 dias, 20% a menos que nos 30 dias anteriores",
   );
+  expect(texto).toMatch(/R\$\s9\.000,00 de faturamento estimado, 10% a menos/);
+  expect(texto).toContain("O faturamento é uma estimativa");
   expect(texto).toContain("Quem resolve: Desenvolvimento");
   expect(texto).toContain("vestido, de 10 para 0, porque está esgotado; bolsa");
+});
+
+test("o faturamento separa os dois períodos e aceita produto recém-chegado", () => {
+  const dias = (quantos: number, vendas: (i: number) => number) =>
+    Array.from({ length: quantos }, (_, i) => ({
+      dia: new Date(0),
+      visitas: 0,
+      carrinhos: 0,
+      vendas: vendas(i),
+    }));
+  expect(
+    estimarFaturamento(
+      [
+        { slug: "antigo", precoCentavos: 1000 },
+        { slug: "novo", precoCentavos: 500 },
+        { slug: "sem-numeros", precoCentavos: 900 },
+      ],
+      new Map([
+        // Uma venda por dia no primeiro período e duas no segundo.
+        ["antigo", dias(60, (i) => (i < 30 ? 1 : 2))],
+        ["novo", dias(8, () => 1)],
+      ]),
+    ),
+  ).toEqual({ atual: 64000, anterior: 30000 });
 });
 
 test("uma loja nova e sem problemas não quebra a folha", () => {
@@ -99,6 +126,7 @@ test("uma loja nova e sem problemas não quebra a folha", () => {
     parados: 0,
     valorParadoCentavos: 0,
     periodo: { atual: zero, anterior: zero },
+    faturamentoCentavos: { atual: 0, anterior: 0 },
     produtos: [],
     plano: [],
   });

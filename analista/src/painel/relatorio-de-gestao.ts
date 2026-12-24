@@ -92,7 +92,10 @@ export function concluirGestao(p: Painel): string {
   return [mes, problemas[0] ?? "nada impede a compra"].join(", e ");
 }
 
-/** Os quatro números que resumem a loja, cada um com o que o explica. */
+const COMO_ESTIMA =
+  "O faturamento é uma estimativa: unidades vendidas vezes o preço atual de cada produto, sem frete nem descontos.";
+
+/** Os números que resumem a loja, cada um com o que o explica. */
 function resumir(p: Painel): [valor: string, nome: string, detalhe: string][] {
   const { atual, anterior } = p.periodo;
   const emEstoque = p.produtos.reduce(
@@ -101,7 +104,13 @@ function resumir(p: Painel): [valor: string, nome: string, detalhe: string][] {
   );
   const conversao = ({ vendas, visitas }: typeof atual) =>
     visitas === 0 ? 0 : vendas / visitas;
+  const faturamento = p.faturamentoCentavos;
   return [
+    [
+      emReais(faturamento.atual),
+      "de faturamento estimado",
+      mudanca(faturamento.atual, faturamento.anterior),
+    ],
     [
       atual.vendas.toLocaleString("pt-BR"),
       "vendas em 30 dias",
@@ -171,6 +180,7 @@ export function escreverGestao(p: Painel): string {
     ...resumir(p).map(([valor, nome, detalhe]) =>
       [`${valor} ${nome}`, detalhe].filter(Boolean).join(", "),
     ),
+    COMO_ESTIMA,
     ...(quedas.length > 0
       ? [`Quem mais perdeu vendas: ${dizerQuedas(quedas)}`]
       : []),
@@ -231,6 +241,7 @@ export function relatorioDeGestao(p: Painel) {
             </li>`,
         )}
       </ul>
+      <p class="suave">${COMO_ESTIMA}</p>
     </section>
     ${
       prioridades.length > 0 &&

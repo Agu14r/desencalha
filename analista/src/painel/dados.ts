@@ -129,6 +129,8 @@ export interface Painel extends Resumo {
   listaDeErros: ErroDoPainel[];
   plano: AcaoDoPainel[];
   periodo: { atual: TotaisDoPeriodo; anterior: TotaisDoPeriodo };
+  /** Uma estimativa: a loja não guarda por quanto cada unidade foi vendida. */
+  faturamentoCentavos: { atual: number; anterior: number };
   vendasPorSemana: Semana[];
   /** As análises de antes, da mais antiga para a mais nova. */
   historico: Resumo[];
@@ -222,6 +224,7 @@ export function montarPainel(
       atual: somarDiasDe(dias.slice(-30)),
       anterior: somarDiasDe(dias.slice(-60, -30)),
     },
+    faturamentoCentavos: estimarFaturamento(produtos, dados.diasDoProduto),
     vendasPorSemana: juntarEmSemanas(dias),
     historico: anteriores.map(
       ({ feitaEm, valorParadoCentavos, parados, graves, erros }) => ({
@@ -247,6 +250,19 @@ const somarDiasDe = (dias: NumerosDoDia[]): TotaisDoPeriodo => ({
   carrinhos: dias.reduce((s, d) => s + d.carrinhos, 0),
   vendas: dias.reduce((s, d) => s + d.vendas, 0),
 });
+
+/** As unidades vendidas em cada período, pelo preço que o produto tem hoje. */
+export function estimarFaturamento(
+  produtos: Pick<ProdutoDaLoja, "slug" | "precoCentavos">[],
+  diasDoProduto: Map<string, NumerosDoDia[]>,
+): Painel["faturamentoCentavos"] {
+  const somar = (de: number, ate?: number) =>
+    produtos.reduce((soma, { slug, precoCentavos }) => {
+      const dias = (diasDoProduto.get(slug) ?? []).slice(de, ate);
+      return soma + somarDiasDe(dias).vendas * precoCentavos;
+    }, 0);
+  return { atual: somar(-30), anterior: somar(-60, -30) };
+}
 
 /** As últimas 8 semanas completas, contadas de trás para frente. */
 export function juntarEmSemanas(dias: NumerosDoDia[]): Semana[] {
