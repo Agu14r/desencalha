@@ -225,9 +225,22 @@ Depois de ver o MVP funcionando, a forma de usar mudou: de um comando que gera u
 - [x] 18.2 Comprar dois produtos, conferir a soma e remover um
 - [x] 18.3 Vigiar erros de código e textos de programa até o pagamento
 - [x] 18.4 Conferir se o preço dá para ler e se o menu aparece no celular
-- [ ] 18.5 Fazer a terceira rodada do teste às cegas
+- [x] 18.5 Fazer a terceira rodada do teste às cegas: 2 de 14
 
-**Pronto quando:** os 17 defeitos sutis são encontrados, e nada é acusado na loja que funciona.
+**Pronto quando:** os defeitos sutis são encontrados, e nada é acusado na loja que funciona.
+
+## Sprint 19: regras gerais no lugar de casos
+
+**Objetivo:** achar o que ninguém ensinou.
+
+- [x] 19.1 Comparar a ficha inteira com o cadastro, na página e nas listas
+- [x] 19.2 Conferir o carrinho e o pagamento como as outras páginas, com links, frete por região e limite de estoque
+- [x] 19.3 Apertar cada botão e exigir que algo mude
+- [x] 19.4 Contar um travamento como erro, com o último passo
+- [x] 19.5 Fazer a quarta rodada, com os 14 erros que sobraram do sorteio: 10 de 14
+- [ ] 19.6 Conferir no pagamento o frete e o tamanho do carrinho, e acusar passos lentos
+
+**Pronto quando:** os 28 defeitos sutis são encontrados, e nada é acusado na loja que funciona.
 
 ## Ideias para depois
 

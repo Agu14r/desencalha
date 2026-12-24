@@ -104,6 +104,7 @@ export const testeDeBotoes = (caminho: string): Teste => ({
     let pedidos = 0;
     pagina.on("request", () => pedidos++);
     const inicio = pagina.url();
+    const parados: { nome: string; elemento: string }[] = [];
     for (let i = 0; i < total; i++) {
       if (pagina.url() !== inicio) await abrir();
       const botao = botoes.nth(i);
@@ -133,22 +134,40 @@ export const testeDeBotoes = (caminho: string): Teste => ({
         reagiu = await mudou();
       }
       await pagina.waitForLoadState("networkidle");
-      if (reagiu) continue;
-      await execucao.registrar(
-        {
-          chave: `parado:${nome}`,
-          podeSerGeral: true,
-          tipo: "botao-parado",
-          descricao: `O botão "${nome}" não faz nada`,
-          esperado: "Um clique muda a página, abre outra ou fala com a loja",
-          aconteceu: "Nada mudou depois do clique",
-          dados: [["Botão", await descreverElemento(botao)]],
-          pagina: caminho,
-          produto: slugDoProduto(caminho),
-        },
-        botao,
-      );
+      if (!reagiu)
+        parados.push({ nome, elemento: await descreverElemento(botao) });
     }
+    const [primeiro] = parados;
+    if (!primeiro) return;
+    if (pagina.url() !== inicio) await abrir();
+    const nomes = parados.map(({ nome }) => `"${nome}"`).join(", ");
+    // Botões parados na mesma página costumam ter a mesma causa. Sem os números,
+    // "Ver foto 2" e "Ver foto 3" são o mesmo problema em qualquer produto.
+    const iguais = new Set(
+      parados.map(({ nome }) => nome.replace(/\d+/g, "").trim()),
+    );
+    await execucao.registrar(
+      {
+        chave: `parado:${[...iguais].sort().join()}`,
+        podeSerGeral: true,
+        tipo: "botao-parado",
+        descricao:
+          parados.length === 1
+            ? `O botão ${nomes} não faz nada`
+            : `${parados.length} botões não fazem nada: ${nomes}`,
+        esperado: "Um clique muda a página, abre outra ou fala com a loja",
+        aconteceu: "Nada mudou depois do clique",
+        dados: parados
+          .slice(0, 3)
+          .map(({ elemento }): [string, string] => ["Botão", elemento]),
+        pagina: caminho,
+        produto: slugDoProduto(caminho),
+      },
+      botoes
+        .filter({ visible: true })
+        .and(pagina.getByRole("button", { name: primeiro.nome, exact: true }))
+        .first(),
+    );
   },
 });
 

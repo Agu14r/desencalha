@@ -245,8 +245,8 @@ test("com a loja funcionando, mas entregando a coisa errada, acha tudo", async (
     lista.map((e) => `${e.gravidade} ${e.produto}`).sort();
   expect(resumir(robo.erros)).toEqual(resumir(defeitosSutis));
   // Cada defeito é um problema diferente, e nenhum pode ser contado como outro.
-  const doProduto = robo.erros.map((e) => `${e.tipo} ${e.produto}`);
-  expect(new Set(doProduto).size).toBe(defeitosSutis.length);
+  const avisos = robo.erros.map((e) => `${e.tipo} ${e.produto} ${e.descricao}`);
+  expect(new Set(avisos).size).toBe(defeitosSutis.length);
 });
 
 test("nenhum pedido foi criado", async () => {

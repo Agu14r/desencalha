@@ -670,6 +670,11 @@ main {
 }
 
 /* Defeito de propósito. */
+.carrinho.largo {
+  min-width: 600px;
+}
+
+/* Defeito de propósito. */
 .cor-do-fundo {
   color: #fff;
 }

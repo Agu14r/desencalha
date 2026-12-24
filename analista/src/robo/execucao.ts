@@ -52,6 +52,8 @@ class FimDaGravacao extends Error {}
 interface ErroDeCodigo {
   mensagem: string;
   pilha: string;
+  /** A página em que ele aconteceu. */
+  caminho: string;
   /** O que o robô tinha feito até ali. */
   passos: string[];
 }
@@ -85,6 +87,7 @@ export class Execucao {
       this.#errosDeCodigo.set(message, {
         mensagem: message,
         pilha: stack,
+        caminho: new URL(pagina.url()).pathname,
         passos: [...this.#passos],
       });
     });

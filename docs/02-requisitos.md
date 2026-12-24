@@ -40,7 +40,9 @@ Um robô navega por todas as páginas, com ou sem vendas, e procura:
 
 - **Compra:** tamanho que não seleciona, botão coberto, carrinho, frete ou pagamento com erro
 - **Compra errada:** preço ou tamanho diferente do escolhido, quantidade que não muda, total que não bate com a soma, segundo produto que apaga o primeiro, remover que não remove
-- **Cadastro:** preço, foto, estoque ou categoria diferentes do que está cadastrado
+- **Cadastro:** nome, descrição, medidas, preço, foto, estoque ou categoria diferentes do que está cadastrado
+- **Botões:** clique que não muda nada, compra que trava em algum passo
+- **Carrinho:** frete que não calcula em alguma região, carrinho que esvazia ou aceita mais do que há no estoque
 - **Conteúdo:** imagem quebrada, preço ausente, link que leva a página inexistente
 - **Funcionamento:** erros de código na página, busca que não acha o produto ou exige acento, ordem por preço errada, lentidão
 - **Leitura:** texto da cor do fundo, "NaN" ou "undefined" no lugar de um valor

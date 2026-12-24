@@ -97,6 +97,12 @@ export async function mudarQuantidade(formulario: FormData) {
   );
 }
 
+/** Só age com o defeito "esvazia-ao-recarregar" ligado. */
+export async function esvaziarCarrinho() {
+  if (!estaLigado("esvazia-ao-recarregar")) return;
+  await guardar([]);
+}
+
 export async function removerDoCarrinho(formulario: FormData) {
   const variacaoId = lerInteiro(formulario.get("variacao"));
   if (!variacaoId || estaLigado("remover-parado")) return;

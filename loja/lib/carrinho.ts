@@ -1,5 +1,7 @@
 // As regras do carrinho, sem cookie nem banco, para serem fáceis de testar.
 
+import { estaLigado } from "./defeitos.ts";
+
 export interface Item {
   /** A variação é o produto em um tamanho. */
   variacaoId: number;
@@ -19,7 +21,9 @@ export function lerInteiro(valor: unknown): number | null {
 
 /** Quantas unidades dá para pedir, dado o estoque. */
 export const limitePorItem = (estoque: number) =>
-  Math.min(estoque, MAXIMO_POR_ITEM);
+  estaLigado("sem-limite") && estoque > 0
+    ? MAXIMO_POR_ITEM
+    : Math.min(estoque, MAXIMO_POR_ITEM);
 
 /**
  * Lê o texto do cookie, como "12:2,15:1". A pessoa pode alterar o cookie, então

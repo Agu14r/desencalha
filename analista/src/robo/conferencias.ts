@@ -20,9 +20,15 @@ interface Lugar {
 
 /** Conta os erros de JavaScript que apareceram desde a última vez. */
 export async function contarErrosDeCodigo(execucao: Execucao, lugar: Lugar) {
-  for (const { mensagem, pilha, passos } of execucao.novosErrosDeCodigo()) {
+  for (const {
+    mensagem,
+    pilha,
+    passos,
+    caminho,
+  } of execucao.novosErrosDeCodigo()) {
     await execucao.registrar({
-      ...lugar,
+      produto: lugar.produto,
+      pagina: caminho,
       chave: `codigo:${mensagem}`,
       tipo: "erro-de-codigo",
       descricao: `O código da página falhou: "${mensagem}"`,

@@ -6,6 +6,7 @@ import { BotaoDeFinalizar } from "@/componentes/botao-de-finalizar";
 import { PassosDaCompra } from "@/componentes/passos-da-compra";
 import { finalizarPedido } from "@/lib/acoes";
 import { obterCarrinho } from "@/lib/carrinho-atual";
+import { estaLigado } from "@/lib/defeitos";
 import { formatarPreco } from "@/lib/formatos";
 
 export const metadata: Metadata = { title: "Pagamento" };
@@ -48,7 +49,11 @@ export default async function PaginaDePagamento() {
         <BotaoDeFinalizar />
       </form>
       <p>
-        <Link href="/carrinho">Voltar para o carrinho</Link>
+        <Link
+          href={estaLigado("volta-quebrada") ? "/meu-carrinho" : "/carrinho"}
+        >
+          Voltar para o carrinho
+        </Link>
       </p>
     </div>
   );

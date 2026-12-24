@@ -19,6 +19,8 @@ interface Props {
   coberto: boolean;
   /** Defeito de propósito: escolher um tamanho gera um erro de código. */
   falhaAoClicar: boolean;
+  /** Defeito de propósito: o botão nunca aceita o clique. */
+  desativado: boolean;
 }
 
 export function FormularioDeCompra({
@@ -27,6 +29,7 @@ export function FormularioDeCompra({
   escondido,
   coberto,
   falhaAoClicar,
+  desativado,
 }: Props) {
   const [aviso, adicionar, enviando] = useActionState(
     adicionarAoCarrinho,
@@ -62,7 +65,7 @@ export function FormularioDeCompra({
           <button
             type="submit"
             className={escondido ? "botao so-em-tela-grande" : "botao"}
-            disabled={enviando}
+            disabled={enviando || desativado}
           >
             {enviando ? "Adicionando..." : "Adicionar ao carrinho"}
           </button>

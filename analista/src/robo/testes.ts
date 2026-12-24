@@ -328,7 +328,9 @@ async function conferirCarrinho(
   if (
     pedido.precoCentavos !== null &&
     precoCentavos !== null &&
-    precoCentavos !== pedido.precoCentavos
+    precoCentavos !== pedido.precoCentavos &&
+    // Se o carrinho está certo, o erro é da página, e já foi contado nela.
+    precoCentavos !== execucao.cadastro.get(slug)?.precoCentavos
   ) {
     const [naPagina, noCarrinho] = [pedido.precoCentavos, precoCentavos].map(
       emReais,

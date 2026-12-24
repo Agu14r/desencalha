@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { CalculoDeFrete } from "@/componentes/calculo-de-frete";
+import { EsvaziarAoRecarregar } from "@/componentes/esvaziar-ao-recarregar";
 import { PassosDaCompra } from "@/componentes/passos-da-compra";
 import { Horizonte } from "@/componentes/sol";
 import { mudarQuantidade, removerDoCarrinho } from "@/lib/acoes";
 import { obterCarrinho } from "@/lib/carrinho-atual";
-import { estaLigado } from "@/lib/defeitos";
+import { estaLigado, temDefeito } from "@/lib/defeitos";
 import { formatarPreco } from "@/lib/formatos";
 
 export const metadata: Metadata = { title: "Carrinho" };
@@ -28,9 +29,12 @@ export default async function PaginaDoCarrinho() {
 
   return (
     <div className="pagina-do-carrinho">
+      {estaLigado("esvazia-ao-recarregar") && <EsvaziarAoRecarregar />}
       <PassosDaCompra atual={1} />
       <h1>Carrinho</h1>
-      <ul className="carrinho">
+      <ul
+        className={estaLigado("carrinho-largo") ? "carrinho largo" : "carrinho"}
+      >
         {linhas.map((linha) => {
           const descricao = linha.tamanho
             ? `${linha.nome}, tamanho ${linha.tamanho}`
@@ -80,7 +84,8 @@ export default async function PaginaDoCarrinho() {
                   type="submit"
                   name="quantidade"
                   value={
-                    linha.quantidade + (estaLigado("quantidade-parada") ? 0 : 1)
+                    linha.quantidade +
+                    (temDefeito("quantidade-parada", linha.slug) ? 0 : 1)
                   }
                   disabled={linha.noLimite}
                   aria-label="Aumentar"

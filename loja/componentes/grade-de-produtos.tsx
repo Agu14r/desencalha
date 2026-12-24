@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ViewTransition } from "react";
 import type { ProdutoDoCartao } from "@/lib/consultas";
-import { fotoPrincipal, precoNaLista } from "@/lib/defeitos";
+import { fotoPrincipal, precoNaLista, temDefeito } from "@/lib/defeitos";
 import { formatarPreco } from "@/lib/formatos";
 
 /** Um produto só pode aparecer uma vez por página: a foto dele tem um nome. */
@@ -11,7 +11,9 @@ export function GradeDeProdutos({ produtos }: { produtos: ProdutoDoCartao[] }) {
     <ul className="grade">
       {produtos.map((produto, i) => {
         const [foto, outra] = produto.fotos;
-        const esgotado = produto.variacoes.every((v) => v.estoque === 0);
+        const esgotado =
+          temDefeito("selo-falso", produto.slug) ||
+          produto.variacoes.every((v) => v.estoque === 0);
         return (
           <li key={produto.slug}>
             <Link href={`/produto/${produto.slug}`} className="cartao">
