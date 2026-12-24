@@ -1,10 +1,16 @@
 import { mkdir, rename, rm } from "node:fs/promises";
 import { join } from "node:path";
-import type { Browser, Locator, Page, Response } from "playwright";
+import {
+  errors,
+  type Browser,
+  type Locator,
+  type Page,
+  type Response,
+} from "playwright";
 import { REGRAS } from "../regras.ts";
 import type { Cadastro } from "./cadastro.ts";
 import { protegerContexto, type Guardados } from "./seguranca.ts";
-import type { Falha, Tecnico, Tela } from "./tipos.ts";
+import { GRAVIDADES, type Falha, type Tecnico, type Tela } from "./tipos.ts";
 
 export const TAMANHOS_DE_TELA = {
   computador: { width: 1280, height: 800 },
@@ -46,6 +52,8 @@ class FimDaGravacao extends Error {}
 interface ErroDeCodigo {
   mensagem: string;
   pilha: string;
+  /** A página em que ele aconteceu. */
+  caminho: string;
   /** O que o robô tinha feito até ali. */
   passos: string[];
 }
@@ -79,6 +87,7 @@ export class Execucao {
       this.#errosDeCodigo.set(message, {
         mensagem: message,
         pilha: stack,
+        caminho: new URL(pagina.url()).pathname,
         passos: [...this.#passos],
       });
     });
@@ -111,6 +120,10 @@ export class Execucao {
   /** Anota o que o robô fez, para alguém repetir. */
   passo(texto: string) {
     this.#passos.push(texto);
+  }
+
+  get ultimoPasso(): string {
+    return this.#passos.at(-1) ?? "";
   }
 
   /** Abre uma página. O passo pode contar o que levou até ela. */
@@ -201,6 +214,36 @@ export const apareceu = (
 export type Tentativa =
   { concluida: true; falhas: Falha[] } | { concluida: false; motivo: string };
 
+/** A página abriu, mas algo nela não respondeu. Um cliente também pararia ali. */
+const travou = (erro: unknown) =>
+  erro instanceof errors.TimeoutError &&
+  !/^page\.(goto|reload)/.test(erro.message);
+
+/** Conta onde o robô parou. Diz se a gravação mostrou o momento. */
+async function contarTravamento(execucao: Execucao, teste: Teste) {
+  // Um erro grave já contado costuma ser o motivo de ele ter parado.
+  if (execucao.falhas.some(({ tipo }) => GRAVIDADES[tipo] === "grave"))
+    return false;
+  const passo = execucao.ultimoPasso;
+  const { pathname, search } = new URL(execucao.pagina.url());
+  const comprando = teste.nome.startsWith("produto ");
+  try {
+    await execucao.registrar({
+      chave: `travou:${teste.produto}:${passo.replace(/ no (computador|celular)$/, "")}`,
+      tipo: comprando ? "compra-travada" : "passo-travado",
+      descricao: `A página para de responder depois de: ${passo}`,
+      esperado: "A página responde, e dá para continuar",
+      aconteceu: `O robô esperou ${REGRAS.robo.esperaEmMilissegundos / 1000} segundos e não conseguiu seguir`,
+      pagina: pathname + search,
+      produto: teste.produto,
+    });
+  } catch (erro) {
+    if (!(erro instanceof FimDaGravacao)) throw erro;
+    return true;
+  }
+  return false;
+}
+
 /** Roda o teste uma vez, em uma janela nova, sem cookies de outros testes. */
 export async function tentar(
   navegador: Browser,
@@ -242,13 +285,19 @@ export async function tentar(
     try {
       await teste.executar(execucao);
     } catch (erro) {
-      if (!(erro instanceof FimDaGravacao)) throw erro;
-      mostrou = true;
+      if (erro instanceof FimDaGravacao) mostrou = true;
+      else if (travou(erro)) mostrou = await contarTravamento(execucao, teste);
+      else throw erro;
     }
     resultado = { concluida: true, falhas: execucao.falhas };
   } catch (erro) {
     const motivo = erro instanceof Error ? erro.message : String(erro);
-    resultado = { concluida: false, motivo: motivo.split("\n")[0] ?? motivo };
+    resultado = {
+      concluida: false,
+      motivo: /Timeout/.test(motivo)
+        ? "a página demorou demais para abrir"
+        : (motivo.split("\n")[0] ?? motivo),
+    };
   } finally {
     // O que ainda estava baixando não importa mais.
     await contexto.unrouteAll({ behavior: "ignoreErrors" });

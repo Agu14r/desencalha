@@ -23,7 +23,7 @@ export const DEFEITOS_SUTIS = {
   "preco-diferente-no-carrinho": "vestido-preto-basico",
   "tamanho-trocado": "camiseta-preta-lisa",
   "total-sem-frete": null,
-  "quantidade-parada": null,
+  "quantidade-parada": "mochila-urbana",
   "busca-exige-acento": null,
   "ordem-invertida": null,
   "preco-diferente-na-lista": "tenis-de-corrida",
@@ -36,6 +36,17 @@ export const DEFEITOS_SUTIS = {
   "carrinho-de-um-so": null,
   "remover-parado": null,
   "menu-escondido-no-celular": null,
+  "nome-errado": "vestido-floral",
+  "descricao-vazia": "mochila-urbana",
+  "medidas-trocadas": "camiseta-listrada",
+  "selo-falso": "bolsa-transversal-preta",
+  "comprar-desativado": "camiseta-branca-lisa",
+  "sem-limite": null,
+  "lupa-parada": null,
+  "volta-quebrada": null,
+  "carrinho-largo": null,
+  "frete-so-em-sp": null,
+  "esvazia-ao-recarregar": null,
 } as const;
 
 const TODOS = { ...DEFEITOS, ...DEFEITOS_SUTIS };

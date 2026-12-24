@@ -47,7 +47,10 @@ export default async function Layout({ children }: { children: ReactNode }) {
               maxLength={TAMANHO_MAXIMO_DA_BUSCA}
               required
             />
-            <button type="submit" aria-label="Buscar">
+            <button
+              type={estaLigado("lupa-parada") ? "button" : "submit"}
+              aria-label="Buscar"
+            >
               <IconeBusca />
             </button>
           </Form>

@@ -1,9 +1,12 @@
 // Os testes que olham para vários produtos de uma vez.
+import type { Page } from "playwright";
+import { contar } from "../formatos.ts";
 import { compararCategoria } from "./cadastro.ts";
 import { conferirTotal, lerReais, lerValorDe } from "./compra.ts";
 import { lerCartoes } from "./conferencias.ts";
+import { descreverElemento } from "./elementos.ts";
 import { apareceu, type Execucao, type Teste } from "./execucao.ts";
-import { mapa } from "./mapa.ts";
+import { mapa, slugDoProduto } from "./mapa.ts";
 
 /** Percorre a categoria inteira e compara com os produtos do cadastro. */
 export const testeDeCategoria = (categoria: string): Teste => ({
@@ -54,16 +57,19 @@ export const testeDeCategoria = (categoria: string): Teste => ({
   },
 });
 
-/** Escolhe um tamanho, se houver, e espera o contador do carrinho. */
+/** Escolhe o tamanho pedido, ou o primeiro, e espera o contador do carrinho. */
 async function adicionar(
   execucao: Execucao,
   slug: string,
   quantosNoFim: number,
+  pedido?: string,
 ): Promise<boolean> {
   const { pagina } = execucao;
   await execucao.abrir(`/produto/${slug}`);
   for (const tamanho of await mapa.tamanhos(pagina).all()) {
     if (await tamanho.isDisabled()) continue;
+    const nome = await tamanho.locator("xpath=ancestor::label").innerText();
+    if (pedido && nome.trim() !== pedido) continue;
     await tamanho.click();
     break;
   }
@@ -71,6 +77,255 @@ async function adicionar(
   await mapa.botaoDeComprar(pagina).click();
   return apareceu(mapa.carrinhoCom(pagina, quantosNoFim));
 }
+
+/**
+ * Aperta cada botão da página e vê se algo muda: o endereço, um pedido à loja ou
+ * o próprio HTML. Não precisa saber para que o botão serve.
+ */
+export const testeDeBotoes = (caminho: string): Teste => ({
+  nome: `botões de ${caminho}`,
+  fazendo: "Apertando os botões",
+  produto: slugDoProduto(caminho),
+  tela: "computador",
+  semFotos: true,
+  executar: async (execucao) => {
+    const { pagina } = execucao;
+    // O cabeçalho é igual em toda a loja, então basta conferi-lo uma vez.
+    const soConteudo = caminho !== "/";
+    const abrir = async () => {
+      await execucao.abrir(caminho);
+      await pagina.waitForLoadState("networkidle");
+    };
+    const botoes = mapa
+      .botoes(pagina)
+      .and(pagina.locator(soConteudo ? "main button" : "button"));
+    await abrir();
+    const total = await botoes.count();
+    let pedidos = 0;
+    pagina.on("request", () => pedidos++);
+    const inicio = pagina.url();
+    const parados: { nome: string; elemento: string }[] = [];
+    for (let i = 0; i < total; i++) {
+      if (pagina.url() !== inicio) await abrir();
+      const botao = botoes.nth(i);
+      // Depois de um clique, a página pode ter menos botões.
+      if (!(await botao.isVisible())) continue;
+      const nome = await botao.evaluate(
+        (b) => b.getAttribute("aria-label") ?? b.textContent.trim(),
+      );
+      // Um formulário vazio não é enviado, e isso é o certo.
+      const campo = pagina
+        .locator("form", { has: botao })
+        .locator("input[type=search], input[type=text]")
+        .first();
+      if ((await campo.count()) > 0) await campo.fill("vestido");
+      await botao.hover();
+      const antes = await tirarRetrato(pagina);
+      const pedidosAntes = pedidos;
+      execucao.passo(`Clicar em "${nome}"`);
+      await botao.click();
+      const mudou = async () =>
+        pedidos > pedidosAntes ||
+        pagina.url() !== inicio ||
+        (await tirarRetrato(pagina)) !== antes;
+      let reagiu = await mudou();
+      for (let vez = 0; !reagiu && vez < 10; vez++) {
+        await pagina.waitForTimeout(150);
+        reagiu = await mudou();
+      }
+      await pagina.waitForLoadState("networkidle");
+      if (!reagiu)
+        parados.push({ nome, elemento: await descreverElemento(botao) });
+    }
+    const [primeiro] = parados;
+    if (!primeiro) return;
+    if (pagina.url() !== inicio) await abrir();
+    const nomes = parados.map(({ nome }) => `"${nome}"`).join(", ");
+    // Botões parados na mesma página costumam ter a mesma causa. Sem os números,
+    // "Ver foto 2" e "Ver foto 3" são o mesmo problema em qualquer produto.
+    const iguais = new Set(
+      parados.map(({ nome }) => nome.replace(/\d+/g, "").trim()),
+    );
+    await execucao.registrar(
+      {
+        chave: `parado:${[...iguais].sort().join()}`,
+        podeSerGeral: true,
+        tipo: "botao-parado",
+        descricao:
+          parados.length === 1
+            ? `O botão ${nomes} não faz nada`
+            : `${parados.length} botões não fazem nada: ${nomes}`,
+        esperado: "Um clique muda a página, abre outra ou fala com a loja",
+        aconteceu: "Nada mudou depois do clique",
+        dados: parados
+          .slice(0, 3)
+          .map(({ elemento }): [string, string] => ["Botão", elemento]),
+        pagina: caminho,
+        produto: slugDoProduto(caminho),
+      },
+      botoes
+        .filter({ visible: true })
+        .and(pagina.getByRole("button", { name: primeiro.nome, exact: true }))
+        .first(),
+    );
+  },
+});
+
+/** O HTML da página, sem o que muda só porque o mouse passou por cima. */
+const tirarRetrato = (pagina: Page) =>
+  pagina
+    .evaluate(() =>
+      document.body.outerHTML.replace(/--[\w-]+:[^;"]*;?/g, "").trim(),
+    )
+    // A página estava trocando, e isso já é uma mudança.
+    .catch(() => "");
+
+/** Com um produto: links, frete por região e se o carrinho sobrevive. */
+export const testeDoCarrinho = (slug: string): Teste => ({
+  nome: `carrinho com ${slug}`,
+  fazendo: "Conferindo o carrinho",
+  produto: null,
+  tela: "computador",
+  executar: async (execucao) => {
+    const { pagina } = execucao;
+    const carrinho = { pagina: mapa.caminhoDoCarrinho, produto: null };
+    if (!(await adicionar(execucao, slug, 1))) {
+      throw new Error(`Não foi possível pôr ${slug} no carrinho`);
+    }
+    await execucao.abrir(mapa.caminhoDoCarrinho);
+    await seguirLinks(execucao, mapa.caminhoDoCarrinho);
+
+    const calcula = async (cep: string) => {
+      await mapa.campoDeCep(pagina).fill(cep);
+      const resposta = pagina
+        .waitForResponse((r) => r.url().includes("frete"))
+        .catch(() => null);
+      await mapa.calcularFrete(pagina).click();
+      const certo = (await resposta)?.ok() ?? false;
+      return certo && (await apareceu(mapa.irParaPagamento(pagina)));
+    };
+    const falharam: string[] = [];
+    for (const [cidade, cep] of mapa.cepsDasRegioes) {
+      if (!(await calcula(cep))) falharam.push(`${cidade} (${cep})`);
+    }
+    // Se nem o CEP de sempre funciona, a compra de cada produto já conta isso.
+    if (!(await calcula(mapa.cepDeTeste))) return;
+    if (falharam.length > 0) {
+      const [primeiro] = mapa.cepsDasRegioes.filter(([cidade]) =>
+        falharam[0]!.startsWith(cidade),
+      );
+      execucao.passo(`Digitar o CEP ${primeiro![1]} e clicar em "Calcular"`);
+      await calcula(primeiro![1]);
+      await execucao.registrar(
+        {
+          ...carrinho,
+          chave: "frete-por-regiao",
+          tipo: "frete-com-erro",
+          descricao: `O frete não é calculado para ${contar(falharam.length, "região", "regiões")} de ${mapa.cepsDasRegioes.length + 1}`,
+          esperado: "O frete é calculado para o país inteiro",
+          aconteceu: `Não calcula para ${falharam.join(", ")}`,
+        },
+        mapa.frete(pagina),
+      );
+      await calcula(mapa.cepDeTeste);
+    }
+
+    execucao.passo('Clicar em "Ir para o pagamento"');
+    await mapa.irParaPagamento(pagina).click();
+    if (await apareceu(mapa.finalizar(pagina))) {
+      await seguirLinks(execucao, mapa.caminhoDoPagamento);
+    }
+
+    await execucao.abrir(mapa.caminhoDoCarrinho);
+    execucao.passo("Recarregar a página");
+    await pagina.reload({ waitUntil: "networkidle" });
+    await execucao.abrir(mapa.caminhoDoCarrinho);
+    if (await mapa.linhaDoCarrinho(pagina, slug).first().isVisible()) return;
+    await execucao.registrar({
+      ...carrinho,
+      chave: "recarregar",
+      tipo: "carrinho-perde-produto",
+      descricao: "O carrinho esvazia quando a página é recarregada",
+      esperado: "O produto continua no carrinho",
+      aconteceu: "O carrinho ficou vazio",
+    });
+  },
+});
+
+/** Vê se os links do conteúdo abrem. Os outros são iguais em toda a loja. */
+async function seguirLinks(execucao: Execucao, caminho: string) {
+  const { pagina, loja } = execucao;
+  const links = await pagina.locator("main a[href]").evaluateAll((todos) =>
+    todos.map((a) => ({
+      href: (a as HTMLAnchorElement).href,
+      texto: (a as HTMLElement).innerText.trim(),
+    })),
+  );
+  for (const { href, texto } of links) {
+    const { origin, pathname, search } = new URL(href);
+    if (origin !== loja.origin) continue;
+    const resposta = await pagina.context().request.get(href);
+    if (resposta.status() < 400) continue;
+    const alvo = `main a[href=${JSON.stringify(pathname + search)}]`;
+    await execucao.registrar(
+      {
+        chave: `link:${pathname}${search}`,
+        tipo: "link-quebrado",
+        descricao: `O link "${texto}" leva a uma página que não abre`,
+        esperado: "O link abre uma página da loja",
+        aconteceu: `O servidor respondeu com o erro ${resposta.status()}`,
+        dados: [["Link", `${pathname}${search}`]],
+        pagina: caminho,
+        produto: null,
+        alvo,
+      },
+      pagina.locator(alvo).first(),
+    );
+  }
+}
+
+/** Tenta levar uma peça a mais do que existe. */
+export const testeDeLimite = (
+  slug: string,
+  tamanho: string,
+  pecas: number,
+): Teste => ({
+  nome: `limite de estoque de ${slug}`,
+  fazendo: "Pedindo mais do que há",
+  produto: slug,
+  tela: "computador",
+  executar: async (execucao) => {
+    const { pagina } = execucao;
+    if (!(await adicionar(execucao, slug, 1, tamanho))) return;
+    await execucao.abrir(mapa.caminhoDoCarrinho);
+    const linha = mapa.linhaDoCarrinho(pagina, slug).first();
+    const quantidade = async () =>
+      Number(await mapa.quantidade(linha).innerText());
+    execucao.passo(`Aumentar a quantidade até passar de ${pecas}`);
+    for (let n = 2; n <= pecas + 1; n++) {
+      const aumentar = mapa.aumentar(linha);
+      if (!(await aumentar.isEnabled())) return;
+      await aumentar.click();
+      const chegou = mapa
+        .quantidade(linha)
+        .filter({ hasText: new RegExp(`^${n}$`) });
+      // Um botão que não aumenta é outro erro, contado em outro teste.
+      if (!(await apareceu(chegou, 5000))) return;
+    }
+    await execucao.registrar(
+      {
+        chave: "limite",
+        tipo: "estoque-errado",
+        descricao: "O carrinho aceita mais peças do que há no estoque",
+        esperado: `Dá para pedir até ${pecas}, o que há no tamanho ${tamanho}`,
+        aconteceu: `O carrinho aceitou ${await quantidade()}`,
+        pagina: mapa.caminhoDoCarrinho,
+        produto: null,
+      },
+      linha,
+    );
+  },
+});
 
 /** Uma compra com dois produtos: confere os dois, a soma e o botão de remover. */
 export const testeDeDoisProdutos = (

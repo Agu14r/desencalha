@@ -92,7 +92,11 @@ Quando algo falha, o robô testa mais duas vezes:
 
 **Contas da compra:** o robô compara o preço e o tamanho da página com os do carrinho e refaz o total: preço × quantidade + frete. Se algum desses números não aparece, ele não acusa nada. Quando o mesmo problema aparece em mais de um produto, o erro é da loja toda.
 
-**Cadastro:** o preço, a foto principal, o estoque de cada tamanho e a categoria vêm do banco, e o que o cliente vê precisa ser igual.
+**Cadastro:** o nome, a descrição, as medidas, o preço, a foto principal, o estoque de cada tamanho e a categoria vêm do banco, e o que o cliente vê precisa ser igual.
+
+**Botão parado:** depois do clique, em até 1,5 segundo, algo precisa mudar: o endereço, o conteúdo da página ou um pedido à loja. Botões parados na mesma página contam como um erro só.
+
+**Travamento:** se a página abre e depois não responde por 10 segundos, isso é um erro, e não um teste inconcluso. Na compra, ele é grave.
 
 **Texto que não dá para ler:** o contraste com o fundo é menor que 2 para 1. O recomendado para leitura é 4,5, mas abaixo de 2 o texto some. Se o fundo é uma imagem, o robô não mede.
 

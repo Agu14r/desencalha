@@ -43,7 +43,11 @@ export default async function PaginaDoProduto(props: Props) {
           >
             {produto.categoria.nome}
           </Link>
-          <h1>{produto.nome}</h1>
+          <h1>
+            {temDefeito("nome-errado", slug)
+              ? "Vestido listrado"
+              : produto.nome}
+          </h1>
           <p
             className={
               temDefeito("preco-invisivel", slug)
@@ -53,7 +57,7 @@ export default async function PaginaDoProduto(props: Props) {
           >
             {formatarPreco(produto.precoCentavos)}
           </p>
-          <p>{produto.descricao}</p>
+          {!temDefeito("descricao-vazia", slug) && <p>{produto.descricao}</p>}
           <FormularioDeCompra
             produto={{
               nome: produto.nome,
@@ -63,11 +67,18 @@ export default async function PaginaDoProduto(props: Props) {
             tamanhos={produto.tamanhos}
             escondido={temDefeito("botao-escondido-no-celular", slug)}
             coberto={temDefeito("botao-coberto", slug)}
+            desativado={temDefeito("comprar-desativado", slug)}
             falhaAoClicar={temDefeito("erro-ao-clicar", slug)}
           />
           {temDefeito("erro-de-codigo", slug) && <ErroDeCodigo />}
           {produto.tabelaMedidas && (
-            <TabelaDeMedidas texto={produto.tabelaMedidas} />
+            <TabelaDeMedidas
+              texto={
+                temDefeito("medidas-trocadas", slug)
+                  ? "37: 24,5 cm | 38: 25 cm | 39: 26 cm"
+                  : produto.tabelaMedidas
+              }
+            />
           )}
         </div>
       </article>

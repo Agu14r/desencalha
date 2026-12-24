@@ -3,6 +3,9 @@
 
 export interface ProdutoDoCadastro {
   nome: string;
+  descricao: string;
+  /** Como em "P: busto 88 cm | M: ...", ou `null` se não há tabela. */
+  medidas: string | null;
   precoCentavos: number;
   /** O slug da categoria. */
   categoria: string;
@@ -47,6 +50,29 @@ export function compararEstoque(
       return `O tamanho ${tamanho} está à venda sem estoque`;
   }
   return null;
+}
+
+/** Junta espaços e quebras de linha, que mudam sem mudar o texto. */
+export const juntarEspacos = (texto: string) =>
+  texto.replace(/\s+/g, " ").trim();
+
+const NUMERO_DE_MEDIDA = /\d+(?:,\d+)?(?=\s*cm)/g;
+
+/** Compara a tabela de medidas pelos números, na ordem em que aparecem. */
+export function compararMedidas(
+  cadastro: string | null,
+  naLoja: string | null,
+): string | null {
+  if (cadastro === null) {
+    return naLoja === null
+      ? null
+      : "A página tem uma tabela de medidas que não está no cadastro";
+  }
+  if (naLoja === null) return "A tabela de medidas não aparece na página";
+  const ler = (texto: string) => (texto.match(NUMERO_DE_MEDIDA) ?? []).join();
+  return ler(cadastro) === ler(naLoja)
+    ? null
+    : "A tabela de medidas não é a do cadastro";
 }
 
 /** Quem falta e quem sobra em uma categoria. */
