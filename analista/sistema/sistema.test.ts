@@ -92,6 +92,10 @@ async function analisarPeloPopUp(porta: number, portaDoPainel: number) {
     while (!(await robo.getByText(`Erro 1 de ${defeitos.length}`).count())) {
       await robo.getByRole("button", { name: "Erro anterior" }).click();
     }
+    const enviar = robo.getByRole("link", {
+      name: "Enviar para o desenvolvimento",
+    });
+    expect(await enviar.getAttribute("href")).toMatch(/#nav-1$/);
     await robo.getByRole("link", { name: "Ir até o erro" }).click();
     await pagina.waitForURL("**/produto/camiseta-listrada");
     const link = robo.getByRole("link", { name: "Abrir o painel" });
