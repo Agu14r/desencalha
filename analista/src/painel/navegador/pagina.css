@@ -1121,8 +1121,12 @@ progress::-moz-progress-bar {
 
 .principais {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, auto);
   gap: 1.5rem 2rem;
+}
+
+.principais + p {
+  margin-top: 1.25rem;
 }
 
 .principais b {
@@ -1216,6 +1220,10 @@ footer p {
 
   .principais {
     grid-template-columns: 1fr 1fr;
+  }
+
+  .principais li:first-child {
+    grid-column: 1 / -1;
   }
 
   .chamado {
@@ -1384,12 +1392,27 @@ footer p {
   }
 
   #relatorio-de-gestao .principais {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, auto);
     gap: 1rem;
   }
 
+  #relatorio-de-gestao .principais li:first-child {
+    grid-column: auto;
+  }
+
+  #relatorio-de-gestao {
+    zoom: 0.92;
+    line-height: 1.4;
+  }
+
+  #relatorio-de-gestao .principais + p {
+    max-width: none;
+    margin-top: 0.75rem;
+    font-size: 0.8125rem;
+  }
+
   #relatorio-de-gestao .principais b {
-    font-size: 1.375rem;
+    font-size: 1.25rem;
   }
 
   #relatorio-de-gestao .duas {
