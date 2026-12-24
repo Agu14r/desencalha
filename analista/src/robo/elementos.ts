@@ -88,3 +88,44 @@ export const explicarSumico = (alvo: Locator): Promise<string> =>
     const { width, height } = elemento.getBoundingClientRect();
     return `O elemento mede ${Math.round(width)} x ${Math.round(height)} pixels`;
   });
+
+/**
+ * Quanto a cor do texto se destaca do fundo, de 1 (igual) a 21 (preto no
+ * branco). Devolve `null` quando o fundo é uma imagem e não dá para saber.
+ */
+export const medirContraste = (alvo: Locator): Promise<number | null> =>
+  alvo.evaluate((elemento) => {
+    const tinta = document.createElement("canvas").getContext("2d", {
+      willReadFrequently: true,
+    })!;
+    /** Pinta uma cor sobre a outra e lê o resultado, em qualquer formato. */
+    const pintar = (cores: string[]) => {
+      tinta.fillStyle = "#fff";
+      tinta.fillRect(0, 0, 1, 1);
+      for (const cor of cores) {
+        tinta.fillStyle = cor;
+        tinta.fillRect(0, 0, 1, 1);
+      }
+      return [...tinta.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+    };
+    const luz = (rgb: number[]) => {
+      const [r = 0, g = 0, b = 0] = rgb.map((n) => {
+        const parte = n / 255;
+        return parte <= 0.04045
+          ? parte / 12.92
+          : ((parte + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const fundos: string[] = [];
+    let atual: Element | null = elemento;
+    while (atual) {
+      const { backgroundColor, backgroundImage } = getComputedStyle(atual);
+      if (backgroundImage !== "none") return null;
+      fundos.unshift(backgroundColor);
+      atual = atual.parentElement;
+    }
+    const fundo = luz(pintar(fundos));
+    const texto = luz(pintar([...fundos, getComputedStyle(elemento).color]));
+    return (Math.max(fundo, texto) + 0.05) / (Math.min(fundo, texto) + 0.05);
+  });

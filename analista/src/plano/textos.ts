@@ -22,6 +22,15 @@ export const NOME_DO_ERRO: Record<TipoDeErro, string> = {
   "valor-errado": "Valor errado na compra",
   "frete-com-erro": "Frete com erro",
   "pagamento-com-erro": "Pagamento não abre",
+  "estoque-errado": "Estoque errado na página",
+  "carrinho-perde-produto": "Carrinho perde produto",
+  "remover-nao-funciona": "Remover não funciona",
+  "preco-diferente": "Preço diferente na lista",
+  "foto-trocada": "Foto trocada",
+  "categoria-errada": "Produto na categoria errada",
+  "texto-estranho": "Texto de programa na página",
+  "texto-invisivel": "Texto que não dá para ler",
+  "parte-escondida": "Parte da loja escondida",
   "foto-quebrada": "Foto quebrada",
   "preco-ausente": "Preço ausente",
   "link-quebrado": "Link que não abre",
@@ -101,6 +110,42 @@ export const CONSERTO: Record<TipoDeErro, { fazer: string; porque: string }> = {
   "pagamento-com-erro": {
     fazer: "Conserte a tela de pagamento",
     porque: "O cliente desiste no último passo da compra.",
+  },
+  "estoque-errado": {
+    fazer: "Faça a página mostrar o estoque certo",
+    porque: "O cliente não compra o que existe, ou compra o que acabou.",
+  },
+  "carrinho-perde-produto": {
+    fazer: "Faça o carrinho guardar mais de um produto",
+    porque: "Quem escolhe dois produtos leva só um.",
+  },
+  "remover-nao-funciona": {
+    fazer: "Conserte o botão de remover do carrinho",
+    porque: "Quem muda de ideia não consegue seguir só com o que quer.",
+  },
+  "preco-diferente": {
+    fazer: "Mostre na lista o mesmo preço da página",
+    porque: "O cliente clica por um preço e encontra outro.",
+  },
+  "foto-trocada": {
+    fazer: "Coloque a foto certa do produto",
+    porque: "O cliente vê uma foto que não é a do cadastro.",
+  },
+  "categoria-errada": {
+    fazer: "Mostre o produto na categoria dele",
+    porque: "Quem navega pelas categorias não acha o produto.",
+  },
+  "texto-estranho": {
+    fazer: "Tire o texto de programa da página",
+    porque: "O cliente lê um valor sem sentido e perde a confiança.",
+  },
+  "texto-invisivel": {
+    fazer: "Mude a cor do texto que não dá para ler",
+    porque: "O texto está na página, mas ninguém o vê.",
+  },
+  "parte-escondida": {
+    fazer: "Faça aparecer a parte escondida da página",
+    porque: "Sem ela, o cliente não acha o que procura.",
   },
   "foto-quebrada": {
     fazer: "Troque a foto que não carrega",

@@ -14,6 +14,7 @@ import {
   tentar,
   type Teste,
 } from "./execucao.ts";
+import type { Cadastro } from "./cadastro.ts";
 import { Fila } from "./fila.ts";
 import { ehPrimeiraPaginaDeCategoria, slugDoProduto } from "./mapa.ts";
 import {
@@ -30,6 +31,7 @@ import {
   type Link,
   type PaginaVista,
 } from "./testes.ts";
+import { testeDeCategoria, testeDeDoisProdutos } from "./testes-da-loja.ts";
 import {
   GRAVIDADES,
   type Andamento,
@@ -46,12 +48,19 @@ const { testesAoMesmoTempo, maximoDePaginas, tentativas } = REGRAS.robo;
 export async function testarLoja(
   endereco: string,
   pastaDasProvas: string,
+  cadastro: Cadastro,
   aoAvancar: (andamento: Andamento) => void = () => {},
 ): Promise<ResultadoDoRobo> {
   const loja = validarEndereco(endereco);
   const navegador = await chromium.launch({ args: ARGUMENTOS_DO_NAVEGADOR });
   try {
-    return await new Robo(navegador, loja, pastaDasProvas, aoAvancar).testar();
+    return await new Robo(
+      navegador,
+      loja,
+      pastaDasProvas,
+      cadastro,
+      aoAvancar,
+    ).testar();
   } finally {
     await navegador.close();
   }
@@ -63,6 +72,7 @@ class Robo {
   readonly #navegador: Browser;
   readonly #loja: URL;
   readonly #pastaDasProvas: string;
+  readonly #cadastro: Cadastro;
   readonly #aoAvancar: (andamento: Andamento) => void;
   readonly #vistas: FalhaVista[] = [];
   readonly #inconclusos = new Set<string>();
@@ -90,11 +100,13 @@ class Robo {
     navegador: Browser,
     loja: URL,
     pastaDasProvas: string,
+    cadastro: Cadastro,
     aoAvancar: (andamento: Andamento) => void,
   ) {
     this.#navegador = navegador;
     this.#loja = loja;
     this.#pastaDasProvas = pastaDasProvas;
+    this.#cadastro = cadastro;
     this.#aoAvancar = aoAvancar;
   }
 
@@ -105,12 +117,20 @@ class Robo {
   async testar(): Promise<ResultadoDoRobo> {
     this.#avisar({});
     await this.#visitar({ caminho: "/", texto: "" }, "/");
+    // Pelo cadastro, e não pelos links, para nenhuma categoria ficar de fora.
+    const categorias = new Set(
+      [...this.#cadastro.values()].map((p) => p.categoria),
+    );
+    this.#testes.push(
+      ...[...categorias].map((c) => this.#enfileirar(testeDeCategoria(c))),
+    );
     this.#avisar({
       etapa: "testando",
       total: this.#testes.length,
     });
     await Promise.all(this.#noComputador);
     this.#acabouNoComputador = true;
+    this.#comprarDois();
     this.#confirmarProntas();
     await Promise.all(this.#testes);
 
@@ -143,6 +163,30 @@ class Robo {
         erros,
       ),
     };
+  }
+
+  /** Junta dois produtos que, sozinhos, dão para comprar. */
+  #comprarDois() {
+    const comErro = new Set(
+      this.#vistas
+        .filter(({ falha }) => !falha.podeSerGeral)
+        .map(({ falha }) => falha.produto),
+    );
+    const temEstoque = (slug: string) => {
+      const estoque = this.#cadastro.get(slug)?.estoque;
+      return !!estoque && [...estoque.values()].some((n) => n > 0);
+    };
+    const [um, outro] = this.#paginas.flatMap(({ caminho, status }) => {
+      const slug = slugDoProduto(caminho);
+      const serve =
+        slug && status < 400 && !comErro.has(slug) && temEstoque(slug);
+      return serve ? slug : [];
+    });
+    if (!um || !outro) return;
+    const nomeDe = (slug: string) => this.#cadastro.get(slug)?.nome ?? slug;
+    this.#testes.push(
+      this.#enfileirar(testeDeDoisProdutos([um, outro], nomeDe)),
+    );
   }
 
   async #apagarRepeticoes() {
@@ -257,6 +301,7 @@ class Robo {
         this.#loja,
         teste,
         this.#guardados,
+        this.#cadastro,
       );
       if (tentativa.concluida) {
         this.#vistas.push(
@@ -311,6 +356,7 @@ class Robo {
             this.#loja,
             teste,
             this.#guardados,
+            this.#cadastro,
             gravacao,
           );
         });

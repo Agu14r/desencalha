@@ -18,5 +18,8 @@ export async function GET(pedido: NextRequest) {
   if (linhas.some(({ slug }) => temDefeito("frete-com-erro", slug))) {
     return Response.json({ erro: "Erro interno." }, { status: 500 });
   }
+  if (linhas.some(({ slug }) => temDefeito("frete-sem-numero", slug))) {
+    return Response.json({ prazoDias: frete.prazoDias });
+  }
   return Response.json(frete);
 }

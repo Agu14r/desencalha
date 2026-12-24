@@ -1,5 +1,6 @@
 import type { PrismaClient } from "@desencalha/banco";
 import { somarDias } from "../datas.ts";
+import type { Cadastro } from "../robo/cadastro.ts";
 import { REGRAS } from "../regras.ts";
 import type { ProdutoDaLoja } from "./tipos.ts";
 
@@ -18,6 +19,8 @@ export interface DadosDaLoja {
   dias: NumerosDoDia[];
   /** Os últimos 60 dias de cada produto, pelo slug. */
   diasDoProduto: Map<string, NumerosDoDia[]>;
+  /** O que a loja deveria mostrar, para o robô comparar. */
+  cadastro: Cadastro;
 }
 
 export async function carregarDados(banco: PrismaClient): Promise<DadosDaLoja> {
@@ -35,8 +38,8 @@ export async function carregarDados(banco: PrismaClient): Promise<DadosDaLoja> {
     [
       banco.produto.findMany({
         include: {
-          categoria: { select: { nome: true } },
-          variacoes: { select: { estoque: true } },
+          categoria: { select: { nome: true, slug: true } },
+          variacoes: { select: { tamanho: true, estoque: true } },
           fotos: { select: { endereco: true }, orderBy: { ordem: "asc" } },
         },
         orderBy: { id: "asc" },
@@ -91,6 +94,18 @@ export async function carregarDados(banco: PrismaClient): Promise<DadosDaLoja> {
             vendas: n?.vendas ?? 0,
           };
         }),
+      ]),
+    ),
+    cadastro: new Map(
+      produtos.map((p) => [
+        p.slug,
+        {
+          nome: p.nome,
+          precoCentavos: p.precoCentavos,
+          categoria: p.categoria.slug,
+          foto: p.fotos[0]?.endereco ?? null,
+          estoque: new Map(p.variacoes.map((v) => [v.tamanho, v.estoque])),
+        },
       ]),
     ),
     dias: dias.map(({ dia, _sum }) => ({

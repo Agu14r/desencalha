@@ -4,6 +4,7 @@ import { setTimeout as esperar } from "node:timers/promises";
 import type { Page } from "playwright";
 import { REGRAS } from "../regras.ts";
 import { emReais } from "../formatos.ts";
+import { compararEstoque } from "./cadastro.ts";
 import {
   acharForaDeOrdem,
   conferirTotal,
@@ -11,6 +12,14 @@ import {
   lerValorDe,
   semAcentos,
 } from "./compra.ts";
+import {
+  conferirCabecalho,
+  conferirCartoes,
+  conferirProduto,
+  conferirTexto,
+  contarErrosDeCodigo,
+  lerCartoes,
+} from "./conferencias.ts";
 import {
   acharOQueCobre,
   descreverElemento,
@@ -84,12 +93,6 @@ export async function inspecionar(
   caminho: string,
 ): Promise<PaginaVista> {
   const { pagina, tela } = execucao;
-  /** A mensagem de cada erro e as linhas do código em que ele aconteceu. */
-  const errosDeCodigo = new Map<string, string>();
-  pagina.on("pageerror", ({ message, stack = "" }) =>
-    errosDeCodigo.set(message, stack),
-  );
-
   const resposta = await execucao.abrir(caminho);
   const status = resposta?.status() ?? 0;
   const vista = { caminho, status, titulo: "", links: [] };
@@ -106,7 +109,8 @@ export async function inspecionar(
     if (tempo > REGRAS.robo.lentidaoEmMilissegundos) {
       await execucao.registrar({
         ...comum,
-        chave: `lenta:${caminho}`,
+        // Se a categoria é lenta, a página 2 dela também é.
+        chave: `lenta:${caminho.split("?")[0]}`,
         tipo: "pagina-lenta",
         descricao: `A página demora ${(tempo / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} segundos para aparecer`,
         esperado: `O conteúdo principal aparece em até ${emSegundos(REGRAS.robo.lentidaoEmMilissegundos)}`,
@@ -151,6 +155,11 @@ export async function inspecionar(
     });
   }
 
+  if (produto) await conferirProduto(execucao, { pagina: caminho, produto });
+  await conferirCartoes(execucao, caminho);
+  await conferirTexto(execucao, comum);
+  if (caminho === "/") await conferirCabecalho(execucao, caminho);
+
   if (tela === "celular") {
     const sobra = await pagina.evaluate(
       () =>
@@ -170,29 +179,7 @@ export async function inspecionar(
   }
 
   await espera;
-  for (const [mensagem, pilha] of errosDeCodigo) {
-    await execucao.registrar({
-      ...comum,
-      chave: `codigo:${mensagem}`,
-      tipo: "erro-de-codigo",
-      descricao: `O código da página falhou: "${mensagem}"`,
-      esperado: "A página roda sem erros de JavaScript",
-      aconteceu: "Um erro que ninguém tratou apareceu no console",
-      dados: [
-        ["Mensagem", mensagem],
-        // As primeiras linhas já dizem onde foi.
-        [
-          "Pilha",
-          pilha
-            .split("\n")
-            .map((linha) => linha.trim())
-            .filter((linha) => linha.startsWith("at "))
-            .slice(0, 3)
-            .join("\n"),
-        ],
-      ],
-    });
-  }
+  await contarErrosDeCodigo(execucao, comum);
 
   return {
     ...vista,
@@ -223,6 +210,8 @@ export const testeDeLink = (origem: string, link: Link): Teste => ({
   tela: "computador",
   executar: async (execucao) => {
     const { pagina } = execucao;
+    // O link de um produto traz também o preço, em outra linha.
+    const texto = link.texto.split("\n")[0];
     await execucao.abrir(origem);
     const alvo = pagina
       .locator(`a[href=${JSON.stringify(link.caminho)}]`)
@@ -231,13 +220,13 @@ export const testeDeLink = (origem: string, link: Link): Teste => ({
     const elemento = await descreverElemento(alvo);
     const resposta = await execucao.abrir(
       link.caminho,
-      `Clicar no link "${link.texto}"`,
+      `Clicar no link "${texto}"`,
     );
     if (!resposta || resposta.status() < 400) return;
     await execucao.registrar({
       chave: `link:${link.caminho}`,
       tipo: "link-quebrado",
-      descricao: `O link "${link.texto}" leva a uma página que não abre`,
+      descricao: `O link "${texto}" leva a uma página que não abre`,
       esperado: "O link abre uma página da loja",
       aconteceu: `O servidor respondeu com o erro ${resposta.status()}`,
       dados: [
@@ -309,9 +298,11 @@ export const testeDeOrdem = (caminho: string): Teste => ({
   semFotos: true,
   executar: async (execucao) => {
     const { pagina } = execucao;
+    // Vale o preço do cadastro: um preço errado no cartão é outro problema.
     const lerPrecos = async () =>
-      (await mapa.precosDaLista(pagina).allInnerTexts()).flatMap(
-        (texto) => lerReais(texto) ?? [],
+      (await lerCartoes(execucao)).flatMap(
+        ({ slug, preco }) =>
+          execucao.cadastro.get(slug)?.precoCentavos ?? preco ?? [],
       );
     for (const ordem of ["menor", "maior"] as const) {
       await execucao.abrir(caminho);
@@ -344,7 +335,7 @@ export const testeDeOrdem = (caminho: string): Teste => ({
       if (!trocados) continue;
       const [antes, depois] = trocados;
       await execucao.registrar({
-        chave: `ordem:${ordem}`,
+        chave: "ordem",
         tipo: "ordem-errada",
         descricao: `Ordenar por "${nome}" não põe os preços em ordem`,
         esperado:
@@ -452,7 +443,7 @@ async function conferirConta(
   const area = noCarrinho ? mapa.frete(pagina) : mapa.resumoDoPagamento(pagina);
   const texto = await area.innerText();
   const errado = conferirTotal({
-    ...compra,
+    produtos: [compra],
     freteCentavos: lerValorDe(texto, mapa.nomes.frete),
     totalCentavos: lerValorDe(
       texto,
@@ -496,8 +487,36 @@ export const testeDeProduto = (
     aoOlhar(vista);
     if (vista.status >= 400) return;
 
+    const lugar = { pagina: caminho, produto: slug };
     const botao = mapa.botaoDeComprar(pagina);
-    if ((await botao.count()) === 0) {
+    const aVenda = (await botao.count()) > 0;
+    const certo = execucao.cadastro.get(slug);
+    const naPagina = new Map<string, boolean>();
+    for (const tamanho of await mapa.tamanhos(pagina).all()) {
+      const rotulo = tamanho.locator("xpath=ancestor::label");
+      naPagina.set(
+        (await rotulo.innerText()).trim(),
+        await tamanho.isEnabled(),
+      );
+    }
+    const diferenca = certo && compararEstoque(certo.estoque, naPagina, aVenda);
+    if (diferenca) {
+      await execucao.registrar({
+        ...lugar,
+        chave: `estoque:${slug}`,
+        tipo: "estoque-errado",
+        descricao: diferenca,
+        esperado: "A página vende o que há no estoque, e só isso",
+        aconteceu: "O que o cliente vê não bate com o cadastro",
+        dados: [
+          [
+            "Estoque no cadastro",
+            [...certo.estoque].map(([t, n]) => `${t}: ${n}`).join(", "),
+          ],
+        ],
+      });
+    }
+    if (!aVenda) {
       const conteudo = await mapa.produto(pagina).innerText();
       // Sem estoque, não ter botão é o certo.
       if (/esgotado/i.test(conteudo)) return;
@@ -579,6 +598,7 @@ export const testeDeProduto = (
     if (tamanhos.length > 0 && !bom) return;
     await bom?.click();
     if (bom) execucao.passo(`Escolher o tamanho ${nomeDoBom}`);
+    await contarErrosDeCodigo(execucao, lugar);
 
     if (!(await botao.isVisible())) {
       await execucao.registrar(
@@ -668,11 +688,17 @@ export const testeDeProduto = (
       return;
     }
 
+    const noCarrinho = { pagina: mapa.caminhoDoCarrinho, produto: slug };
+    await conferirTexto(execucao, noCarrinho);
     await conferirConta(execucao, slug, compra, "carrinho");
     execucao.passo('Clicar em "Ir para o pagamento"');
     await mapa.irParaPagamento(pagina).click();
     if (await apareceu(mapa.finalizar(pagina))) {
       await conferirConta(execucao, slug, compra, "pagamento");
+      // Se a compra parou antes, o erro que a parou já foi contado.
+      const noPagamento = { pagina: mapa.caminhoDoPagamento, produto: slug };
+      await conferirTexto(execucao, noPagamento);
+      await contarErrosDeCodigo(execucao, noPagamento);
       return;
     }
     await execucao.registrar({

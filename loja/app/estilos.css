@@ -669,6 +669,11 @@ main {
   margin-top: -4rem;
 }
 
+/* Defeito de propósito. */
+.cor-do-fundo {
+  color: #fff;
+}
+
 .botao-texto {
   padding: 0;
   border: 0;
@@ -1205,6 +1210,7 @@ main {
 }
 
 @media (max-width: 720px) {
+  .cabecalho.sem-menu nav,
   .so-em-tela-grande {
     display: none;
   }

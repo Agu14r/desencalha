@@ -44,7 +44,13 @@ export default async function PaginaDoProduto(props: Props) {
             {produto.categoria.nome}
           </Link>
           <h1>{produto.nome}</h1>
-          <p className="produto-preco">
+          <p
+            className={
+              temDefeito("preco-invisivel", slug)
+                ? "produto-preco cor-do-fundo"
+                : "produto-preco"
+            }
+          >
             {formatarPreco(produto.precoCentavos)}
           </p>
           <p>{produto.descricao}</p>
@@ -57,6 +63,7 @@ export default async function PaginaDoProduto(props: Props) {
             tamanhos={produto.tamanhos}
             escondido={temDefeito("botao-escondido-no-celular", slug)}
             coberto={temDefeito("botao-coberto", slug)}
+            falhaAoClicar={temDefeito("erro-ao-clicar", slug)}
           />
           {temDefeito("erro-de-codigo", slug) && <ErroDeCodigo />}
           {produto.tabelaMedidas && (

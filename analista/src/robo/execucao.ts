@@ -2,6 +2,7 @@ import { mkdir, rename, rm } from "node:fs/promises";
 import { join } from "node:path";
 import type { Browser, Locator, Page, Response } from "playwright";
 import { REGRAS } from "../regras.ts";
+import type { Cadastro } from "./cadastro.ts";
 import { protegerContexto, type Guardados } from "./seguranca.ts";
 import type { Falha, Tecnico, Tela } from "./tipos.ts";
 
@@ -42,6 +43,13 @@ type Relato = Omit<Falha, "tecnico"> &
 /** Interrompe o teste assim que o vídeo mostra o que precisava. */
 class FimDaGravacao extends Error {}
 
+interface ErroDeCodigo {
+  mensagem: string;
+  pilha: string;
+  /** O que o robô tinha feito até ali. */
+  passos: string[];
+}
+
 /** Uma tentativa de um teste, com uma página só dela. */
 export class Execucao {
   readonly falhas: Falha[] = [];
@@ -52,8 +60,28 @@ export class Execucao {
   readonly #passos: string[] = [];
   /** As respostas da loja com erro, como "GET /api/frete: 500". */
   readonly respostasComErro: string[] = [];
+  /** O que a loja deveria mostrar. */
+  readonly cadastro: Cadastro;
+  /** Pela mensagem, para o mesmo erro contar uma vez só. */
+  readonly #errosDeCodigo = new Map<string, ErroDeCodigo>();
+  readonly #errosContados = new Set<string>();
 
-  constructor(pagina: Page, loja: URL, tela: Tela, gravacao?: Gravacao) {
+  constructor(
+    pagina: Page,
+    loja: URL,
+    tela: Tela,
+    cadastro: Cadastro,
+    gravacao?: Gravacao,
+  ) {
+    this.cadastro = cadastro;
+    pagina.on("pageerror", ({ message, stack = "" }) => {
+      if (this.#errosDeCodigo.has(message)) return;
+      this.#errosDeCodigo.set(message, {
+        mensagem: message,
+        pilha: stack,
+        passos: [...this.#passos],
+      });
+    });
     this.pagina = pagina;
     this.loja = loja;
     this.tela = tela;
@@ -63,6 +91,15 @@ export class Execucao {
       if (new URL(resposta.url()).origin !== loja.origin) return;
       this.respostasComErro.push(this.descreverResposta(resposta));
     });
+  }
+
+  /** Os erros de JavaScript que ainda não foram contados. */
+  novosErrosDeCodigo(): ErroDeCodigo[] {
+    const novos = [...this.#errosDeCodigo.values()].filter(
+      ({ mensagem }) => !this.#errosContados.has(mensagem),
+    );
+    for (const { mensagem } of novos) this.#errosContados.add(mensagem);
+    return novos;
   }
 
   descreverResposta(resposta: Response): string {
@@ -128,6 +165,8 @@ export class Execucao {
       path: join(this.#gravacao.pasta, capaDoVideo(this.#gravacao.arquivo)),
       type: "jpeg",
       quality: 70,
+      // Pula para o fim das animações, para nada sair meio apagado.
+      animations: "disabled",
     });
     if (this.#gravacao.comVideo) await this.pagina.waitForTimeout(2000);
     throw new FimDaGravacao();
@@ -168,6 +207,7 @@ export async function tentar(
   loja: URL,
   teste: Teste,
   guardados: Guardados,
+  cadastro: Cadastro,
   gravacao?: Gravacao,
 ): Promise<Tentativa> {
   const tamanho = TAMANHOS_DE_TELA[teste.tela];
@@ -198,7 +238,7 @@ export async function tentar(
     );
     const pagina = await contexto.newPage();
     video = await pagina.video()?.path();
-    const execucao = new Execucao(pagina, loja, teste.tela, gravacao);
+    const execucao = new Execucao(pagina, loja, teste.tela, cadastro, gravacao);
     try {
       await teste.executar(execucao);
     } catch (erro) {

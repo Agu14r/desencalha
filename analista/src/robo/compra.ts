@@ -17,8 +17,7 @@ export function lerValorDe(texto: string, nome: RegExp): number | null {
 }
 
 export interface ContaDaCompra {
-  precoCentavos: number | null;
-  quantidade: number;
+  produtos: { precoCentavos: number | null; quantidade: number }[];
   freteCentavos: number | null;
   /** O total que a loja mostra. */
   totalCentavos: number | null;
@@ -28,19 +27,25 @@ export interface ContaDaCompra {
 export function conferirTotal(
   c: ContaDaCompra,
 ): { esperado: string; aconteceu: string } | null {
-  const { precoCentavos, quantidade, freteCentavos, totalCentavos } = c;
+  const { freteCentavos, totalCentavos } = c;
+  const produtos = c.produtos.flatMap(({ precoCentavos, quantidade }) =>
+    precoCentavos === null ? [] : { precoCentavos, quantidade },
+  );
   // Sem todos os números, o robô não acusa ninguém.
   if (
-    precoCentavos === null ||
+    produtos.length < c.produtos.length ||
     freteCentavos === null ||
     totalCentavos === null
   ) {
     return null;
   }
-  const certo = precoCentavos * quantidade + freteCentavos;
+  const certo = produtos.reduce(
+    (soma, p) => soma + p.precoCentavos * p.quantidade,
+    freteCentavos,
+  );
   if (totalCentavos === certo) return null;
   return {
-    esperado: `${quantidade} × ${emReais(precoCentavos)} + ${emReais(freteCentavos)} de frete = ${emReais(certo)}`,
+    esperado: `${produtos.map((p) => `${p.quantidade} × ${emReais(p.precoCentavos)}`).join(" + ")} + ${emReais(freteCentavos)} de frete = ${emReais(certo)}`,
     aconteceu: `O total mostrado é ${emReais(totalCentavos)}`,
   };
 }

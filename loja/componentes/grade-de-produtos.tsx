@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ViewTransition } from "react";
 import type { ProdutoDoCartao } from "@/lib/consultas";
-import { fotoPrincipal } from "@/lib/defeitos";
+import { fotoPrincipal, precoNaLista } from "@/lib/defeitos";
 import { formatarPreco } from "@/lib/formatos";
 
 /** Um produto só pode aparecer uma vez por página: a foto dele tem um nome. */
@@ -45,7 +45,9 @@ export function GradeDeProdutos({ produtos }: { produtos: ProdutoDoCartao[] }) {
               </ViewTransition>
               <span className="cartao-nome">{produto.nome}</span>
               <span className="cartao-preco">
-                {formatarPreco(produto.precoCentavos)}
+                {formatarPreco(
+                  precoNaLista(produto.slug, produto.precoCentavos),
+                )}
               </span>
             </Link>
           </li>

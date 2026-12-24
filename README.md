@@ -38,7 +38,7 @@ A loja é falsa e foi feita para isso: tem 8 defeitos que ligam e desligam e 5 p
 A cada mudança no código, um [teste do sistema completo](analista/sistema/sistema.test.ts) confere que:
 
 - com os defeitos ligados, os 8 são encontrados, e cada diagnóstico bate com o gabarito;
-- com 7 defeitos mais sutis, em que a loja funciona mas entrega a coisa errada, todos são encontrados;
+- com 17 defeitos mais sutis, em que a loja funciona mas entrega a coisa errada, todos são encontrados;
 - com os defeitos desligados, nenhum erro é acusado;
 - nenhum pedido é criado.
 
@@ -78,7 +78,7 @@ Para rodar a análise sem o pop-up, com a loja aberta, use `npm run analisar`.
 
 ### Escolhendo os defeitos
 
-`DEFEITOS=sutis` liga outros 7, que ficam fora da demonstração: a loja funciona, mas cobra o valor errado ou troca o tamanho, por exemplo. Também dá para escolher pelo nome, separando por vírgula, como `foto-quebrada,pagina-lenta`. Vazio, a loja funciona normalmente. Os nomes estão em [loja/lib/defeitos.ts](loja/lib/defeitos.ts). Depois de mudar, reinicie a loja.
+`DEFEITOS=sutis` liga outros 17, que ficam fora da demonstração: a loja funciona, mas cobra o valor errado ou troca o tamanho, por exemplo. Também dá para escolher pelo nome, separando por vírgula, como `foto-quebrada,pagina-lenta`. Vazio, a loja funciona normalmente. Os nomes estão em [loja/lib/defeitos.ts](loja/lib/defeitos.ts). Depois de mudar, reinicie a loja.
 
 ### Testes
 

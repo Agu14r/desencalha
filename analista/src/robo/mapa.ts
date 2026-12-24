@@ -5,6 +5,7 @@ export const mapa = {
   caminhoDoPagamento: "/pagamento",
   caminhoDoCarrinho: "/carrinho",
   caminhoDaBusca: "/busca",
+  caminhoDaCategoria: (slug: string) => `/categoria/${slug}`,
   cepDeTeste: "01310-100",
 
   titulo: (p: Page) => p.getByRole("heading", { level: 1 }),
@@ -16,6 +17,8 @@ export const mapa = {
     p.locator("button", { hasText: "Adicionar ao carrinho" }),
   carrinhoComItem: (p: Page) =>
     p.getByRole("link", { name: /^Carrinho \([1-9]\d*\)$/ }),
+  carrinhoCom: (p: Page, quantos: number) =>
+    p.getByRole("link", { name: `Carrinho (${quantos})`, exact: true }),
   linkDoProduto: (p: Page, slug: string) =>
     p.locator(`main a[href="/produto/${slug}"]`).first(),
   produtosDaLista: (p: Page) => p.locator('main a[href^="/produto/"]'),
@@ -25,6 +28,8 @@ export const mapa = {
     p.getByRole("link", { name: "Ir para o pagamento" }),
   // O que o robô lê para conferir a compra.
   preco: (p: Page) => p.locator("main article .produto-preco"),
+  fotoPrincipal: (p: Page) => p.locator("main article .galeria-lupa img"),
+  remover: (linha: Locator) => linha.getByRole("button", { name: /^Remover/ }),
   linhaDoCarrinho: (p: Page, slug: string) =>
     p.locator("main li", { has: p.locator(`a[href="/produto/${slug}"]`) }),
   quantidade: (linha: Locator) => linha.locator("output"),
@@ -40,9 +45,19 @@ export const mapa = {
   // As listas de produtos.
   ordenar: (p: Page) => p.getByLabel("Ordenar por"),
   jaOrdenou: (url: URL) => url.searchParams.has("ordem"),
-  precosDaLista: (p: Page) => p.locator("main .cartao-preco"),
+  cartoes: (p: Page) => p.locator("main a.cartao"),
+  paginas: (p: Page) =>
+    p.getByRole("navigation", { name: "Páginas" }).getByRole("link"),
   segundaPagina: (p: Page) =>
     p.getByRole("link", { name: "Página 2", exact: true }),
+
+  // O que o cliente usa para se achar na loja.
+  botaoDoMenu: (p: Page) => p.getByRole("button", { name: /menu/i }),
+  essenciais: (p: Page): [nome: string, alvo: Locator][] => [
+    ["o menu de categorias", p.locator("header nav a")],
+    ["o campo de busca", p.locator("header input[type=search]")],
+    ["o carrinho", p.locator('header a[href="/carrinho"]')],
+  ],
 
   // O robô só confere se este botão existe. Ele nunca é clicado.
   finalizar: (p: Page) => p.getByRole("button", { name: "Finalizar pedido" }),
