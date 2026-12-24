@@ -559,6 +559,15 @@ h3 { margin: 20px 0 2px; font-size: 1.05rem; font-weight: 800; }
           { class: "botao largo", click: () => marcar(e) },
           "Mostrar na página",
         ),
+      cria(
+        "a",
+        {
+          class: "botao largo",
+          href: `${pasta}#nav-${e.id}`,
+          target: "_blank",
+        },
+        "Enviar para o desenvolvimento",
+      ),
     ];
   }
 
