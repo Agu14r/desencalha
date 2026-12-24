@@ -58,13 +58,13 @@ const painel = {
 
 test("a conclusão junta as vendas com o maior problema", () => {
   expect(concluirGestao(painel)).toBe(
-    "O mês vendeu menos que o anterior, e 1 erro impede a compra",
+    "O mês vendeu menos que o anterior, e 1 erro estraga a compra",
   );
   expect(concluirGestao({ ...painel, graves: 0 })).toMatch(
     /, e R\$\s1\.000,00 estão parados no estoque$/,
   );
   expect(concluirGestao({ ...painel, graves: 0, parados: 0 })).toMatch(
-    /, e nada impede a compra$/,
+    /, e nada estraga a compra$/,
   );
 });
 

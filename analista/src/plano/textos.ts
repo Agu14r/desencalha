@@ -16,13 +16,19 @@ const {
 export const NOME_DO_ERRO: Record<TipoDeErro, string> = {
   "tamanho-nao-seleciona": "Tamanho que não seleciona",
   "botao-escondido": "Botão de comprar escondido",
+  "botao-coberto": "Botão de comprar coberto",
   "carrinho-com-erro": "Produto não entra no carrinho",
+  "tamanho-trocado": "Tamanho trocado no carrinho",
+  "valor-errado": "Valor errado na compra",
   "frete-com-erro": "Frete com erro",
   "pagamento-com-erro": "Pagamento não abre",
   "foto-quebrada": "Foto quebrada",
   "preco-ausente": "Preço ausente",
   "link-quebrado": "Link que não abre",
   "busca-incompleta": "Busca não acha o produto",
+  "busca-sem-acento": "Busca exige acento",
+  "ordem-errada": "Ordem de preço errada",
+  "quantidade-nao-muda": "Quantidade que não muda",
   "pagina-lenta": "Página lenta",
   "pagina-cortada": "Página cortada no celular",
   "erro-de-codigo": "Erro de código",
@@ -72,6 +78,18 @@ export const CONSERTO: Record<TipoDeErro, { fazer: string; porque: string }> = {
     fazer: "Faça o botão de comprar aparecer",
     porque: "Sem o botão, ninguém consegue comprar por essa tela.",
   },
+  "botao-coberto": {
+    fazer: "Tire o que está na frente do botão de comprar",
+    porque: "O cliente vê o botão, mas o clique não chega nele.",
+  },
+  "tamanho-trocado": {
+    fazer: "Faça o carrinho guardar o tamanho escolhido",
+    porque: "O cliente recebe um tamanho que não pediu.",
+  },
+  "valor-errado": {
+    fazer: "Corrija o valor cobrado",
+    porque: "O cliente vê um preço e paga outro.",
+  },
   "carrinho-com-erro": {
     fazer: "Conserte o botão de adicionar ao carrinho",
     porque: "O cliente clica, e nada entra no carrinho.",
@@ -99,6 +117,18 @@ export const CONSERTO: Record<TipoDeErro, { fazer: string; porque: string }> = {
   "busca-incompleta": {
     fazer: "Faça a busca encontrar o produto",
     porque: "Quem procura pelo nome acha que a loja não tem o produto.",
+  },
+  "busca-sem-acento": {
+    fazer: "Faça a busca aceitar palavras sem acento",
+    porque: "No celular, muita gente digita sem acento e não acha nada.",
+  },
+  "ordem-errada": {
+    fazer: "Conserte a ordem por preço",
+    porque: "Quem procura pelo preço vê primeiro o que não quer.",
+  },
+  "quantidade-nao-muda": {
+    fazer: "Conserte o botão de aumentar a quantidade",
+    porque: "Quem quer levar mais de um não consegue.",
   },
   "pagina-lenta": {
     fazer: "Deixe a página mais rápida",
@@ -205,7 +235,7 @@ export function passoSemPista(d: Diagnostico): Passo {
   if (d.erroGrave) {
     return {
       fazer: "Depois do conserto, veja se o produto volta a vender",
-      porque: `Há um erro que impede a compra: ${d.erroGrave.descricao}.`,
+      porque: `Há um erro que estraga a compra: ${d.erroGrave.descricao}.`,
     };
   }
   if (d.resultado.falta) {

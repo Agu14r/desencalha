@@ -25,7 +25,7 @@ export interface Acao {
 }
 
 /**
- * Primeiro o que impede a compra, depois os produtos parados, do maior para o
+ * Primeiro o que estraga a compra, depois os produtos parados, do maior para o
  * menor valor, e por fim os erros que só atrapalham.
  */
 export function montarPlano(

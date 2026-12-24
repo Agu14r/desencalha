@@ -10,7 +10,13 @@ type Situacao =
   | { tipo: "erro"; texto: string }
   | { tipo: "pronto"; frete: Frete };
 
-export function CalculoDeFrete({ totalCentavos }: { totalCentavos: number }) {
+interface Props {
+  totalCentavos: number;
+  /** Defeito de propósito: o total esquece o frete. */
+  semFrete: boolean;
+}
+
+export function CalculoDeFrete({ totalCentavos, semFrete }: Props) {
   const [situacao, setSituacao] = useState<Situacao>({ tipo: "inicio" });
 
   async function calcular(evento: FormEvent<HTMLFormElement>) {
@@ -69,7 +75,10 @@ export function CalculoDeFrete({ totalCentavos }: { totalCentavos: number }) {
               <div className="valores-total">
                 <dt>Total com frete</dt>
                 <dd>
-                  {formatarPreco(totalCentavos + situacao.frete.valorCentavos)}
+                  {formatarPreco(
+                    totalCentavos +
+                      (semFrete ? 0 : situacao.frete.valorCentavos),
+                  )}
                 </dd>
               </div>
             </dl>

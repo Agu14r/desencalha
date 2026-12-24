@@ -79,7 +79,7 @@ export interface ErroDoPainel {
   /** Onde o problema está na página, para o pop-up marcar. */
   alvo: string | null;
   foto: string;
-  /** Só os erros que impedem a compra têm vídeo. */
+  /** Só os erros que estragam a compra têm vídeo. */
   video: string | null;
   /** Em quantas das tentativas ele apareceu. */
   vezes: number;

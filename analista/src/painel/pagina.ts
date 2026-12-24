@@ -192,7 +192,7 @@ function historico(p: Painel) {
           <th scope="col">Quando</th>
           <th scope="col">Dinheiro parado</th>
           <th scope="col">Erros</th>
-          <th scope="col">Impedem a compra</th>
+          <th scope="col">Estragam a compra</th>
         </tr>
       </thead>
       <tbody>

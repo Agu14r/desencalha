@@ -147,7 +147,7 @@ describe("a abertura do painel", () => {
     expect(abrir(p)).toEqual({
       titulo: "Oi! Estes 3 produtos precisam de você",
       detalhe:
-        "1 tem um erro que impede a compra, e 2 prendem R$\u00a08.159,00 no estoque.",
+        "1 tem um erro que estraga a compra, e 2 prendem R$\u00a08.159,00 no estoque.",
     });
   });
 
@@ -165,7 +165,7 @@ describe("a abertura do painel", () => {
   test("com tudo certo, diz que está tudo certo", () => {
     expect(abrir(montar([produto("a", "vendendo")]))).toEqual({
       titulo: "Oi! Nenhum produto precisa de você agora",
-      detalhe: "Nada impede a compra, e nenhum produto está parado.",
+      detalhe: "Nada estraga a compra, e nenhum produto está parado.",
     });
   });
 });

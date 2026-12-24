@@ -25,6 +25,7 @@ import {
   testeDeBusca,
   testeDeProduto,
   testeDeLink,
+  testeDeOrdem,
   testeDePagina,
   type Link,
   type PaginaVista,
@@ -116,9 +117,9 @@ class Robo {
     this.#avisar({ etapa: "confirmando" });
     const suspeitas = juntarFalhas(this.#vistas);
     const erros: ErroEncontrado[] = [];
-    for (const { falha, telas } of suspeitas) {
+    for (const { falha, telas, geral } of suspeitas) {
       const erro = await this.#confirmacoes.get(falha.chave);
-      if (erro) erros.push({ ...erro, telas });
+      if (erro) erros.push({ ...erro, telas, ...(geral && { produto: null }) });
     }
 
     await this.#apagarRepeticoes();
@@ -212,7 +213,12 @@ class Robo {
     const slug = slugDoProduto(caminho);
     const testes = slug
       ? [testeDeProduto(slug, "celular"), testeDeBusca(slug, titulo)]
-      : [testeDePagina(caminho, "celular")];
+      : [
+          testeDePagina(caminho, "celular"),
+          ...(ehPrimeiraPaginaDeCategoria(caminho)
+            ? [testeDeOrdem(caminho)]
+            : []),
+        ];
     this.#testes.push(...testes.map((teste) => this.#enfileirar(teste)));
 
     const novos = vista.links.filter((novo) => {

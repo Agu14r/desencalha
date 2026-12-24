@@ -3,6 +3,7 @@ import { abrirBanco } from "./banco";
 import { combina } from "./busca";
 import {
   demorarSeLento,
+  estaLigado,
   fotoPrincipal,
   tamanhoTravado,
   temDefeito,
@@ -145,7 +146,12 @@ export async function buscarCategoria(
       _count: { select: { produtos: true } },
       produtos: {
         select: CAMPOS_DO_CARTAO,
-        orderBy: NA_ORDEM[ordem],
+        orderBy:
+          NA_ORDEM[
+            ordem === "menor-preco" && estaLigado("ordem-invertida")
+              ? "maior-preco"
+              : ordem
+          ],
         skip: (pagina - 1) * PRODUTOS_POR_PAGINA,
         take: PRODUTOS_POR_PAGINA,
       },

@@ -11,6 +11,7 @@ import {
   quantidadeDe,
   type Item,
 } from "./carrinho";
+import { DEFEITOS_SUTIS, estaLigado } from "./defeitos";
 import {
   COOKIE_DO_CARRINHO,
   lerItensDoCookie,
@@ -40,12 +41,30 @@ async function buscarLimite(variacaoId: number) {
   return limitePorItem(variacao?.estoque ?? 0);
 }
 
+/** Com o defeito "tamanho-trocado", devolve outro tamanho do mesmo produto. */
+async function trocarTamanho(variacaoId: number) {
+  if (!estaLigado("tamanho-trocado")) return variacaoId;
+  const outra = await abrirBanco().variacao.findFirst({
+    where: {
+      id: { not: variacaoId },
+      estoque: { gt: 0 },
+      produto: {
+        slug: DEFEITOS_SUTIS["tamanho-trocado"],
+        variacoes: { some: { id: variacaoId } },
+      },
+    },
+    orderBy: { id: "asc" },
+  });
+  return outra?.id ?? variacaoId;
+}
+
 export async function adicionarAoCarrinho(
   _anterior: Aviso | null,
   formulario: FormData,
 ): Promise<Aviso> {
-  const variacaoId = lerInteiro(formulario.get("variacao"));
-  if (!variacaoId) return { tipo: "erro", texto: "Escolha um tamanho." };
+  const escolhida = lerInteiro(formulario.get("variacao"));
+  if (!escolhida) return { tipo: "erro", texto: "Escolha um tamanho." };
+  const variacaoId = await trocarTamanho(escolhida);
 
   const limite = await buscarLimite(variacaoId);
   if (limite === 0) return { tipo: "erro", texto: "Este item está esgotado." };

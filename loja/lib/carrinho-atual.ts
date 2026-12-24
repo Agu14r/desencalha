@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { cache } from "react";
 import { abrirBanco } from "./banco";
 import { lerCarrinho, limitePorItem, quantidadeDe } from "./carrinho";
-import { fotoPrincipal } from "./defeitos";
+import { fotoPrincipal, precoNoCarrinho } from "./defeitos";
 import { juntarFretes } from "./frete";
 
 export const COOKIE_DO_CARRINHO = "carrinho";
@@ -58,7 +58,7 @@ export const obterCarrinho = cache(async () => {
       slug: produto.slug,
       foto: foto && fotoPrincipal(produto.slug, foto.endereco),
       tamanho: produto._count.variacoes > 1 ? tamanho : null,
-      precoCentavos: produto.precoCentavos,
+      precoCentavos: precoNoCarrinho(produto.slug, produto.precoCentavos),
       quantidade,
       noLimite: quantidade >= limite,
     };

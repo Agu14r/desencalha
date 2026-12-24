@@ -1,8 +1,12 @@
+import { estaLigado } from "./defeitos.ts";
+
 export const TAMANHO_MAXIMO_DA_BUSCA = 80;
 
 /** Tira acentos e maiúsculas: "Tênis" vira "tenis". */
 const simplificar = (texto: string) =>
-  texto.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  estaLigado("busca-exige-acento")
+    ? texto.toLowerCase()
+    : texto.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 /** Tira o "s" do fim, para "camisetas pretas" achar "Camiseta preta". */
 const tirarPlural = (palavra: string) =>

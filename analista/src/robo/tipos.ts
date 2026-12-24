@@ -5,13 +5,19 @@ export type Tela = "computador" | "celular";
 export const GRAVIDADES = {
   "tamanho-nao-seleciona": "grave",
   "botao-escondido": "grave",
+  "botao-coberto": "grave",
   "carrinho-com-erro": "grave",
+  "tamanho-trocado": "grave",
+  "valor-errado": "grave",
   "frete-com-erro": "grave",
   "pagamento-com-erro": "grave",
   "foto-quebrada": "medio",
   "preco-ausente": "medio",
   "link-quebrado": "medio",
   "busca-incompleta": "medio",
+  "busca-sem-acento": "medio",
+  "ordem-errada": "medio",
+  "quantidade-nao-muda": "medio",
   "pagina-lenta": "medio",
   "pagina-cortada": "medio",
   "erro-de-codigo": "leve",
@@ -25,7 +31,10 @@ export type Etapa = "visita" | "carrinho" | "compra";
 export const ETAPA_DO_ERRO_GRAVE: Partial<Record<TipoDeErro, Etapa>> = {
   "tamanho-nao-seleciona": "carrinho",
   "botao-escondido": "carrinho",
+  "botao-coberto": "carrinho",
   "carrinho-com-erro": "carrinho",
+  "tamanho-trocado": "compra",
+  "valor-errado": "compra",
   "frete-com-erro": "compra",
   "pagamento-com-erro": "compra",
 };
@@ -48,6 +57,8 @@ export interface Falha {
   pagina: string;
   /** O slug do produto, quando a falha é de um produto só. */
   produto: string | null;
+  /** Se outro produto também falhar assim, o problema é da loja toda. */
+  podeSerGeral?: true;
   /** O seletor do elemento com problema, para mostrar na loja. */
   alvo?: string;
   tecnico: Tecnico;

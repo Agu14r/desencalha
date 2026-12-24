@@ -662,6 +662,13 @@ main {
   margin-top: 0;
 }
 
+/* Defeito de propósito: sobe até ficar em cima do botão de comprar. */
+.na-frente {
+  position: relative;
+  height: 4rem;
+  margin-top: -4rem;
+}
+
 .botao-texto {
   padding: 0;
   border: 0;

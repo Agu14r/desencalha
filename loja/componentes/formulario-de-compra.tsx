@@ -15,9 +15,16 @@ interface Props {
   tamanhos: Tamanho[];
   /** Defeito de propósito: esconde o botão em telas pequenas. */
   escondido: boolean;
+  /** Defeito de propósito: algo invisível fica na frente do botão. */
+  coberto: boolean;
 }
 
-export function FormularioDeCompra({ produto, tamanhos, escondido }: Props) {
+export function FormularioDeCompra({
+  produto,
+  tamanhos,
+  escondido,
+  coberto,
+}: Props) {
   const [aviso, adicionar, enviando] = useActionState(
     adicionarAoCarrinho,
     null,
@@ -48,13 +55,16 @@ export function FormularioDeCompra({ produto, tamanhos, escondido }: Props) {
       {esgotado ? (
         <p className="aviso">Este produto está esgotado.</p>
       ) : (
-        <button
-          type="submit"
-          className={escondido ? "botao so-em-tela-grande" : "botao"}
-          disabled={enviando}
-        >
-          {enviando ? "Adicionando..." : "Adicionar ao carrinho"}
-        </button>
+        <>
+          <button
+            type="submit"
+            className={escondido ? "botao so-em-tela-grande" : "botao"}
+            disabled={enviando}
+          >
+            {enviando ? "Adicionando..." : "Adicionar ao carrinho"}
+          </button>
+          {coberto && <div className="na-frente" />}
+        </>
       )}
       <div aria-live="polite">
         {aviso?.tipo === "erro" && !enviando && (

@@ -23,7 +23,7 @@ export interface Teste {
 }
 
 interface Gravacao {
-  /** Só os erros que impedem a compra ganham vídeo. Os outros, uma foto. */
+  /** Só os erros que estragam a compra ganham vídeo. Os outros, uma foto. */
   comVideo: boolean;
   /** A chave da falha que o vídeo precisa mostrar. */
   chave: string;

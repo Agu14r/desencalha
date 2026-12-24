@@ -205,6 +205,18 @@ Depois de ver o MVP funcionando, a forma de usar mudou: de um comando que gera u
 
 **Pronto quando:** o relatório cabe em uma folha e leva aos outros dois.
 
+## Sprint 17: conferir se a compra sai certa
+
+**Objetivo:** achar o que não quebra, mas entrega a coisa errada. Em um teste às cegas, com 14 erros que o robô não conhecia, ele achou 6 e nenhum deste tipo.
+
+- [x] 17.1 Conferir preço, tamanho, quantidade e total, da página até o pagamento
+- [x] 17.2 Acusar o que cobre o botão de comprar
+- [x] 17.3 Testar a busca sem acento e a ordem por preço
+- [x] 17.4 Criar os defeitos sutis, com gabarito, para os testes
+- [ ] 17.5 Repetir o teste às cegas com erros novos
+
+**Pronto quando:** os 7 defeitos sutis são encontrados, e nada é acusado na loja que funciona.
+
 ## Ideias para depois
 
 Ideias guardadas, sem compromisso:

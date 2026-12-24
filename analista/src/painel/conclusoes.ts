@@ -70,9 +70,9 @@ export function abrirConversa(
     parados.length + consertar.filter((i) => i.produto?.diagnostico).length;
 
   const frases = [
-    naLojaToda && "a loja toda tem um erro que impede a compra",
+    naLojaToda && "a loja toda tem um erro que estraga a compra",
     comErro > 0 &&
-      `${contar(comErro, "tem", "têm")} um erro que impede a compra`,
+      `${contar(comErro, "tem", "têm")} um erro que estraga a compra`,
     totalDeParados > 0 &&
       `${contar(totalDeParados, "prende", "prendem")} ${emReais(valorParadoCentavos)} no estoque`,
   ].filter((frase) => frase !== false);
@@ -84,14 +84,14 @@ export function abrirConversa(
     return naLojaToda
       ? {
           titulo: "Oi! A sua loja precisa de você",
-          detalhe: "Um erro na loja toda impede a compra.",
+          detalhe: "Um erro na loja toda estraga a compra.",
         }
       : {
           titulo: "Oi! Nenhum produto precisa de você agora",
           detalhe:
             ajustar.length > 0
               ? "A compra funciona. Há só ajustes para fazer quando der."
-              : "Nada impede a compra, e nenhum produto está parado.",
+              : "Nada estraga a compra, e nenhum produto está parado.",
         };
   }
   return {

@@ -164,3 +164,56 @@ export const defeitos: DefeitoPlantado[] = [
     oQueAcontece: "um erro de código acontece sem efeito visível",
   },
 ];
+
+/** Os que deixam a loja funcionar, mas entregam a coisa errada. */
+export const defeitosSutis: DefeitoPlantado[] = [
+  {
+    nome: "botao-coberto",
+    gravidade: "grave",
+    produto: "tenis-cano-alto",
+    pagina: "/produto/tenis-cano-alto",
+    oQueAcontece: "algo invisível fica na frente do botão de comprar",
+  },
+  {
+    nome: "preco-diferente-no-carrinho",
+    gravidade: "grave",
+    produto: "vestido-preto-basico",
+    pagina: "/carrinho",
+    oQueAcontece: "o carrinho cobra R$ 10,00 a mais que a página",
+  },
+  {
+    nome: "tamanho-trocado",
+    gravidade: "grave",
+    produto: "camiseta-preta-lisa",
+    pagina: "/carrinho",
+    oQueAcontece: "o carrinho guarda um tamanho que o cliente não escolheu",
+  },
+  {
+    nome: "total-sem-frete",
+    gravidade: "grave",
+    produto: null,
+    pagina: "/carrinho",
+    oQueAcontece: "o total com frete não soma o frete",
+  },
+  {
+    nome: "quantidade-parada",
+    gravidade: "medio",
+    produto: null,
+    pagina: "/carrinho",
+    oQueAcontece: "o botão de aumentar a quantidade não muda nada",
+  },
+  {
+    nome: "busca-exige-acento",
+    gravidade: "medio",
+    produto: null,
+    pagina: "/busca",
+    oQueAcontece: "a busca só acha palavras escritas com acento",
+  },
+  {
+    nome: "ordem-invertida",
+    gravidade: "medio",
+    produto: null,
+    pagina: "/categoria",
+    oQueAcontece: "a ordem por menor preço começa pelo maior",
+  },
+];

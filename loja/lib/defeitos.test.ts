@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { categorias } from "../../banco/src/dados/produtos.ts";
-import { defeitos, parados } from "../../banco/src/gabarito.ts";
+import { defeitos, defeitosSutis, parados } from "../../banco/src/gabarito.ts";
 import {
   DEFEITOS,
+  DEFEITOS_SUTIS,
   fotoPrincipal,
   lerDefeitos,
   tamanhoTravado,
@@ -17,6 +18,10 @@ describe("lerDefeitos", () => {
 
   test('"todos" liga todos', () => {
     expect([...lerDefeitos("todos")]).toEqual(Object.keys(DEFEITOS));
+  });
+
+  test('"sutis" liga os que ficam fora da demonstração', () => {
+    expect([...lerDefeitos("sutis")]).toEqual(Object.keys(DEFEITOS_SUTIS));
   });
 
   test("liga só os pedidos", () => {
@@ -43,15 +48,16 @@ test("um defeito só aparece no produto certo, e só quando ligado", () => {
 });
 
 test("o gabarito tem os mesmos defeitos, nos mesmos produtos", () => {
-  expect(Object.fromEntries(defeitos.map((d) => [d.nome, d.produto]))).toEqual(
-    DEFEITOS,
-  );
+  const porNome = (lista: typeof defeitos) =>
+    Object.fromEntries(lista.map((d) => [d.nome, d.produto]));
+  expect(porNome(defeitos)).toEqual(DEFEITOS);
+  expect(porNome(defeitosSutis)).toEqual(DEFEITOS_SUTIS);
 });
 
 test("os defeitos ficam em produtos que existem e não estão parados", () => {
   const slugs = categorias.flatMap((c) => c.produtos.map((p) => p.slug));
   const slugsParados = parados.map((p) => p.slug);
-  for (const { produto } of defeitos) {
+  for (const { produto } of [...defeitos, ...defeitosSutis]) {
     if (!produto) continue;
     expect(slugs).toContain(produto);
     expect(slugsParados).not.toContain(produto);
