@@ -96,6 +96,9 @@ async function analisarPeloPopUp(porta: number, portaDoPainel: number) {
       name: "Enviar para o desenvolvimento",
     });
     expect(await enviar.getAttribute("href")).toMatch(/#nav-1$/);
+    // À vista sem rolar a janela do robô.
+    const { y, height } = (await enviar.boundingBox())!;
+    expect(y + height).toBeLessThan(pagina.viewportSize()!.height);
     await robo.getByRole("link", { name: "Ir até o erro" }).click();
     await pagina.waitForURL("**/produto/camiseta-listrada");
     const link = robo.getByRole("link", { name: "Abrir o painel" });

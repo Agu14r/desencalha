@@ -134,7 +134,8 @@ ol { list-style: none; }
 .abas button { flex: 1; min-height: 46px; padding: 0; border: 0; border-bottom: 4px solid transparent; background: none; font-weight: 600; }
 .abas [aria-selected="true"] { border-color: #f6dfa6; }
 .meio { flex: 1; overflow-y: auto; padding: 18px 16px; overscroll-behavior: contain; }
-.pe { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; padding: 12px 16px 14px; border-top: 1px solid #d5dfe3; }
+.pe { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px 16px 14px; border-top: 1px solid #d5dfe3; }
+.pe > :first-child:nth-last-child(odd) { grid-column: 1 / -1; }
 .botao { display: grid; place-items: center; min-height: 46px; padding: 6px 16px; border: 2px solid #0f2a3d; border-radius: 46px; background: #fff; font-weight: 700; line-height: 1.15; text-align: center; text-decoration: none; }
 .botao.cheio { background: #0f2a3d; color: #fff; }
 .botao:not(:disabled):hover { background: #d9eef2; }
@@ -161,7 +162,7 @@ h3 { margin: 20px 0 2px; font-size: 1.05rem; font-weight: 800; }
 .parado u { font-weight: 700; text-underline-offset: 3px; }
 .aqui { margin: -18px -16px 18px; padding: 14px 16px; background: #d9eef2; }
 .aqui h3 { margin-top: 0; }
-.foto { display: block; width: 100%; height: 218px; margin-bottom: 12px; border: 1px solid #d5dfe3; border-radius: 14px; background: #e6f1f4; object-fit: contain; }
+.foto { display: block; width: 100%; height: 170px; margin-bottom: 12px; border: 1px solid #d5dfe3; border-radius: 14px; background: #e6f1f4; object-fit: contain; }
 .filme { position: relative; }
 .ver { position: absolute; top: 10px; left: 10px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 44px; background: #0f2a3d; color: #fff; font-weight: 700; }
 .gravidade { display: inline-block; padding: 2px 10px; border-radius: 14px; background: #d5dfe3; font-size: 0.9rem; font-weight: 700; }
@@ -486,6 +487,11 @@ h3 { margin: 20px 0 2px; font-size: 1.05rem; font-weight: 800; }
     return cria("div", { class: "filme" }, video, botao);
   }
 
+  const erroDaVez = (/** @type {Painel} */ d) =>
+    /** @type {ErroDoPainel} */ (
+      d.listaDeErros[Math.min(Math.max(tela.erro, 0), d.erros - 1)]
+    );
+
   /** @param {Painel} d */
   function verErros(d) {
     if (d.erros === 0) {
@@ -498,8 +504,8 @@ h3 { margin: 20px 0 2px; font-size: 1.05rem; font-weight: 800; }
         ),
       ];
     }
-    const i = Math.min(Math.max(tela.erro, 0), d.erros - 1);
-    const e = /** @type {ErroDoPainel} */ (d.listaDeErros[i]);
+    const e = erroDaVez(d);
+    const i = d.listaDeErros.indexOf(e);
     const passar = (/** @type {number} */ quanto) =>
       irParaErro((i + quanto + d.erros) % d.erros);
     const soNoCelular = e.telas.length === 1 && e.telas[0] === "celular";
@@ -559,15 +565,6 @@ h3 { margin: 20px 0 2px; font-size: 1.05rem; font-weight: 800; }
           { class: "botao largo", click: () => marcar(e) },
           "Mostrar na página",
         ),
-      cria(
-        "a",
-        {
-          class: "botao largo",
-          href: `${pasta}#nav-${e.id}`,
-          target: "_blank",
-        },
-        "Enviar para o desenvolvimento",
-      ),
     ];
   }
 
@@ -1625,6 +1622,10 @@ thead th { color: #4c6371; font-size: 0.85rem; }
       }
     }
     teste = null;
+    const aEnviar =
+      dados && dados.erros > 0 && !testando && tela.aba === "erros"
+        ? erroDaVez(dados)
+        : null;
     if (!tela.aberto) {
       tudo.replaceChildren(
         cria(
@@ -1703,6 +1704,17 @@ thead th { color: #4c6371; font-size: 0.85rem; }
           cria(
             "footer",
             { class: "pe" },
+            // No pé, ele fica à vista sem precisar rolar a janela.
+            aEnviar &&
+              cria(
+                "a",
+                {
+                  class: "botao cheio",
+                  href: `${pasta}#nav-${aEnviar.id}`,
+                  target: "_blank",
+                },
+                "Enviar para o desenvolvimento",
+              ),
             cria(
               "button",
               {
@@ -1719,7 +1731,11 @@ thead th { color: #4c6371; font-size: 0.85rem; }
             dados &&
               cria(
                 "a",
-                { class: "botao cheio", href: pasta, target: "_blank" },
+                {
+                  class: aEnviar ? "botao" : "botao cheio",
+                  href: pasta,
+                  target: "_blank",
+                },
                 "Abrir o painel",
               ),
           ),
