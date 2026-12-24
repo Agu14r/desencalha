@@ -200,7 +200,7 @@ Depois de ver o MVP funcionando, a forma de usar mudou: de um comando que gera u
 
 **Objetivo:** quem decide entende a loja em uma página.
 
-- [ ] 16.1 Reunir dinheiro parado, vendas, erros graves e prioridades em uma folha
+- [x] 16.1 Reunir dinheiro parado, vendas, erros graves e prioridades em uma folha
 
 **Pronto quando:** o relatório cabe em uma folha e leva aos outros dois.
 

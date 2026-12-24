@@ -9,6 +9,7 @@ export const quandoFoi = new Intl.DateTimeFormat("pt-BR", {
 const RELATORIOS = [
   ["relatorio", "Desenvolvimento"],
   ["relatorio-de-produtos", "Produtos"],
+  ["relatorio-de-gestao", "Gestão"],
 ] as const;
 
 /** Os links que trocam de relatório, com o aberto marcado. */

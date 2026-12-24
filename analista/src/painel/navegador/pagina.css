@@ -1119,6 +1119,64 @@ progress::-moz-progress-bar {
   font-weight: 700;
 }
 
+.principais {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.5rem 2rem;
+}
+
+.principais b {
+  display: block;
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+
+.principais small {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--suave);
+  font-size: 0.9375rem;
+}
+
+.prioridades {
+  margin-top: 0.75rem;
+}
+
+.prioridades li {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--linha);
+}
+
+.prioridades > li > b {
+  color: var(--suave);
+}
+
+.prioridades p {
+  color: var(--suave);
+}
+
+.quem-age {
+  margin-top: 0.75rem;
+}
+
+.quem-age li {
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--linha);
+}
+
+.quem-age a {
+  font-weight: 700;
+}
+
+.quem-age ~ p {
+  margin-top: 0.75rem;
+}
+
 .so-leitor {
   position: absolute;
   width: 1px;
@@ -1154,6 +1212,10 @@ footer p {
   .duas,
   .conclusoes ul {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .principais {
+    grid-template-columns: 1fr 1fr;
   }
 
   .chamado {
@@ -1302,6 +1364,61 @@ footer p {
 
   .de-produto .retrato img {
     width: 100%;
+  }
+
+  .encaminhavel.largura {
+    padding-bottom: 0;
+  }
+
+  /* A gestão cabe em uma folha. */
+  #relatorio-de-gestao h1 {
+    font-size: 1.625rem;
+  }
+
+  #relatorio-de-gestao h2 {
+    font-size: 1.125rem;
+  }
+
+  #relatorio-de-gestao > :is(section, .duas) {
+    margin-top: 1.5rem;
+  }
+
+  #relatorio-de-gestao .principais {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+  }
+
+  #relatorio-de-gestao .principais b {
+    font-size: 1.375rem;
+  }
+
+  #relatorio-de-gestao .duas {
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+  }
+
+  #relatorio-de-gestao .grafico {
+    --altura: 5.5rem;
+  }
+
+  #relatorio-de-gestao .semanas span {
+    font-size: 0.6875rem;
+  }
+
+  #relatorio-de-gestao .principais small {
+    font-size: 0.8125rem;
+  }
+
+  #relatorio-de-gestao .abertura {
+    padding-top: 1.5rem;
+  }
+
+  #relatorio-de-gestao .abertura p {
+    max-width: none;
+  }
+
+  #relatorio-de-gestao :is(.prioridades, .quem-age) li {
+    padding-block: 0.375rem;
   }
 
   .chamado :is(header, figure, .tecnico),

@@ -117,6 +117,12 @@ Um relatório para quem cuida dos produtos, com a causa mais provável, o que fa
 
 **Pronto quando:** cada setor recebe só o que é dele e consegue conferir de onde veio a conclusão.
 
+### R16. Resumir a loja para quem decide
+
+Uma folha com a conclusão, quatro números (vendas, conversão, dinheiro parado e erros que impedem a compra), até seis prioridades com quem resolve cada uma, as vendas por semana e quem mais perdeu vendas.
+
+**Pronto quando:** cabe em uma folha impressa e leva aos relatórios com os detalhes.
+
 ## Regras gerais
 
 - Só usa dados inventados.
